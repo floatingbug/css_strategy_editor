@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+
+# Umgebungsvariablen (Vorlagen bleiben versioniert)
+.env
+.env.*
+!.env.example
+
+# Lokale Tool-Artefakte
+.playwright-mcp/
+.DS_Store
