@@ -1,0 +1,2 @@
+# Generiert durch `npm run gen:api` – nie von Hand formatieren.
+src/shared/api/schema.d.ts
