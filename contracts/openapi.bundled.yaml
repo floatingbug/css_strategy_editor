@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Fullstack Template API
+  title: css_strats API
   version: 1.0.0
   license:
     name: ISC

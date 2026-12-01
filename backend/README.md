@@ -36,7 +36,7 @@ npm test           # node:test against a temporary MongoDB database
 ```
 
 `npm test` starts the server as a child process on a free port, uses a temporary database
-(`fullstack_template_test_<pid>_<timestamp>`) and drops it afterwards. A local MongoDB at
+(`css_strats_test_<pid>_<timestamp>`) and drops it afterwards. A local MongoDB at
 `mongodb://127.0.0.1:27017` is required; override with `TEST_MONGO_URI`.
 
 ## Endpoints

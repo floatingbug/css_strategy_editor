@@ -70,7 +70,7 @@ export interface TestServer {
  */
 async function startTestServer(): Promise<TestServer> {
     const port = await getFreePort();
-    const dbName = `fullstack_template_test_${process.pid}_${Date.now()}`;
+    const dbName = `css_strats_test_${process.pid}_${Date.now()}`;
     const backendDir = path.resolve(currentDir, "../..");
 
     const client = new MongoClient(MONGO_URI, { serverSelectionTimeoutMS: 5000 });

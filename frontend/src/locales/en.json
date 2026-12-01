@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Fullstack Template"
+    "name": "css_strats"
   },
   "nav": {
     "main": "Main navigation",
@@ -88,6 +88,6 @@
     "home": "Back to home"
   },
   "footer": {
-    "copyright": "© {year} Fullstack Template"
+    "copyright": "© {year} css_strats"
   }
 }
