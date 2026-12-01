@@ -6,11 +6,17 @@ Taktischer Strategy-Editor für Counter-Strike: Map von oben, Spieler positionie
 
 ```
 backend/     Node.js + Express (Auth/User/Account, MongoDB)
-frontend/    Vue 3 + Vite (SPA)
+frontend/    Vue 3 + Vite (SPA, PixiJS für die Kartenfläche)
 contracts/   API-Vertrag (OpenAPI)
 ```
 
 Details zu Architektur und Befehlen: `AGENTS.md`, `backend/AGENTS.md`, `frontend/AGENTS.md`.
+
+## Aktueller Stand
+
+Der Strategie-Editor ist als Feature-Gerüst unter `/editor` erreichbar. Die Kartenfläche wird mit
+PixiJS gerendert und zeigt aktuell einen Platzhalter mit Raster; Spieler, Laufwege, Schritte und
+Export folgen laut `docs/cs-strategy-mvp-tasks/`.
 
 ## Lokale Entwicklung
 
@@ -22,7 +28,7 @@ cd backend && npm install && npm run dev
 cd frontend && npm install && npm run dev
 ```
 
-Das Frontend läuft auf `http://localhost:5173` und spricht das Backend über `VITE_API_URL` an (siehe `frontend/.env.example`).
+Das Frontend läuft auf `http://localhost:5173` und spricht das Backend über `VITE_API_URL` an (siehe `frontend/.env.example`). Der Editor ist unter `http://localhost:5173/editor` erreichbar.
 
 ## Deployment
 
