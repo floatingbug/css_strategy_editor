@@ -1,0 +1,21 @@
+# Counter-Strike Strategy Editor
+## Produktziel
+
+Spieler sollen eine Counter-Strike-Map aus der Vogelperspektive öffnen, bis zu fünf eigene Spieler darauf positionieren, Laufwege einzeichnen und eine Strategie in mehreren Schritten planen und abspielen können.
+
+**Zentrale Produktentscheidung:** Jeder Schritt speichert einen vollständigen, unabhängigen Karten-Zustand. Ein Schritt ist keine bloße Textnotiz und keine Ansammlung von Änderungen, die erst aus allen vorherigen Schritten zusammengesetzt werden muss.
+
+## Technische Leitplanken
+
+### Daten- und Koordinatenregeln
+
+- Kartenpositionen werden in einem von der Bildauflösung unabhängigen Koordinatensystem gespeichert.
+- Für persistierte Kartenpositionen werden normalisierte Koordinaten verwendet: `x` und `y` liegen zwischen `0` und `1`.
+- Zoom und Pan verändern ausschließlich die Darstellung, nicht die gespeicherten Weltkoordinaten.
+- Spieler- und Laufwegdaten eines Schritts müssen vollständig und unabhängig von anderen Schritten sein.
+- Beim Duplizieren eines Schritts wird dessen Zustand kopiert. Anschließende Änderungen dürfen das Original nicht verändern.
+- Keine direkten Referenzen auf verschachtelte Objekte zwischen verschiedenen Schritten teilen.
+
+### Umgang mit Map-Grafiken
+
+Die Anwendung muss eine Map-Grafik über eine klar definierte Asset-Konfiguration laden können. Falls keine freigegebene Counter-Strike-Map-Grafik im Repository vorhanden ist, soll zunächst ein eindeutig als Platzhalter gekennzeichnetes Testbild verwendet werden. Keine Spiel-Dateien aus Counter-Strike extrahieren oder ungeprüft weiterverteilen.

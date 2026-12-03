@@ -78,11 +78,6 @@
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
     }
   },
-  "home": {
-    "title": "Willkommen",
-    "description": "Plane deine Counter-Strike-Strategie auf der Karte – Schritt für Schritt.",
-    "openEditor": "Editor öffnen"
-  },
   "editor": {
     "title": "Strategie-Editor",
     "description": "Positioniere später deine Spieler, zeichne Laufwege und plane die Strategie in mehreren Schritten.",

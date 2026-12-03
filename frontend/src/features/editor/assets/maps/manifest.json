@@ -1,0 +1,126 @@
+{
+  "source": {
+    "name": "setpos.gg",
+    "url": "https://setpos.gg",
+    "repository": "https://github.com/setposgg/cs2-minimaps",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "credit": "Minimaps by setpos.gg"
+  },
+  "popularity": {
+    "source": "MetaBot / FACEIT, Dezember 2026",
+    "url": "https://metabot.gg/en/cs2/maps/most-played"
+  },
+  "coordinateSystem": {
+    "note": "u/v sind normalisierte Bildkoordinaten (0..1), Ursprung oben links, Y zeigt nach unten.",
+    "formula": {
+      "u": "(worldX - posX) / scale / radarSize",
+      "v": "(posY - worldY) / scale / radarSize"
+    },
+    "radarSize": 1024
+  },
+  "maps": [
+    {
+      "id": "de_mirage",
+      "name": "Mirage",
+      "popularityRank": 1,
+      "images": {
+        "dark": "de_mirage/de_mirage-2048.png",
+        "light": "de_mirage/de_mirage-light-2048.png",
+        "svgDark": "de_mirage/de_mirage.svg",
+        "svgLight": "de_mirage/de_mirage-light.svg"
+      },
+      "calibration": { "posX": -3230, "posY": 1713, "scale": 5, "radarSize": 1024 }
+    },
+    {
+      "id": "de_dust2",
+      "name": "Dust II",
+      "popularityRank": 2,
+      "images": {
+        "dark": "de_dust2/de_dust2-2048.png",
+        "light": "de_dust2/de_dust2-light-2048.png",
+        "svgDark": "de_dust2/de_dust2.svg",
+        "svgLight": "de_dust2/de_dust2-light.svg"
+      },
+      "calibration": { "posX": -2476, "posY": 3239, "scale": 4.4, "radarSize": 1024 }
+    },
+    {
+      "id": "de_ancient",
+      "name": "Ancient",
+      "popularityRank": 3,
+      "images": {
+        "dark": "de_ancient/de_ancient-2048.png",
+        "light": "de_ancient/de_ancient-light-2048.png",
+        "svgDark": "de_ancient/de_ancient.svg",
+        "svgLight": "de_ancient/de_ancient-light.svg"
+      },
+      "calibration": { "posX": -2953, "posY": 2164, "scale": 5, "radarSize": 1024 }
+    },
+    {
+      "id": "de_anubis",
+      "name": "Anubis",
+      "popularityRank": 4,
+      "images": {
+        "dark": "de_anubis/de_anubis-2048.png",
+        "light": "de_anubis/de_anubis-light-2048.png",
+        "svgDark": "de_anubis/de_anubis.svg",
+        "svgLight": "de_anubis/de_anubis-light.svg"
+      },
+      "calibration": { "posX": -2796, "posY": 3328, "scale": 5.22, "radarSize": 1024 }
+    },
+    {
+      "id": "de_inferno",
+      "name": "Inferno",
+      "popularityRank": 5,
+      "images": {
+        "dark": "de_inferno/de_inferno-2048.png",
+        "light": "de_inferno/de_inferno-light-2048.png",
+        "svgDark": "de_inferno/de_inferno.svg",
+        "svgLight": "de_inferno/de_inferno-light.svg"
+      },
+      "calibration": { "posX": -2087, "posY": 3870, "scale": 4.9, "radarSize": 1024 }
+    },
+    {
+      "id": "de_nuke",
+      "name": "Nuke",
+      "popularityRank": 6,
+      "note": "Nur obere Ebene; kein Untergeschoss im Asset enthalten.",
+      "images": {
+        "dark": "de_nuke/de_nuke-2048.png",
+        "light": "de_nuke/de_nuke-light-2048.png",
+        "svgDark": "de_nuke/de_nuke.svg",
+        "svgLight": "de_nuke/de_nuke-light.svg"
+      },
+      "calibration": { "posX": -3453, "posY": 2887, "scale": 7, "radarSize": 1024 }
+    },
+    {
+      "id": "de_cache",
+      "name": "Cache",
+      "popularityRank": 7,
+      "images": {
+        "dark": "de_cache/de_cache-2048.png",
+        "light": "de_cache/de_cache-light-2048.png",
+        "svgDark": "de_cache/de_cache.svg",
+        "svgLight": "de_cache/de_cache-light.svg"
+      },
+      "calibration": { "posX": -2000, "posY": 3250, "scale": 5.5, "radarSize": 1024 }
+    },
+    {
+      "id": "de_cobblestone",
+      "name": "Cobblestone",
+      "popularityRank": null,
+      "images": {
+        "dark": "de_cobblestone/de_cobblestone-2048.png",
+        "light": "de_cobblestone/de_cobblestone-light-2048.png",
+        "svgDark": "de_cobblestone/de_cobblestone.svg",
+        "svgLight": "de_cobblestone/de_cobblestone-light.svg"
+      },
+      "calibration": { "posX": -3615, "posY": 2712, "scale": 4.724792, "radarSize": 1024 }
+    }
+  ],
+  "unavailableTopTen": [
+    { "id": "de_overpass", "name": "Overpass", "popularityRank": 8 },
+    { "id": "de_vertigo", "name": "Vertigo", "popularityRank": 9 },
+    { "id": "de_train", "name": "Train", "popularityRank": 10 }
+  ]
+}

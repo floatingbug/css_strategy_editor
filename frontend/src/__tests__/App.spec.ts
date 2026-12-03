@@ -18,6 +18,11 @@ vi.mock('../shared/api/authSession', () => ({
   refreshAccessToken: vi.fn(),
 }))
 
+// Der Editor startet auf "/"; für den App-Test genügt ein Stub ohne Pixi/WebGL.
+vi.mock('../features/editor/ui/views/EditorView.vue', () => ({
+  default: { name: 'EditorView', template: '<div class="editor-view-stub" />' },
+}))
+
 async function mountAt(path = '/') {
   await router.push(path)
   await router.isReady()
@@ -40,11 +45,12 @@ describe('App', () => {
     setTheme('system')
   })
 
-  it('rendert das PublicLayout mit Startseite', async () => {
+  it('startet direkt im Editor', async () => {
     const wrapper = await mountAt('/')
 
+    expect(router.currentRoute.value.name).toBe('editor')
     expect(wrapper.text()).toContain(i18n.global.t('app.name'))
-    expect(wrapper.text()).toContain(i18n.global.t('home.title'))
+    expect(wrapper.find('.editor-view-stub').exists()).toBe(true)
 
     wrapper.unmount()
   })

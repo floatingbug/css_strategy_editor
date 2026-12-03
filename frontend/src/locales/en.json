@@ -78,11 +78,6 @@
       "generic": "Something went wrong. Please try again."
     }
   },
-  "home": {
-    "title": "Welcome",
-    "description": "Plan your Counter-Strike strategy on the map, step by step.",
-    "openEditor": "Open editor"
-  },
   "editor": {
     "title": "Strategy editor",
     "description": "Soon you will place your players, draw movement paths and plan the strategy in multiple steps.",

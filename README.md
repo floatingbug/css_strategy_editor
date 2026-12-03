@@ -14,7 +14,7 @@ Details zu Architektur und Befehlen: `AGENTS.md`, `backend/AGENTS.md`, `frontend
 
 ## Aktueller Stand
 
-Der Strategie-Editor ist als Feature-Gerüst unter `/editor` erreichbar. Die Kartenfläche wird mit
+Der Strategie-Editor ist die Startseite der App. Die Kartenfläche wird mit
 PixiJS gerendert und zeigt aktuell einen Platzhalter mit Raster; Spieler, Laufwege, Schritte und
 Export folgen laut `docs/cs-strategy-mvp-tasks/`.
 
@@ -32,7 +32,7 @@ npm run dev      # startet Backend und Frontend gemeinsam
 Einzeln starten: `npm run dev:backend` bzw. `npm run dev:frontend`. `Ctrl+C` beendet beide
 Server.
 
-Das Frontend läuft auf `http://localhost:5173` und spricht das Backend über `VITE_API_URL` an (siehe `frontend/.env.example`). Der Editor ist unter `http://localhost:5173/editor` erreichbar.
+Das Frontend läuft auf `http://localhost:5173` und spricht das Backend über `VITE_API_URL` an (siehe `frontend/.env.example`). Der Editor öffnet sich direkt unter `http://localhost:5173/`; `/editor` funktioniert ebenfalls.
 
 ## Deployment
 
