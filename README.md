@@ -20,13 +20,17 @@ Export folgen laut `docs/cs-strategy-mvp-tasks/`.
 
 ## Lokale Entwicklung
 
-```bash
-# Backend (Terminal 1)
-cd backend && npm install && npm run dev
+Voraussetzung: eine laufende MongoDB (Standard `mongodb://localhost:27017`, Datenbank
+`cs_stats_editor`).
 
-# Frontend (Terminal 2)
-cd frontend && npm install && npm run dev
+```bash
+npm install      # Root-Werkzeuge (concurrently)
+npm run setup    # Abhängigkeiten für backend/ und frontend/
+npm run dev      # startet Backend und Frontend gemeinsam
 ```
+
+Einzeln starten: `npm run dev:backend` bzw. `npm run dev:frontend`. `Ctrl+C` beendet beide
+Server.
 
 Das Frontend läuft auf `http://localhost:5173` und spricht das Backend über `VITE_API_URL` an (siehe `frontend/.env.example`). Der Editor ist unter `http://localhost:5173/editor` erreichbar.
 

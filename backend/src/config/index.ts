@@ -15,7 +15,7 @@ const config = {
 
     // Database
     mongoUri: process.env.MONGO_URI || 'mongodb://localhost:27017',
-    dbName: process.env.DB_NAME || 'appdb',
+    dbName: process.env.DB_NAME || 'cs_stats_editor',
 
     // JWT
     jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'change_this',
