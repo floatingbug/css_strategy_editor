@@ -27,7 +27,31 @@ const pixiMock = vi.hoisted(() => {
   }
 })
 
+const overlayMock = vi.hoisted(() => {
+  const render = vi.fn()
+  const destroy = vi.fn()
+
+  class CalloutOverlayRenderer {
+    static instances: CalloutOverlayRenderer[] = []
+
+    readonly displayObject = { kind: 'callout-overlay' }
+    readonly areas: unknown
+    readonly render = render
+    readonly destroy = destroy
+
+    constructor(areas: unknown) {
+      this.areas = areas
+      CalloutOverlayRenderer.instances.push(this)
+    }
+  }
+
+  return { CalloutOverlayRenderer, render, destroy }
+})
+
 vi.mock('pixi.js', () => ({ Assets: pixiMock.Assets, Sprite: pixiMock.Sprite }))
+vi.mock('./CalloutOverlayRenderer', () => ({
+  CalloutOverlayRenderer: overlayMock.CalloutOverlayRenderer,
+}))
 
 import { MapRenderer } from './MapRenderer'
 
@@ -52,23 +76,27 @@ describe('MapRenderer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pixiMock.Sprite.instances = []
+    overlayMock.CalloutOverlayRenderer.instances = []
     pixiMock.assetsLoad.mockResolvedValue({ kind: 'texture' })
     pixiMock.assetsUnload.mockResolvedValue(undefined)
   })
 
-  it('lädt das Radar-Bild aus der MapDefinition und fügt ein Sprite hinzu', async () => {
+  it('lädt das Radar-Bild und fügt Sprite sowie Callout-Overlay hinzu', async () => {
     const { app, stage } = createApp(800, 450)
     const renderer = new MapRenderer(app, map)
 
     await renderer.mount()
 
     const sprite = pixiMock.Sprite.instances[0]!
+    const overlay = overlayMock.CalloutOverlayRenderer.instances[0]!
 
     expect(pixiMock.assetsLoad).toHaveBeenCalledWith('/maps/de_mirage.png')
     expect(sprite.texture).toEqual({ kind: 'texture' })
-    expect(stage.addChild).toHaveBeenCalledWith(sprite)
+    expect(overlay.areas).toBe(map.areas)
+    expect(stage.addChild).toHaveBeenCalledWith(sprite, overlay.displayObject)
     expect(sprite.position.set).toHaveBeenCalledWith(175, 0)
     expect(sprite.setSize).toHaveBeenCalledWith(450, 450)
+    expect(overlayMock.render).toHaveBeenCalledWith(renderer.viewport)
     expect(renderer.viewport.displayWidth).toBeCloseTo(450)
     expect(renderer.viewport.displayHeight).toBeCloseTo(450)
   })
@@ -82,6 +110,7 @@ describe('MapRenderer', () => {
 
     expect(pixiMock.assetsLoad).toHaveBeenCalledTimes(1)
     expect(stage.addChild).toHaveBeenCalledTimes(1)
+    expect(overlayMock.render).toHaveBeenCalledTimes(1)
   })
 
   it('berechnet Position und Größe bei Resize neu', async () => {
@@ -98,22 +127,27 @@ describe('MapRenderer', () => {
 
     expect(sprite.position.set).toHaveBeenLastCalledWith(0, 0)
     expect(sprite.setSize).toHaveBeenLastCalledWith(600, 600)
+    expect(overlayMock.render).toHaveBeenLastCalledWith(renderer.viewport)
+    expect(overlayMock.render).toHaveBeenCalledTimes(2)
     expect(renderer.viewport.offsetX).toBeCloseTo(0)
     expect(renderer.viewport.offsetY).toBeCloseTo(0)
   })
 
-  it('entfernt und zerstört das Sprite beim Aufräumen', async () => {
+  it('entfernt und zerstört Sprite und Overlay beim Aufräumen', async () => {
     const { app, stage } = createApp(800, 450)
     const renderer = new MapRenderer(app, map)
 
     await renderer.mount()
 
     const sprite = pixiMock.Sprite.instances[0]!
+    const overlay = overlayMock.CalloutOverlayRenderer.instances[0]!
 
     renderer.destroy()
 
     expect(stage.removeChild).toHaveBeenCalledWith(sprite)
+    expect(stage.removeChild).toHaveBeenCalledWith(overlay.displayObject)
     expect(sprite.destroy).toHaveBeenCalledTimes(1)
+    expect(overlayMock.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_mirage.png')
   })
 
@@ -135,7 +169,9 @@ describe('MapRenderer', () => {
     await mounting
 
     expect(stage.addChild).not.toHaveBeenCalled()
+    expect(overlayMock.render).not.toHaveBeenCalled()
     expect(pixiMock.Sprite.instances).toHaveLength(0)
+    expect(overlayMock.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_mirage.png')
   })
 
@@ -147,5 +183,6 @@ describe('MapRenderer', () => {
     await renderer.mount()
 
     expect(pixiMock.assetsLoad).not.toHaveBeenCalled()
+    expect(overlayMock.destroy).toHaveBeenCalledTimes(1)
   })
 })

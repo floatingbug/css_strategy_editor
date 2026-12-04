@@ -2,6 +2,7 @@ import { Assets, Sprite } from 'pixi.js'
 
 import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import type { PixiApp } from '../PixiApp'
+import { CalloutOverlayRenderer } from './CalloutOverlayRenderer'
 import { MapViewport } from './MapViewport'
 
 /**
@@ -12,14 +13,17 @@ import { MapViewport } from './MapViewport'
 export class MapRenderer {
   private readonly app: PixiApp
   private readonly map: MapDefinition
+  private readonly calloutOverlay: CalloutOverlayRenderer
   private mapViewport: MapViewport
   private sprite: Sprite | null = null
   private mountPromise: Promise<void> | null = null
+  private overlayAdded = false
   private destroyed = false
 
   constructor(app: PixiApp, map: MapDefinition) {
     this.app = app
     this.map = map
+    this.calloutOverlay = new CalloutOverlayRenderer(map.areas)
     this.mapViewport = new MapViewport(app.screen.width, app.screen.height, map.width, map.height)
   }
 
@@ -40,29 +44,40 @@ export class MapRenderer {
   }
 
   resize(): void {
+    if (this.destroyed) {
+      return
+    }
+
     const { width, height } = this.app.screen
 
     this.mapViewport = new MapViewport(width, height, this.map.width, this.map.height)
 
-    if (!this.sprite) {
-      return
+    if (this.sprite) {
+      this.sprite.position.set(this.mapViewport.offsetX, this.mapViewport.offsetY)
+      this.sprite.setSize(this.mapViewport.displayWidth, this.mapViewport.displayHeight)
     }
 
-    this.sprite.position.set(this.mapViewport.offsetX, this.mapViewport.offsetY)
-    this.sprite.setSize(this.mapViewport.displayWidth, this.mapViewport.displayHeight)
+    if (this.overlayAdded) {
+      this.calloutOverlay.render(this.mapViewport)
+    }
   }
 
   destroy(): void {
     this.destroyed = true
 
-    if (!this.sprite) {
-      return
+    if (this.sprite) {
+      this.app.stage.removeChild(this.sprite)
+      this.sprite.destroy()
+      this.sprite = null
+      this.unloadTexture()
     }
 
-    this.app.stage.removeChild(this.sprite)
-    this.sprite.destroy()
-    this.sprite = null
-    this.unloadTexture()
+    if (this.overlayAdded) {
+      this.app.stage.removeChild(this.calloutOverlay.displayObject)
+      this.overlayAdded = false
+    }
+
+    this.calloutOverlay.destroy()
   }
 
   private async loadAndMount(): Promise<void> {
@@ -76,7 +91,8 @@ export class MapRenderer {
     const sprite = new Sprite(texture)
 
     this.sprite = sprite
-    this.app.stage.addChild(sprite)
+    this.app.stage.addChild(sprite, this.calloutOverlay.displayObject)
+    this.overlayAdded = true
     this.resize()
   }
 
