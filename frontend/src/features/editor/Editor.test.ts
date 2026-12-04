@@ -48,8 +48,8 @@ const pixiMock = vi.hoisted(() => {
   }
 })
 
-vi.mock('./pixi/PixiApp', () => ({ PixiApp: pixiMock.PixiApp }))
-vi.mock('./pixi/mapRenderer', () => ({ MapRenderer: pixiMock.MapRenderer }))
+vi.mock('./presentation/pixi/PixiApp', () => ({ PixiApp: pixiMock.PixiApp }))
+vi.mock('./presentation/pixi/mapRenderer', () => ({ MapRenderer: pixiMock.MapRenderer }))
 
 import { Editor } from './Editor'
 

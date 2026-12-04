@@ -1,5 +1,5 @@
-import { PixiApp } from './pixi/PixiApp'
-import { MapRenderer } from './pixi/mapRenderer'
+import { PixiApp } from './presentation/pixi/PixiApp'
+import { MapRenderer } from './presentation/pixi/mapRenderer'
 
 export interface EditorOptions {
   placeholderText: string

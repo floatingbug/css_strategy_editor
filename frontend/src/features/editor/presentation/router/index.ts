@@ -8,7 +8,7 @@ export default {
     {
       path: '',
       name: 'editor',
-      component: () => import('../ui/views/EditorView.vue'),
+      component: () => import('../views/EditorView.vue'),
     },
   ],
 } satisfies RouteRecordRaw

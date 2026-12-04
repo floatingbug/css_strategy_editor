@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 import authRoutes from '@/features/auth/router'
-import editorRoutes from '@/features/editor/router'
+import editorRoutes from '@/features/editor/presentation/router'
 import notFoundRoutes from '@/features/not-found/router'
 // Weitere Feature-Router hier importieren, z. B.:
 // import recipeRoutes from '@/features/recipe/router'

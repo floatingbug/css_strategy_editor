@@ -19,19 +19,19 @@ Die Dateien liegen pro Karte in einem Ordner `<map-id>/`:
 - `<map-id>.svg` – dunkle Vektorvariante, `viewBox="0 0 1024 1024"`
 - `<map-id>-light.svg` – helle Vektorvariante
 
-| Rang | Karte | ID | Status |
-| --- | --- | --- | --- |
-| 1 | Mirage | `de_mirage` | enthalten |
-| 2 | Dust II | `de_dust2` | enthalten |
-| 3 | Ancient | `de_ancient` | enthalten |
-| 4 | Anubis | `de_anubis` | enthalten |
-| 5 | Inferno | `de_inferno` | enthalten |
-| 6 | Nuke (obere Ebene) | `de_nuke` | enthalten |
-| 7 | Cache | `de_cache` | enthalten |
-| 8 | Overpass | `de_overpass` | **nicht enthalten** |
-| 9 | Vertigo | `de_vertigo` | **nicht enthalten** |
-| 10 | Train | `de_train` | **nicht enthalten** |
-| – | Cobblestone | `de_cobblestone` | enthalten (Bonus) |
+| Rang | Karte              | ID               | Status              |
+| ---- | ------------------ | ---------------- | ------------------- |
+| 1    | Mirage             | `de_mirage`      | enthalten           |
+| 2    | Dust II            | `de_dust2`       | enthalten           |
+| 3    | Ancient            | `de_ancient`     | enthalten           |
+| 4    | Anubis             | `de_anubis`      | enthalten           |
+| 5    | Inferno            | `de_inferno`     | enthalten           |
+| 6    | Nuke (obere Ebene) | `de_nuke`        | enthalten           |
+| 7    | Cache              | `de_cache`       | enthalten           |
+| 8    | Overpass           | `de_overpass`    | **nicht enthalten** |
+| 9    | Vertigo            | `de_vertigo`     | **nicht enthalten** |
+| 10   | Train              | `de_train`       | **nicht enthalten** |
+| –    | Cobblestone        | `de_cobblestone` | enthalten (Bonus)   |
 
 Rangfolge: MetaBot/FACEIT, Dezember 2026
 (https://metabot.gg/en/cs2/maps/most-played).
