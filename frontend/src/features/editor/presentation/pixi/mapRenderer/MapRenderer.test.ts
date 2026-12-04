@@ -1,46 +1,44 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import type { PixiApp } from '../PixiApp'
 
-const rendererMock = vi.hoisted(() => {
-  const gridRender = vi.fn()
-  const gridDestroy = vi.fn()
-  const labelLayout = vi.fn()
-  const labelDestroy = vi.fn()
+const pixiMock = vi.hoisted(() => {
+  const assetsLoad = vi.fn()
+  const assetsUnload = vi.fn()
 
-  class GridRenderer {
-    static instances: GridRenderer[] = []
+  class Sprite {
+    static instances: Sprite[] = []
 
-    readonly displayObject = { kind: 'grid' }
-    readonly render = gridRender
-    readonly destroy = gridDestroy
+    readonly position = { set: vi.fn() }
+    readonly setSize = vi.fn()
+    readonly destroy = vi.fn()
 
-    constructor() {
-      GridRenderer.instances.push(this)
+    constructor(readonly texture: unknown) {
+      Sprite.instances.push(this)
     }
   }
 
-  class PlaceholderLabel {
-    static instances: PlaceholderLabel[] = []
-
-    readonly displayObject = { kind: 'label' }
-    readonly layout = labelLayout
-    readonly destroy = labelDestroy
-    readonly text: string
-
-    constructor(text: string) {
-      this.text = text
-      PlaceholderLabel.instances.push(this)
-    }
+  return {
+    assetsLoad,
+    assetsUnload,
+    Sprite,
+    Assets: { load: assetsLoad, unload: assetsUnload },
   }
-
-  return { GridRenderer, PlaceholderLabel, gridRender, gridDestroy, labelLayout, labelDestroy }
 })
 
-vi.mock('./GridRenderer', () => ({ GridRenderer: rendererMock.GridRenderer }))
-vi.mock('./PlaceholderLabel', () => ({ PlaceholderLabel: rendererMock.PlaceholderLabel }))
+vi.mock('pixi.js', () => ({ Assets: pixiMock.Assets, Sprite: pixiMock.Sprite }))
 
 import { MapRenderer } from './MapRenderer'
+
+const map: MapDefinition = {
+  id: 'de_mirage',
+  name: 'Mirage',
+  imagePath: '/maps/de_mirage.png',
+  width: 2048,
+  height: 2048,
+  areas: [],
+}
 
 function createApp(width: number, height: number) {
   const stage = { addChild: vi.fn(), removeChild: vi.fn() }
@@ -53,85 +51,101 @@ function createApp(width: number, height: number) {
 describe('MapRenderer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    rendererMock.GridRenderer.instances = []
-    rendererMock.PlaceholderLabel.instances = []
+    pixiMock.Sprite.instances = []
+    pixiMock.assetsLoad.mockResolvedValue({ kind: 'texture' })
+    pixiMock.assetsUnload.mockResolvedValue(undefined)
   })
 
-  it('übergibt den Platzhaltertext an das Label', () => {
-    const { app } = createApp(400, 200)
+  it('lädt das Radar-Bild aus der MapDefinition und fügt ein Sprite hinzu', async () => {
+    const { app, stage } = createApp(800, 450)
+    const renderer = new MapRenderer(app, map)
 
-    new MapRenderer(app, 'Kartenfläche')
+    await renderer.mount()
 
-    expect(rendererMock.PlaceholderLabel.instances[0]?.text).toBe('Kartenfläche')
+    const sprite = pixiMock.Sprite.instances[0]!
+
+    expect(pixiMock.assetsLoad).toHaveBeenCalledWith('/maps/de_mirage.png')
+    expect(sprite.texture).toEqual({ kind: 'texture' })
+    expect(stage.addChild).toHaveBeenCalledWith(sprite)
+    expect(sprite.position.set).toHaveBeenCalledWith(175, 0)
+    expect(sprite.setSize).toHaveBeenCalledWith(450, 450)
+    expect(renderer.viewport.displayWidth).toBeCloseTo(450)
+    expect(renderer.viewport.displayHeight).toBeCloseTo(450)
   })
 
-  it('mountet Raster und Label einmalig und rendert sie', () => {
-    const { app, stage } = createApp(400, 200)
-    const renderer = new MapRenderer(app, 'Kartenfläche')
+  it('mountet das Radar nur einmal', async () => {
+    const { app, stage } = createApp(800, 450)
+    const renderer = new MapRenderer(app, map)
 
-    const grid = rendererMock.GridRenderer.instances[0]!
-    const label = rendererMock.PlaceholderLabel.instances[0]!
+    await renderer.mount()
+    await renderer.mount()
 
-    renderer.mount()
-
+    expect(pixiMock.assetsLoad).toHaveBeenCalledTimes(1)
     expect(stage.addChild).toHaveBeenCalledTimes(1)
-    expect(stage.addChild).toHaveBeenCalledWith(grid.displayObject, label.displayObject)
-    expect(rendererMock.gridRender).toHaveBeenCalledTimes(1)
-    expect(rendererMock.gridRender).toHaveBeenCalledWith(400, 200)
-    expect(rendererMock.labelLayout).toHaveBeenCalledTimes(1)
-    expect(rendererMock.labelLayout).toHaveBeenCalledWith(400, 200)
   })
 
-  it('mountet nur einmal', () => {
-    const { app, stage } = createApp(400, 200)
-    const renderer = new MapRenderer(app, 'Kartenfläche')
+  it('berechnet Position und Größe bei Resize neu', async () => {
+    const { app, screen } = createApp(800, 450)
+    const renderer = new MapRenderer(app, map)
 
-    renderer.mount()
-    renderer.mount()
+    await renderer.mount()
 
-    expect(stage.addChild).toHaveBeenCalledTimes(1)
-    expect(rendererMock.gridRender).toHaveBeenCalledTimes(1)
-    expect(rendererMock.labelLayout).toHaveBeenCalledTimes(1)
-  })
+    const sprite = pixiMock.Sprite.instances[0]!
 
-  it('aktualisiert bei resize mit der aktuellen Bildschirmgröße', () => {
-    const { app, screen } = createApp(400, 200)
-    const renderer = new MapRenderer(app, 'Kartenfläche')
-
-    renderer.mount()
-
-    screen.width = 800
-    screen.height = 400
+    screen.width = 600
+    screen.height = 600
     renderer.resize()
 
-    expect(rendererMock.gridRender).toHaveBeenLastCalledWith(800, 400)
-    expect(rendererMock.labelLayout).toHaveBeenLastCalledWith(800, 400)
-    expect(rendererMock.gridRender).toHaveBeenCalledTimes(2)
+    expect(sprite.position.set).toHaveBeenLastCalledWith(0, 0)
+    expect(sprite.setSize).toHaveBeenLastCalledWith(600, 600)
+    expect(renderer.viewport.offsetX).toBeCloseTo(0)
+    expect(renderer.viewport.offsetY).toBeCloseTo(0)
   })
 
-  it('entfernt und zerstört Raster und Label beim Aufräumen', () => {
-    const { app, stage } = createApp(400, 200)
-    const renderer = new MapRenderer(app, 'Kartenfläche')
+  it('entfernt und zerstört das Sprite beim Aufräumen', async () => {
+    const { app, stage } = createApp(800, 450)
+    const renderer = new MapRenderer(app, map)
 
-    const grid = rendererMock.GridRenderer.instances[0]!
-    const label = rendererMock.PlaceholderLabel.instances[0]!
+    await renderer.mount()
 
-    renderer.mount()
-    renderer.destroy()
-
-    expect(stage.removeChild).toHaveBeenCalledWith(grid.displayObject, label.displayObject)
-    expect(rendererMock.gridDestroy).toHaveBeenCalledTimes(1)
-    expect(rendererMock.labelDestroy).toHaveBeenCalledTimes(1)
-  })
-
-  it('zerstört Raster und Label auch ohne vorheriges Mounten', () => {
-    const { app, stage } = createApp(400, 200)
-    const renderer = new MapRenderer(app, 'Kartenfläche')
+    const sprite = pixiMock.Sprite.instances[0]!
 
     renderer.destroy()
 
-    expect(stage.removeChild).not.toHaveBeenCalled()
-    expect(rendererMock.gridDestroy).toHaveBeenCalledTimes(1)
-    expect(rendererMock.labelDestroy).toHaveBeenCalledTimes(1)
+    expect(stage.removeChild).toHaveBeenCalledWith(sprite)
+    expect(sprite.destroy).toHaveBeenCalledTimes(1)
+    expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_mirage.png')
+  })
+
+  it('fügt nach einem Destroy während des Ladens kein Sprite hinzu', async () => {
+    let resolveTexture: (value: unknown) => void = () => {}
+
+    pixiMock.assetsLoad.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveTexture = resolve
+      }),
+    )
+
+    const { app, stage } = createApp(800, 450)
+    const renderer = new MapRenderer(app, map)
+    const mounting = renderer.mount()
+
+    renderer.destroy()
+    resolveTexture({ kind: 'texture' })
+    await mounting
+
+    expect(stage.addChild).not.toHaveBeenCalled()
+    expect(pixiMock.Sprite.instances).toHaveLength(0)
+    expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_mirage.png')
+  })
+
+  it('lädt nach einem vorherigen Destroy nichts mehr', async () => {
+    const { app } = createApp(800, 450)
+    const renderer = new MapRenderer(app, map)
+
+    renderer.destroy()
+    await renderer.mount()
+
+    expect(pixiMock.assetsLoad).not.toHaveBeenCalled()
   })
 })

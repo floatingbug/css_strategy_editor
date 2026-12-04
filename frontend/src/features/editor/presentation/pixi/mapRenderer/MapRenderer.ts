@@ -1,48 +1,86 @@
+import { Assets, Sprite } from 'pixi.js'
+
+import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import type { PixiApp } from '../PixiApp'
-import { GridRenderer } from './GridRenderer'
-import { PlaceholderLabel } from './PlaceholderLabel'
+import { MapViewport } from './MapViewport'
 
 /**
- * Komponiert die Kartenfläche: fügt Raster und Platzhaltertext der Stage
- * hinzu, verteilt Größenänderungen und räumt beide Objekte wieder auf.
+ * Zeichnet die aktive Radar-Map proportional skaliert und zentriert auf die
+ * Pixi-Stage. Der Viewport stellt die gemeinsame Grundlage für spätere
+ * Callout- und Spielerdarstellungen bereit.
  */
 export class MapRenderer {
   private readonly app: PixiApp
-  private readonly grid = new GridRenderer()
-  private readonly label: PlaceholderLabel
-  private mounted = false
+  private readonly map: MapDefinition
+  private mapViewport: MapViewport
+  private sprite: Sprite | null = null
+  private mountPromise: Promise<void> | null = null
+  private destroyed = false
 
-  constructor(app: PixiApp, placeholderText: string) {
+  constructor(app: PixiApp, map: MapDefinition) {
     this.app = app
-    this.label = new PlaceholderLabel(placeholderText)
+    this.map = map
+    this.mapViewport = new MapViewport(app.screen.width, app.screen.height, map.width, map.height)
   }
 
-  mount(): void {
-    if (this.mounted) {
-      return
+  get viewport(): MapViewport {
+    return this.mapViewport
+  }
+
+  mount(): Promise<void> {
+    if (this.destroyed) {
+      return Promise.resolve()
     }
 
-    this.app.stage.addChild(this.grid.displayObject, this.label.displayObject)
+    if (!this.mountPromise) {
+      this.mountPromise = this.loadAndMount()
+    }
 
-    this.mounted = true
-    this.resize()
+    return this.mountPromise
   }
 
   resize(): void {
     const { width, height } = this.app.screen
 
-    this.grid.render(width, height)
-    this.label.layout(width, height)
+    this.mapViewport = new MapViewport(width, height, this.map.width, this.map.height)
+
+    if (!this.sprite) {
+      return
+    }
+
+    this.sprite.position.set(this.mapViewport.offsetX, this.mapViewport.offsetY)
+    this.sprite.setSize(this.mapViewport.displayWidth, this.mapViewport.displayHeight)
   }
 
   destroy(): void {
-    if (this.mounted) {
-      this.app.stage.removeChild(this.grid.displayObject, this.label.displayObject)
+    this.destroyed = true
 
-      this.mounted = false
+    if (!this.sprite) {
+      return
     }
 
-    this.grid.destroy()
-    this.label.destroy()
+    this.app.stage.removeChild(this.sprite)
+    this.sprite.destroy()
+    this.sprite = null
+    this.unloadTexture()
+  }
+
+  private async loadAndMount(): Promise<void> {
+    const texture = await Assets.load(this.map.imagePath)
+
+    if (this.destroyed) {
+      this.unloadTexture()
+      return
+    }
+
+    const sprite = new Sprite(texture)
+
+    this.sprite = sprite
+    this.app.stage.addChild(sprite)
+    this.resize()
+  }
+
+  private unloadTexture(): void {
+    void Assets.unload(this.map.imagePath).catch(() => undefined)
   }
 }

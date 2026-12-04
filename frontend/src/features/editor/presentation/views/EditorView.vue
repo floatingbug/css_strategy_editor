@@ -19,7 +19,7 @@ onMounted(async () => {
     return
   }
 
-  const instance = new Editor({ placeholderText: t('editor.mapPlaceholder') })
+  const instance = new Editor()
 
   try {
     await instance.init(element)

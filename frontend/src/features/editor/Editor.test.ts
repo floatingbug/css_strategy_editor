@@ -24,14 +24,14 @@ const pixiMock = vi.hoisted(() => {
     static instances: MapRenderer[] = []
 
     readonly app: unknown
-    readonly placeholderText: string
+    readonly map: unknown
     readonly mount = rendererMount
     readonly resize = rendererResize
     readonly destroy = rendererDestroy
 
-    constructor(app: unknown, placeholderText: string) {
+    constructor(app: unknown, map: unknown) {
       this.app = app
-      this.placeholderText = placeholderText
+      this.map = map
       MapRenderer.instances.push(this)
     }
   }
@@ -60,9 +60,9 @@ describe('Editor', () => {
     pixiMock.MapRenderer.instances = []
   })
 
-  it('erzeugt die PixiApp und übergibt sie an den MapRenderer', async () => {
+  it('lädt Mirage und übergibt die MapDefinition an den MapRenderer', async () => {
     const host = document.createElement('div')
-    const editor = new Editor({ placeholderText: 'Kartenfläche' })
+    const editor = new Editor()
 
     await editor.init(host)
 
@@ -72,12 +72,18 @@ describe('Editor', () => {
     expect(pixiMock.appInit).toHaveBeenCalledTimes(1)
     expect(pixiMock.appInit).toHaveBeenCalledWith(host)
     expect(renderer?.app).toBe(app)
-    expect(renderer?.placeholderText).toBe('Kartenfläche')
+    expect(renderer?.map).toMatchObject({
+      id: 'de_mirage',
+      name: 'Mirage',
+      width: 2048,
+      height: 2048,
+      imagePath: expect.any(String),
+    })
     expect(pixiMock.rendererMount).toHaveBeenCalledTimes(1)
   })
 
   it('initialisiert nur einmal', async () => {
-    const editor = new Editor({ placeholderText: 'Kartenfläche' })
+    const editor = new Editor()
 
     await editor.init(document.createElement('div'))
     await editor.init(document.createElement('div'))
@@ -87,7 +93,7 @@ describe('Editor', () => {
   })
 
   it('delegiert Resize an App und Renderer', async () => {
-    const editor = new Editor({ placeholderText: 'Kartenfläche' })
+    const editor = new Editor()
 
     editor.resize(800, 450)
 
@@ -102,7 +108,7 @@ describe('Editor', () => {
   })
 
   it('zerstört zuerst den Renderer und dann die App', async () => {
-    const editor = new Editor({ placeholderText: 'Kartenfläche' })
+    const editor = new Editor()
 
     await editor.init(document.createElement('div'))
     editor.destroy()

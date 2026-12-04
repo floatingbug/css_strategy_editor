@@ -11,13 +11,11 @@ const editorMock = vi.hoisted(() => {
   class Editor {
     static instances: Editor[] = []
 
-    readonly options: { placeholderText: string }
     readonly init = init
     readonly resize = resize
     readonly destroy = destroy
 
-    constructor(options: { placeholderText: string }) {
-      this.options = options
+    constructor() {
       Editor.instances.push(this)
     }
   }
@@ -78,9 +76,7 @@ describe('EditorView', () => {
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe(
       i18n.global.t('editor.mapAreaLabel'),
     )
-    expect(editorMock.Editor.instances[0]?.options).toEqual({
-      placeholderText: i18n.global.t('editor.mapPlaceholder'),
-    })
+    expect(editorMock.Editor.instances).toHaveLength(1)
     expect(editorMock.init).toHaveBeenCalledTimes(1)
     expect(editorMock.init).toHaveBeenCalledWith(wrapper.get('.map-canvas__surface').element)
 
