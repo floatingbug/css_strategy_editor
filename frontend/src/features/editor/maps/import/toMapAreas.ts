@@ -1,5 +1,7 @@
 import { MapArea } from '../../domain/entities/MapArea'
+import type { MapSilhouette } from '../../domain/models/MapSilhouette'
 import { Position } from '../../domain/value-objects/Position'
+import { intersectWithSilhouette } from './clipToSilhouette'
 import type { CoordinateSpace, RadarCalibration, RawExtractedCallout } from './ExtractedCallout'
 import { projectPolygon } from './RadarProjection'
 
@@ -8,12 +10,15 @@ export interface ToMapAreasOptions {
 }
 
 /**
- * Wandelt extrahierte Callouts in Domain-MapAreas um. Die Reihenfolge der
- * Eingabe bleibt erhalten und dient dem MapAreaService als Priorität.
+ * Wandelt extrahierte Callouts in Domain-MapAreas um. Nach der Projektion
+ * und der Begrenzung auf das Bildrechteck erfolgt die eigentliche geometrische
+ * Intersection mit der Kartensilhouette. Alle Ergebnis-Polygonteile bleiben
+ * erhalten. Die Eingabereihenfolge bleibt die Priorität im MapAreaService.
  */
 export function toMapAreas(
   callouts: readonly RawExtractedCallout[],
   calibration: RadarCalibration,
+  silhouette: MapSilhouette,
   { coordinateSpace = 'world' }: ToMapAreasOptions = {},
 ): MapArea[] {
   const usedIds = new Set<string>()
@@ -26,11 +31,22 @@ export function toMapAreas(
       continue
     }
 
+    const polygons = intersectWithSilhouette(
+      {
+        exterior: points.map((point) => new Position(point.x, point.y)),
+        holes: [],
+      },
+      silhouette,
+    )
+
+    if (polygons.length === 0) {
+      continue
+    }
+
     const name = callout.name.trim() || 'Callout'
     const id = createAreaId(name, usedIds)
-    const positions = points.map((point) => new Position(point.x, point.y))
 
-    areas.push(new MapArea(id, name, positions))
+    areas.push(new MapArea(id, name, polygons))
   }
 
   return areas

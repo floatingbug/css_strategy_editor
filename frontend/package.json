@@ -26,12 +26,17 @@
     "vue-router": "^5.3.1"
   },
   "devDependencies": {
+    "@types/d3-contour": "^3.0.6",
     "@types/node": "^26.6.6",
+    "@types/pngjs": "^6.0.5",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/test-utils": "^2.5.0",
     "@vue/tsconfig": "^0.9.1",
+    "d3-contour": "^4.0.3",
     "jsdom": "^30.0.1",
     "openapi-typescript": "^7.13.0",
+    "pngjs": "^7.0.0",
+    "polygon-clipping": "^0.15.7",
     "prettier": "3.9.6",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

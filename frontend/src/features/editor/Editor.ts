@@ -1,8 +1,10 @@
+import { FindNearestMapAreaUseCase } from './application/use-cases/FindNearestMapAreaUseCase'
 import { FindPlayerMapAreaUseCase } from './application/use-cases/FindPlayerMapAreaUseCase'
 import type { MapRepository } from './application/ports/MapRepository'
-import type { MapArea } from './domain/entities/MapArea'
-import type { Player } from './domain/entities/Player'
+import { MapAreaDistanceService } from './domain/services/MapAreaDistanceService'
 import { MapAreaService } from './domain/services/MapAreaService'
+import { MapController } from './interface-adapters/controllers/MapController'
+import type { MapPlayerState } from './interface-adapters/controllers/MapController'
 import { MapRepositoryAdapter } from './interface-adapters/gateways/MapRepositoryAdapter'
 import { MapLoader } from './maps/MapLoader'
 import { PixiApp } from './presentation/pixi/PixiApp'
@@ -10,28 +12,37 @@ import { MapRenderer } from './presentation/pixi/mapRenderer'
 
 const DEFAULT_MAP_ID = 'de_mirage'
 
+export type PlayerCalloutChange = MapPlayerState
+
+export interface EditorOptions {
+  readonly onPlayerCalloutChange?: (change: PlayerCalloutChange) => void
+}
+
 /**
  * Fassade für die Kartenfläche: erzeugt die PixiApp, lädt die aktive Map,
- * übergibt sie an den MapRenderer, verdrahtet die Map-Area-Ermittlung und
- * kapselt den Lebenszyklus.
+ * verdrahtet den MapController mit dem MapRenderer und kapselt den Lebenszyklus.
  */
 export class Editor {
   private readonly app = new PixiApp()
   private readonly maps: MapRepository
+  private readonly mapAreaService = new MapAreaService()
   private readonly findPlayerMapAreaUseCase: FindPlayerMapAreaUseCase
+  private readonly findNearestMapAreaUseCase: FindNearestMapAreaUseCase
+  private readonly onPlayerCalloutChange: (change: PlayerCalloutChange) => void
   private renderer: MapRenderer | null = null
 
-  constructor() {
+  constructor(options: EditorOptions = {}) {
     const mapLoader = new MapLoader()
     const mapRepository = new MapRepositoryAdapter(mapLoader)
-    const mapAreaService = new MapAreaService()
 
     this.maps = mapRepository
-    this.findPlayerMapAreaUseCase = new FindPlayerMapAreaUseCase(mapRepository, mapAreaService)
-  }
-
-  findPlayerMapArea(player: Player): MapArea | null {
-    return this.findPlayerMapAreaUseCase.execute(player)
+    this.onPlayerCalloutChange = options.onPlayerCalloutChange ?? (() => undefined)
+    this.findPlayerMapAreaUseCase = new FindPlayerMapAreaUseCase(mapRepository, this.mapAreaService)
+    this.findNearestMapAreaUseCase = new FindNearestMapAreaUseCase(
+      mapRepository,
+      this.mapAreaService,
+      new MapAreaDistanceService(),
+    )
   }
 
   async init(host: HTMLElement): Promise<void> {
@@ -46,7 +57,26 @@ export class Editor {
     }
 
     await this.app.init(host)
-    this.renderer = new MapRenderer(this.app, map)
+
+    const mapController = new MapController({
+      map,
+      mapAreaService: this.mapAreaService,
+      findPlayerMapAreaUseCase: this.findPlayerMapAreaUseCase,
+      findNearestMapAreaUseCase: this.findNearestMapAreaUseCase,
+      screenToNormalized: (point) => {
+        if (!this.renderer) {
+          throw new Error('Map renderer is not initialized')
+        }
+
+        return this.renderer.viewport.screenToNormalized(point)
+      },
+      onStateChange: (state) => {
+        this.renderer?.renderPlayerState(state)
+        this.onPlayerCalloutChange(state)
+      },
+    })
+
+    this.renderer = new MapRenderer(this.app, map, mapController)
     await this.renderer.mount()
   }
 

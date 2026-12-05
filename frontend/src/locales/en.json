@@ -83,7 +83,11 @@
     "description": "Soon you will place your players, draw movement paths and plan the strategy in multiple steps.",
     "mapAreaLabel": "Map area",
     "mapPlaceholder": "Map area – the map will be added in the next steps.",
-    "canvasError": "The map area could not be rendered. Please check whether WebGL is enabled in your browser."
+    "canvasError": "The map area could not be rendered. Please check whether WebGL is enabled in your browser.",
+    "noPlayerPlaced": "No player placed",
+    "noCalloutDetected": "No callout detected",
+    "calloutDetected": "Callout: {name}",
+    "nearestCalloutDetected": "Nearest callout: {name}"
   },
   "notFound": {
     "title": "Page not found",

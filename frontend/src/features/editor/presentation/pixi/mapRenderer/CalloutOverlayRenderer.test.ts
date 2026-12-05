@@ -25,6 +25,7 @@ const pixiMock = vi.hoisted(() => {
     readonly poly = vi.fn()
     readonly fill = vi.fn()
     readonly stroke = vi.fn()
+    readonly cut = vi.fn()
     readonly destroy = vi.fn()
 
     constructor() {
@@ -63,11 +64,12 @@ vi.mock('pixi.js', () => ({
 import { CalloutOverlayRenderer } from './CalloutOverlayRenderer'
 
 function area(id: string, name: string, points: readonly (readonly [number, number])[]): MapArea {
-  return new MapArea(
-    id,
-    name,
-    points.map(([x, y]) => new Position(x, y)),
-  )
+  return new MapArea(id, name, [
+    {
+      exterior: points.map(([x, y]) => new Position(x, y)),
+      holes: [],
+    },
+  ])
 }
 
 function isInside(point: { x: number; y: number }, polygon: readonly { x: number; y: number }[]) {
@@ -108,7 +110,7 @@ describe('CalloutOverlayRenderer', () => {
     pixiMock.Text.instances = []
   })
 
-  it('erzeugt aus MapArea.points ein geschlossenes Polygon', () => {
+  it('erzeugt aus MapArea.polygons ein geschlossenes Polygon', () => {
     const renderer = new CalloutOverlayRenderer([square])
     const viewport = new MapViewport(1000, 1000, 2048, 2048)
 
@@ -211,7 +213,7 @@ describe('CalloutOverlayRenderer', () => {
     const position = label.position.set.mock.calls[0]!
     const normalized = viewport.screenToNormalized({ x: position[0]!, y: position[1]! })
 
-    expect(isInside(normalized, uShape.points)).toBe(true)
+    expect(isInside(normalized, uShape.polygons[0]!.exterior)).toBe(true)
   })
 
   it('hält Beschriftungen innerhalb der dargestellten Map', () => {
@@ -228,6 +230,36 @@ describe('CalloutOverlayRenderer', () => {
     const label = pixiMock.Text.instances[0]!
 
     expect(label.position.set).toHaveBeenCalledWith(20, 6)
+  })
+
+  it('zeichnet innere Löcher aus und verbirgt Labels in einem Loch', () => {
+    const withHole = new MapArea('hole', 'Hole', [
+      {
+        exterior: [
+          new Position(0, 0),
+          new Position(0.6, 0),
+          new Position(0.6, 0.6),
+          new Position(0, 0.6),
+        ],
+        holes: [
+          [
+            new Position(0.2, 0.2),
+            new Position(0.4, 0.2),
+            new Position(0.4, 0.4),
+            new Position(0.2, 0.4),
+          ],
+        ],
+      },
+    ])
+    const renderer = new CalloutOverlayRenderer([withHole])
+
+    renderer.render(new MapViewport(1000, 1000, 2048, 2048))
+
+    const graphics = pixiMock.Graphics.instances[0]!
+    const label = pixiMock.Text.instances[0]!
+
+    expect(graphics.cut).toHaveBeenCalledTimes(1)
+    expect(label.visible).toBe(false)
   })
 
   it('entfernt und zerstört Graphics, Labels und Container beim Aufräumen', () => {

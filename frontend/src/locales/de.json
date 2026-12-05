@@ -83,7 +83,11 @@
     "description": "Positioniere später deine Spieler, zeichne Laufwege und plane die Strategie in mehreren Schritten.",
     "mapAreaLabel": "Kartenfläche",
     "mapPlaceholder": "Kartenfläche – hier entsteht in den nächsten Schritten die Map.",
-    "canvasError": "Die Kartenfläche konnte nicht gerendert werden. Bitte prüfe, ob WebGL in deinem Browser aktiviert ist."
+    "canvasError": "Die Kartenfläche konnte nicht gerendert werden. Bitte prüfe, ob WebGL in deinem Browser aktiviert ist.",
+    "noPlayerPlaced": "Kein Spieler platziert",
+    "noCalloutDetected": "Kein Callout erkannt",
+    "calloutDetected": "Callout: {name}",
+    "nearestCalloutDetected": "Nächster Callout: {name}"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

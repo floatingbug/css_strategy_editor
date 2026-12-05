@@ -1,13 +1,13 @@
-import type { Position } from '../value-objects/Position'
+import type { Polygon } from '../value-objects/Polygon'
 
 /**
- * Benannter Bereich einer Map. Die Polygonpunkte sind normalisierte
- * Kartenkoordinaten (0 bis 1).
+ * Benannter Bereich einer Map. Ein Callout kann aus einem oder mehreren
+ * konkaven Polygonen mit optionalen inneren Löchern bestehen.
  */
 export class MapArea {
   constructor(
     readonly id: string,
     readonly name: string,
-    readonly points: readonly Position[],
+    readonly polygons: readonly Polygon[],
   ) {}
 }

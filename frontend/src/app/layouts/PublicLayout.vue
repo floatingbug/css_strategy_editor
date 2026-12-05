@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { Logo, Topbar, Footer } from '@/shared/components'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { AuthButtons } from './components'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
+const showFooter = computed(() => route.name !== 'editor')
 
 const routes: Record<string, string> = {
   signIn: '/auth/sign-in',
@@ -52,7 +55,7 @@ async function onAuthButtonActions({ action }: { action: string }) {
       <RouterView />
     </main>
 
-    <footer>
+    <footer v-if="showFooter">
       <Footer />
     </footer>
   </div>

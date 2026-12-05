@@ -3,6 +3,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 import i18n from '@/app/i18n'
 
+import { MapArea } from '../../domain/entities/MapArea'
+import { Player } from '../../domain/entities/Player'
+import type { PlayerCalloutChange } from '../../Editor'
+import { Position } from '../../domain/value-objects/Position'
+
 const editorMock = vi.hoisted(() => {
   const init = vi.fn()
   const resize = vi.fn()
@@ -15,7 +20,16 @@ const editorMock = vi.hoisted(() => {
     readonly resize = resize
     readonly destroy = destroy
 
-    constructor() {
+    readonly options: {
+      onPlayerCalloutChange?: (change: PlayerCalloutChange) => void
+    }
+
+    constructor(
+      options: {
+        onPlayerCalloutChange?: (change: PlayerCalloutChange) => void
+      } = {},
+    ) {
+      this.options = options
       Editor.instances.push(this)
     }
   }
@@ -71,8 +85,8 @@ describe('EditorView', () => {
 
     await flushPromises()
 
-    expect(wrapper.get('h1').text()).toBe(i18n.global.t('editor.title'))
-    expect(wrapper.text()).toContain(i18n.global.t('editor.description'))
+    expect(wrapper.find('h1').exists()).toBe(false)
+    expect(wrapper.find('.editor-view__header').exists()).toBe(false)
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe(
       i18n.global.t('editor.mapAreaLabel'),
     )
@@ -128,6 +142,25 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
+  it('zeigt den nächstgelegenen Callout an', async () => {
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+    const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
+    const area = new MapArea('middle', 'Middle', [])
+
+    options.onPlayerCalloutChange?.({ player, area, matchType: 'nearest' })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
+      i18n.global.t('editor.nearestCalloutDetected', { name: 'Middle' }),
+    )
+
+    wrapper.unmount()
+  })
+
   it('räumt einen Editor auf, der erst nach dem Unmounten fertig wird', async () => {
     let resolveInit: () => void = () => {}
 
@@ -145,5 +178,54 @@ describe('EditorView', () => {
 
     expect(editorMock.destroy).toHaveBeenCalledTimes(1)
     expect(ResizeObserverStub.instances).toHaveLength(0)
+  })
+
+  it('zeigt zunächst keinen platzierten Spieler an', async () => {
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
+      i18n.global.t('editor.noPlayerPlaced'),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt den erkannten Callout-Namen an', async () => {
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+    const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
+    const area = new MapArea('middle', 'Middle', [])
+
+    options.onPlayerCalloutChange?.({ player, area, matchType: 'exact' })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
+      i18n.global.t('editor.calloutDetected', { name: 'Middle' }),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt an, wenn kein Callout erkannt wurde', async () => {
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+    const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
+
+    options.onPlayerCalloutChange?.({ player, area: null, matchType: 'exact' })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
+      i18n.global.t('editor.noCalloutDetected'),
+    )
+
+    wrapper.unmount()
   })
 })

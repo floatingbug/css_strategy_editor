@@ -17,10 +17,15 @@ class FakeMapRepository implements MapRepository {
 }
 
 const siteA = new MapArea('a', 'A-Site', [
-  new Position(0, 0),
-  new Position(0.2, 0),
-  new Position(0.2, 0.2),
-  new Position(0, 0.2),
+  {
+    exterior: [
+      new Position(0, 0),
+      new Position(0.2, 0),
+      new Position(0.2, 0.2),
+      new Position(0, 0.2),
+    ],
+    holes: [],
+  },
 ])
 
 function createUseCase(maps: readonly MapDefinition[]): FindPlayerMapAreaUseCase {
@@ -34,6 +39,19 @@ function createMap(areas: readonly MapArea[]): MapDefinition {
     imagePath: '/test.png',
     width: 1024,
     height: 1024,
+    silhouette: {
+      polygons: [
+        {
+          exterior: [
+            new Position(0, 0),
+            new Position(1, 0),
+            new Position(1, 1),
+            new Position(0, 1),
+          ],
+          holes: [],
+        },
+      ],
+    },
     areas,
   }
 }

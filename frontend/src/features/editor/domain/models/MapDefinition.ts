@@ -1,4 +1,5 @@
 import type { MapArea } from '../entities/MapArea'
+import type { MapSilhouette } from './MapSilhouette'
 
 export interface MapDefinition {
   id: string
@@ -6,5 +7,6 @@ export interface MapDefinition {
   imagePath: string
   width: number
   height: number
+  silhouette: MapSilhouette
   areas: readonly MapArea[]
 }

@@ -1,5 +1,7 @@
 import type { MapArea } from '../entities/MapArea'
 import type { MapDefinition } from '../models/MapDefinition'
+import type { MapSilhouette } from '../models/MapSilhouette'
+import type { Polygon } from '../value-objects/Polygon'
 import type { Position } from '../value-objects/Position'
 
 const EPSILON = 1e-9
@@ -10,13 +12,33 @@ const EPSILON = 1e-9
  */
 export class MapAreaService {
   findAreaAtPosition(position: Position, map: MapDefinition): MapArea | null {
+    if (!this.isInsideSilhouette(position, map.silhouette)) {
+      return null
+    }
+
     for (const area of map.areas) {
-      if (this.isInsidePolygon(position, area.points)) {
+      if (this.isInsideArea(position, area)) {
         return area
       }
     }
 
     return null
+  }
+
+  isInsideSilhouette(position: Position, silhouette: MapSilhouette): boolean {
+    return silhouette.polygons.some((polygon) => this.isInsidePolygonWithHoles(position, polygon))
+  }
+
+  private isInsideArea(position: Position, area: MapArea): boolean {
+    return area.polygons.some((polygon) => this.isInsidePolygonWithHoles(position, polygon))
+  }
+
+  private isInsidePolygonWithHoles(position: Position, polygon: Polygon): boolean {
+    if (!this.isInsidePolygon(position, polygon.exterior)) {
+      return false
+    }
+
+    return !polygon.holes.some((hole) => this.isInsidePolygon(position, hole))
   }
 
   private isInsidePolygon(position: Position, polygon: readonly Position[]): boolean {

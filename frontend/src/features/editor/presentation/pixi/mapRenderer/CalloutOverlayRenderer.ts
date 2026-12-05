@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js'
 
 import type { MapArea } from '../../../domain/entities/MapArea'
+import type { Polygon } from '../../../domain/value-objects/Polygon'
 import type { MapViewport, MapViewportPoint } from './MapViewport'
 
 const FILL_COLOR = 0x38bdf8
@@ -131,6 +132,7 @@ function polygonBounds(points: readonly MapViewportPoint[]): {
 function findHorizontalScanlineAnchor(
   points: readonly MapViewportPoint[],
   y: number,
+  isValidAnchor: (point: MapViewportPoint) => boolean,
 ): MapViewportPoint | null {
   const intersections: number[] = []
 
@@ -160,12 +162,13 @@ function findHorizontalScanlineAnchor(
     }
   }
 
-  return bestAnchor && isPointInPolygon(bestAnchor, points) ? bestAnchor : null
+  return bestAnchor && isValidAnchor(bestAnchor) ? bestAnchor : null
 }
 
 function findVerticalScanlineAnchor(
   points: readonly MapViewportPoint[],
   x: number,
+  isValidAnchor: (point: MapViewportPoint) => boolean,
 ): MapViewportPoint | null {
   const intersections: number[] = []
 
@@ -195,22 +198,35 @@ function findVerticalScanlineAnchor(
     }
   }
 
-  return bestAnchor && isPointInPolygon(bestAnchor, points) ? bestAnchor : null
+  return bestAnchor && isValidAnchor(bestAnchor) ? bestAnchor : null
+}
+
+function isPointInPolygonWithHoles(point: MapViewportPoint, polygon: Polygon): boolean {
+  if (!isPointInPolygon(point, polygon.exterior)) {
+    return false
+  }
+
+  return !polygon.holes.some((hole) => isPointInPolygon(point, hole))
 }
 
 /**
  * Sucht einen Punkt innerhalb des Polygons für die Beschriftung. Zuerst werden
  * Flächenschwerpunkt und Bounding-Box-Mitte geprüft. Bei konkaven Polygonen
- * wird anschließend ein gültiger Punkt über eine Scanline bestimmt.
+ * wird anschließend ein gültiger Punkt über eine Scanline bestimmt. Innere
+ * Löcher werden bei allen Kandidaten berücksichtigt.
  */
-function findLabelAnchor(points: readonly MapViewportPoint[]): MapViewportPoint | null {
+function findLabelAnchor(polygon: Polygon): MapViewportPoint | null {
+  const points = polygon.exterior
+
   if (points.length < 3) {
     return null
   }
 
+  const isValidAnchor = (point: MapViewportPoint): boolean =>
+    isPointInPolygonWithHoles(point, polygon)
   const centroid = polygonCentroid(points)
 
-  if (centroid && isPointInPolygon(centroid, points)) {
+  if (centroid && isValidAnchor(centroid)) {
     return centroid
   }
 
@@ -220,14 +236,19 @@ function findLabelAnchor(points: readonly MapViewportPoint[]): MapViewportPoint 
     y: (bounds.minY + bounds.maxY) / 2,
   }
 
-  if (isPointInPolygon(boundsCenter, points)) {
+  if (isValidAnchor(boundsCenter)) {
     return boundsCenter
   }
 
   return (
-    findHorizontalScanlineAnchor(points, boundsCenter.y) ??
-    findVerticalScanlineAnchor(points, boundsCenter.x)
+    findHorizontalScanlineAnchor(points, boundsCenter.y, isValidAnchor) ??
+    findVerticalScanlineAnchor(points, boundsCenter.x, isValidAnchor)
   )
+}
+
+interface AreaPolygonLabel {
+  readonly polygon: Polygon
+  readonly label: Text
 }
 
 /**
@@ -238,36 +259,36 @@ function findLabelAnchor(points: readonly MapViewportPoint[]): MapViewportPoint 
 export class CalloutOverlayRenderer {
   readonly displayObject = new Container()
 
-  private readonly areas: readonly MapArea[]
+  private readonly labels: AreaPolygonLabel[] = []
   private readonly graphics = new Graphics()
-  private readonly labels: Text[] = []
   private destroyed = false
 
   constructor(areas: readonly MapArea[]) {
-    this.areas = areas
     this.displayObject.addChild(this.graphics)
 
     for (const area of areas) {
-      const label = new Text({
-        text: area.name,
-        anchor: 0.5,
-        style: {
-          fill: LABEL_COLOR,
-          fontFamily: 'Instrument Sans Variable, system-ui, sans-serif',
-          fontSize: LABEL_FONT_SIZE_MIN,
-          fontWeight: '600',
-          align: 'center',
-          wordWrap: true,
-          wordWrapWidth: LABEL_WIDTH_MIN,
-          stroke: {
-            color: LABEL_STROKE_COLOR,
-            width: LABEL_STROKE_WIDTH,
+      for (const polygon of area.polygons) {
+        const label = new Text({
+          text: area.name,
+          anchor: 0.5,
+          style: {
+            fill: LABEL_COLOR,
+            fontFamily: 'Instrument Sans Variable, system-ui, sans-serif',
+            fontSize: LABEL_FONT_SIZE_MIN,
+            fontWeight: '600',
+            align: 'center',
+            wordWrap: true,
+            wordWrapWidth: LABEL_WIDTH_MIN,
+            stroke: {
+              color: LABEL_STROKE_COLOR,
+              width: LABEL_STROKE_WIDTH,
+            },
           },
-        },
-      })
+        })
 
-      this.labels.push(label)
-      this.displayObject.addChild(label)
+        this.labels.push({ polygon, label })
+        this.displayObject.addChild(label)
+      }
     }
 
     this.displayObject.visible = false
@@ -288,28 +309,37 @@ export class CalloutOverlayRenderer {
     )
     const labelWrapWidth = Math.max(LABEL_WIDTH_MIN, viewport.displayWidth * LABEL_WIDTH_RATIO)
 
-    this.areas.forEach((area, index) => {
-      const label = this.labels[index]!
-
-      if (area.points.length < 3) {
+    for (const { polygon, label } of this.labels) {
+      if (polygon.exterior.length < 3) {
         label.visible = false
-        return
+        continue
       }
 
-      const screenPoints = area.points.map((point) => viewport.normalizedToScreen(point))
+      const screenPoints = polygon.exterior.map((point) => viewport.normalizedToScreen(point))
 
       this.graphics.poly(
         screenPoints.flatMap((point) => [point.x, point.y]),
         true,
       )
+
+      for (const hole of polygon.holes) {
+        const screenHole = hole.map((point) => viewport.normalizedToScreen(point))
+
+        this.graphics.poly(
+          screenHole.flatMap((point) => [point.x, point.y]),
+          true,
+        )
+        this.graphics.cut()
+      }
+
       this.graphics.fill({ color: FILL_COLOR, alpha: FILL_ALPHA })
       this.graphics.stroke({ width: STROKE_WIDTH, color: STROKE_COLOR, alpha: STROKE_ALPHA })
 
-      const anchor = findLabelAnchor(area.points)
+      const anchor = findLabelAnchor(polygon)
 
       if (!anchor) {
         label.visible = false
-        return
+        continue
       }
 
       const screenAnchor = viewport.normalizedToScreen(anchor)
@@ -332,7 +362,7 @@ export class CalloutOverlayRenderer {
           viewport.offsetY + viewport.displayHeight - halfLabelHeight,
         ),
       )
-    })
+    }
 
     this.displayObject.visible = true
   }
@@ -345,7 +375,7 @@ export class CalloutOverlayRenderer {
     this.destroyed = true
     this.graphics.destroy()
 
-    for (const label of this.labels) {
+    for (const { label } of this.labels) {
       label.destroy({ style: true })
     }
 

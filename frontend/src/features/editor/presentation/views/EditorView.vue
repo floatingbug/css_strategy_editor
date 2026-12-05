@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { Editor } from '../../Editor'
@@ -7,6 +7,23 @@ import { Editor } from '../../Editor'
 const { t } = useI18n()
 const host = useTemplateRef<HTMLDivElement>('host')
 const renderFailed = shallowRef(false)
+const hasPlayer = shallowRef(false)
+const calloutName = shallowRef<string | null>(null)
+const calloutMatchType = shallowRef<'exact' | 'nearest'>('exact')
+
+const calloutStatus = computed(() => {
+  if (!hasPlayer.value) {
+    return t('editor.noPlayerPlaced')
+  }
+
+  if (!calloutName.value) {
+    return t('editor.noCalloutDetected')
+  }
+
+  return calloutMatchType.value === 'nearest'
+    ? t('editor.nearestCalloutDetected', { name: calloutName.value })
+    : t('editor.calloutDetected', { name: calloutName.value })
+})
 
 let editor: Editor | null = null
 let resizeObserver: ResizeObserver | null = null
@@ -19,7 +36,13 @@ onMounted(async () => {
     return
   }
 
-  const instance = new Editor()
+  const instance = new Editor({
+    onPlayerCalloutChange: ({ area, matchType }) => {
+      hasPlayer.value = true
+      calloutName.value = area?.name ?? null
+      calloutMatchType.value = matchType
+    },
+  })
 
   try {
     await instance.init(element)
@@ -56,11 +79,6 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="editor-view">
-    <header class="editor-view__header">
-      <h1 class="editor-view__title">{{ t('editor.title') }}</h1>
-      <p class="editor-view__description">{{ t('editor.description') }}</p>
-    </header>
-
     <div class="map-canvas">
       <div
         ref="host"
@@ -72,6 +90,8 @@ onBeforeUnmount(() => {
         {{ t('editor.canvasError') }}
       </p>
     </div>
+
+    <p class="editor-view__callout" data-testid="callout-status">{{ calloutStatus }}</p>
   </section>
 </template>
 
@@ -85,28 +105,11 @@ onBeforeUnmount(() => {
   padding: var(--space-2xl) var(--space-lg);
 }
 
-.editor-view__header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.editor-view__title {
-  margin: 0;
-}
-
-.editor-view__description {
-  max-width: 60ch;
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-lg);
-}
-
 .map-canvas {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 320px;
+  aspect-ratio: 1 / 1;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -128,6 +131,11 @@ onBeforeUnmount(() => {
   padding: var(--space-lg);
   color: var(--color-text-muted);
   text-align: center;
+}
+
+.editor-view__callout {
+  margin: 0;
+  font-weight: 600;
 }
 
 @media (max-width: 480px) {
