@@ -13,6 +13,3 @@ coverage/
 
 # Lokale, nicht versionierte CS2-Callout-Exporte
 frontend/public/callouts/
-
-# Lokale, nicht versionierte generierte Callout-Areale
-frontend/src/features/editor/maps/generated/

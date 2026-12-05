@@ -172,9 +172,10 @@ npm run convert:callouts -- \
 Die Ausgabe erfolgt nach `src/features/editor/maps/generated/<map>Areas.ts` und
 enthält jeweils `<map>Silhouette` und `<map>Areas`.
 
-**Wichtig für frische Clones:** Diese Dateien sind bewusst gitignoriert und müssen
-vor `npm run type-check`, `npm run test` oder `npm run build` lokal erzeugt werden.
-Sie werden nicht automatisch als vorhanden angenommen.
+Die generierten Dateien werden für den Vercel-Build versioniert. Ein frischer Clone
+kann daher direkt `npm run type-check`, `npm run test` und `npm run build` ausführen.
+Für eine Neugenerierung werden weiterhin die oben genannten externen CS2-Exporte
+benötigt.
 
 Aktueller Datenstand:
 
@@ -194,7 +195,10 @@ und nach dem Schnitt und dient nur der Plausibilitätskontrolle.
 - Die extrahierten Callout-Geometrien sind von **Valve-Spieldaten** abgeleitet.
 - Die Radar-Bilder und SVG-Silhouetten stammen von **setpos.gg** und stehen unter
   **CC BY 4.0** (siehe `assets/maps/README.md`).
-- Bis zur Klärung werden **keine** extrahierten CS2-Daten und keine generierten
-  `generated/*Areas.ts` ins Repository übernommen.
+- Die generierten `generated/*Areas.ts` werden für den Vercel-Build versioniert und
+  damit öffentlich im Frontend-Bundle ausgeliefert. Die Rohexporte bleiben außerhalb
+  des Repositories.
+- Die Lizenz- und Redistributionsfrage ist damit nicht geklärt. Die Versionierung
+  der abgeleiteten Geometrien ist eine bewusste Betreiberentscheidung.
 - In-Game-Callouts sind nicht identisch mit allen Community-Callouts. Zonen wie
   „Ninja“ oder „Under Balcony“ werden später manuell ergänzt.
