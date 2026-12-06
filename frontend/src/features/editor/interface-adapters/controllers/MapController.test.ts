@@ -1,78 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { FindNearestMapAreaUseCase } from '../../application/use-cases/FindNearestMapAreaUseCase'
-import { FindPlayerMapAreaUseCase } from '../../application/use-cases/FindPlayerMapAreaUseCase'
-import type { MapRepository } from '../../application/ports/MapRepository'
+import type { PlayerCalloutState } from '../../application/models/PlayerCalloutState'
+import type { UpdatePlayerPositionUseCase } from '../../application/use-cases/UpdatePlayerPositionUseCase'
 import { MapArea } from '../../domain/entities/MapArea'
-import type { MapDefinition } from '../../domain/models/MapDefinition'
-import { MapAreaDistanceService } from '../../domain/services/MapAreaDistanceService'
-import { MapAreaService } from '../../domain/services/MapAreaService'
+import { Player } from '../../domain/entities/Player'
 import { Position } from '../../domain/value-objects/Position'
 import { MapController } from './MapController'
-import type { MapPlayerState } from './MapController'
 
-class FakeMapRepository implements MapRepository {
-  constructor(private readonly map: MapDefinition) {}
-
-  getById(): MapDefinition {
-    return this.map
-  }
-}
-
-function square(id: string, x: number, y: number, size: number): MapArea {
-  return new MapArea(id, id, [
-    {
-      exterior: [
-        new Position(x, y),
-        new Position(x + size, y),
-        new Position(x + size, y + size),
-        new Position(x, y + size),
-      ],
-      holes: [],
-    },
-  ])
-}
-
-function createMap(areas: readonly MapArea[], silhouetteMax = 1): MapDefinition {
+function state(): PlayerCalloutState {
   return {
-    id: 'de_test',
-    name: 'Test',
-    imagePath: '/test.png',
-    width: 1000,
-    height: 1000,
-    silhouette: {
-      polygons: [
-        {
-          exterior: [
-            new Position(0, 0),
-            new Position(silhouetteMax, 0),
-            new Position(silhouetteMax, silhouetteMax),
-            new Position(0, silhouetteMax),
-          ],
-          holes: [],
-        },
-      ],
-    },
-    areas,
+    player: new Player('player-1', 'de_test', new Position(0.2, 0.2)),
+    area: new MapArea('a', 'A', []),
+    matchType: 'exact',
   }
 }
 
-function createController(map: MapDefinition, onStateChange = vi.fn()) {
-  const repository = new FakeMapRepository(map)
-  const mapAreaService = new MapAreaService()
-
-  return new MapController({
-    map,
-    mapAreaService,
-    findPlayerMapAreaUseCase: new FindPlayerMapAreaUseCase(repository, mapAreaService),
-    findNearestMapAreaUseCase: new FindNearestMapAreaUseCase(
-      repository,
-      mapAreaService,
-      new MapAreaDistanceService(),
-    ),
+function createController(execute: ReturnType<typeof vi.fn>) {
+  const onStateChange = vi.fn()
+  const controller = new MapController({
+    mapId: 'de_test',
+    updatePlayerPositionUseCase: {
+      execute,
+    } as unknown as UpdatePlayerPositionUseCase,
     screenToNormalized: (point) => ({ x: point.x / 1000, y: point.y / 1000 }),
     onStateChange,
   })
+
+  return { controller, onStateChange }
 }
 
 describe('MapController', () => {
@@ -80,120 +34,68 @@ describe('MapController', () => {
     vi.clearAllMocks()
   })
 
-  it('platziert den Spieler und erkennt exakt', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const second = square('b', 0.6, 0.6, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first, second]), onStateChange)
+  it('delegiert die normalisierte Position an den Use Case', () => {
+    const execute = vi.fn().mockReturnValue(state())
+    const { controller, onStateChange } = createController(execute)
 
-    controller.handlePointerDown({ x: 200, y: 200 }, 0)
+    controller.handlePointerDown({ x: 200, y: 300 }, 0)
 
-    const state = onStateChange.mock.calls[0]![0] as MapPlayerState
-
-    expect(state.player?.position.x).toBeCloseTo(0.2)
-    expect(state.player?.position.y).toBeCloseTo(0.2)
-    expect(state.area).toBe(first)
-    expect(state.matchType).toBe('exact')
+    expect(execute).toHaveBeenCalledWith({
+      mapId: 'de_test',
+      position: { x: 0.2, y: 0.3 },
+    })
+    expect(onStateChange).toHaveBeenCalledWith(state())
   })
 
-  it('aktualisiert den Spieler bei einem zweiten Klick', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const second = square('b', 0.6, 0.6, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first, second]), onStateChange)
+  it('ignoriert ungültige Positionen ohne Zustandsänderung', () => {
+    const execute = vi.fn().mockReturnValue(null)
+    const { controller, onStateChange } = createController(execute)
 
-    controller.handlePointerDown({ x: 200, y: 200 }, 0)
-    controller.handlePointerDown({ x: 650, y: 650 }, 0)
-
-    expect(onStateChange).toHaveBeenCalledTimes(2)
-    const state = onStateChange.mock.calls[1]![0] as MapPlayerState
-
-    expect(state.player?.position.x).toBeCloseTo(0.65)
-    expect(state.player?.position.y).toBeCloseTo(0.65)
-    expect(state.area).toBe(second)
-    expect(state.matchType).toBe('exact')
-  })
-
-  it('aktualisiert den Spieler fortlaufend beim Ziehen und stoppt bei Pointerup', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const second = square('b', 0.6, 0.6, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first, second]), onStateChange)
-
-    controller.handlePointerDown({ x: 200, y: 200 }, 0)
-    controller.handlePointerMove({ x: 650, y: 650 })
-
-    expect(onStateChange).toHaveBeenCalledTimes(2)
-
-    controller.handlePointerUp()
-    controller.handlePointerMove({ x: 200, y: 200 })
-
-    expect(onStateChange).toHaveBeenCalledTimes(2)
-  })
-
-  it('lehnt Positionen außerhalb der Silhouette ab', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first], 0.5), onStateChange)
-
-    controller.handlePointerDown({ x: 800, y: 800 }, 0)
+    controller.handlePointerDown({ x: 900, y: 900 }, 0)
 
     expect(onStateChange).not.toHaveBeenCalled()
   })
 
-  it('ignoriert außerhalb liegende Positionen während des Ziehens', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first], 0.5), onStateChange)
+  it('aktualisiert den Spieler fortlaufend beim Ziehen', () => {
+    const execute = vi.fn().mockReturnValue(state())
+    const { controller, onStateChange } = createController(execute)
 
     controller.handlePointerDown({ x: 200, y: 200 }, 0)
-    controller.handlePointerMove({ x: 800, y: 800 })
+    controller.handlePointerMove({ x: 300, y: 300 })
 
-    expect(onStateChange).toHaveBeenCalledTimes(1)
-
-    controller.handlePointerMove({ x: 250, y: 250 })
-
+    expect(execute).toHaveBeenCalledTimes(2)
     expect(onStateChange).toHaveBeenCalledTimes(2)
   })
 
-  it('verwendet den nächstgelegenen Callout als Fallback', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const second = square('b', 0.6, 0.6, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first, second]), onStateChange)
+  it('stoppt die Aktualisierung nach Pointerup', () => {
+    const execute = vi.fn().mockReturnValue(state())
+    const { controller, onStateChange } = createController(execute)
 
-    controller.handlePointerDown({ x: 400, y: 600 }, 0)
+    controller.handlePointerDown({ x: 200, y: 200 }, 0)
+    controller.handlePointerUp()
+    controller.handlePointerMove({ x: 300, y: 300 })
 
-    const state = onStateChange.mock.calls[0]![0] as MapPlayerState
-
-    expect(state.area).toBe(second)
-    expect(state.matchType).toBe('nearest')
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(onStateChange).toHaveBeenCalledTimes(1)
   })
 
-  it('verwendet die Reihenfolge in map.areas bei Gleichstand', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const second = square('b', 0.6, 0.6, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first, second]), onStateChange)
+  it('ignoriert andere Maustasten', () => {
+    const execute = vi.fn().mockReturnValue(state())
+    const { controller, onStateChange } = createController(execute)
 
-    controller.handlePointerDown({ x: 450, y: 450 }, 0)
+    controller.handlePointerDown({ x: 200, y: 200 }, 2)
 
-    const state = onStateChange.mock.calls[0]![0] as MapPlayerState
-
-    expect(state.area).toBe(first)
-    expect(state.matchType).toBe('nearest')
+    expect(execute).not.toHaveBeenCalled()
+    expect(onStateChange).not.toHaveBeenCalled()
   })
 
-  it('rechnet Bildschirmkoordinaten über die injizierte Funktion um', () => {
-    const first = square('a', 0.1, 0.1, 0.2)
-    const onStateChange = vi.fn<(state: MapPlayerState) => void>()
-    const controller = createController(createMap([first]), onStateChange)
+  it('verwirft außerhalb liegende Bewegungen während des Ziehens', () => {
+    const execute = vi.fn().mockReturnValueOnce(state()).mockReturnValueOnce(null)
+    const { controller, onStateChange } = createController(execute)
 
-    controller.handlePointerDown({ x: 250, y: 300 }, 0)
+    controller.handlePointerDown({ x: 200, y: 200 }, 0)
+    controller.handlePointerMove({ x: 900, y: 900 })
 
-    const state = onStateChange.mock.calls[0]![0] as MapPlayerState
-
-    expect(state.player?.position.x).toBeCloseTo(0.25)
-    expect(state.player?.position.y).toBeCloseTo(0.3)
+    expect(onStateChange).toHaveBeenCalledTimes(1)
   })
 })

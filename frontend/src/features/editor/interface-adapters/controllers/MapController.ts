@@ -1,12 +1,5 @@
-import type { FindNearestMapAreaUseCase } from '../../application/use-cases/FindNearestMapAreaUseCase'
-import type { FindPlayerMapAreaUseCase } from '../../application/use-cases/FindPlayerMapAreaUseCase'
-import type { MapArea } from '../../domain/entities/MapArea'
-import type { MapDefinition } from '../../domain/models/MapDefinition'
-import { Player } from '../../domain/entities/Player'
-import type { MapAreaService } from '../../domain/services/MapAreaService'
-import { Position } from '../../domain/value-objects/Position'
-
-const PLAYER_ID = 'player-1'
+import type { PlayerCalloutState } from '../../application/models/PlayerCalloutState'
+import type { UpdatePlayerPositionUseCase } from '../../application/use-cases/UpdatePlayerPositionUseCase'
 
 export interface ScreenPoint {
   readonly x: number
@@ -15,25 +8,17 @@ export interface ScreenPoint {
 
 export type ScreenToNormalized = (point: ScreenPoint) => ScreenPoint
 
-export interface MapPlayerState {
-  readonly player: Player | null
-  readonly area: MapArea | null
-  readonly matchType: 'exact' | 'nearest'
-}
-
 export interface MapControllerOptions {
-  readonly map: MapDefinition
-  readonly mapAreaService: MapAreaService
-  readonly findPlayerMapAreaUseCase: FindPlayerMapAreaUseCase
-  readonly findNearestMapAreaUseCase: FindNearestMapAreaUseCase
+  readonly mapId: string
+  readonly updatePlayerPositionUseCase: UpdatePlayerPositionUseCase
   readonly screenToNormalized: ScreenToNormalized
-  readonly onStateChange: (state: MapPlayerState) => void
+  readonly onStateChange: (state: PlayerCalloutState) => void
 }
 
 /**
- * Interface-Adapter für genau einen Spieler. Der Controller normalisiert die
- * Bildschirmkoordinaten, validiert die Silhouette und ruft die bestehenden
- * Use Cases für die Callout-Erkennung auf. Er kennt weder PixiJS noch Vue.
+ * Interface-Adapter für genau einen Spieler. Der Controller normalisiert
+ * Bildschirmkoordinaten, verwaltet den Drag-Zustand und delegiert die
+ * fachliche Spieleraktualisierung an die Application-Schicht.
  */
 export class MapController {
   private readonly options: MapControllerOptions
@@ -48,15 +33,15 @@ export class MapController {
       return
     }
 
-    const position = this.toPosition(point)
+    const state = this.updatePlayer(point)
 
-    if (!this.isInsideSilhouette(position)) {
+    if (!state) {
       this.dragging = false
       return
     }
 
     this.dragging = true
-    this.updatePlayer(position)
+    this.options.onStateChange(state)
   }
 
   handlePointerMove(point: ScreenPoint): void {
@@ -64,10 +49,10 @@ export class MapController {
       return
     }
 
-    const position = this.toPosition(point)
+    const state = this.updatePlayer(point)
 
-    if (this.isInsideSilhouette(position)) {
-      this.updatePlayer(position)
+    if (state) {
+      this.options.onStateChange(state)
     }
   }
 
@@ -75,31 +60,10 @@ export class MapController {
     this.dragging = false
   }
 
-  private toPosition(point: ScreenPoint): Position {
-    const normalized = this.options.screenToNormalized(point)
-
-    return new Position(normalized.x, normalized.y)
-  }
-
-  private isInsideSilhouette(position: Position): boolean {
-    return this.options.mapAreaService.isInsideSilhouette(position, this.options.map.silhouette)
-  }
-
-  private updatePlayer(position: Position): void {
-    const player = new Player(PLAYER_ID, this.options.map.id, position)
-    const exactArea = this.options.findPlayerMapAreaUseCase.execute(player)
-
-    if (exactArea) {
-      this.options.onStateChange({ player, area: exactArea, matchType: 'exact' })
-      return
-    }
-
-    const nearestArea = this.options.findNearestMapAreaUseCase.execute(player)
-
-    this.options.onStateChange({
-      player,
-      area: nearestArea,
-      matchType: nearestArea ? 'nearest' : 'exact',
+  private updatePlayer(point: ScreenPoint): PlayerCalloutState | null {
+    return this.options.updatePlayerPositionUseCase.execute({
+      mapId: this.options.mapId,
+      position: this.options.screenToNormalized(point),
     })
   }
 }

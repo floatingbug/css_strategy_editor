@@ -6,30 +6,6 @@ import { Position } from '../../../domain/value-objects/Position'
 import type { MapController } from '../../../interface-adapters/controllers/MapController'
 import type { PixiApp } from '../PixiApp'
 
-const pixiMock = vi.hoisted(() => {
-  const assetsLoad = vi.fn()
-  const assetsUnload = vi.fn()
-
-  class Sprite {
-    static instances: Sprite[] = []
-
-    readonly position = { set: vi.fn() }
-    readonly setSize = vi.fn()
-    readonly destroy = vi.fn()
-
-    constructor(readonly texture: unknown) {
-      Sprite.instances.push(this)
-    }
-  }
-
-  return {
-    assetsLoad,
-    assetsUnload,
-    Sprite,
-    Assets: { load: assetsLoad, unload: assetsUnload },
-  }
-})
-
 const overlayMock = vi.hoisted(() => {
   const render = vi.fn()
   const destroy = vi.fn()
@@ -70,6 +46,28 @@ const markerMock = vi.hoisted(() => {
   return { PlayerMarkerRenderer, render, destroy }
 })
 
+const radarMock = vi.hoisted(() => {
+  const mount = vi.fn()
+  const layout = vi.fn()
+  const destroy = vi.fn()
+
+  class RadarSpriteRenderer {
+    static instances: RadarSpriteRenderer[] = []
+
+    readonly imagePath: string
+    readonly mount = mount
+    readonly layout = layout
+    readonly destroy = destroy
+
+    constructor(imagePath: string) {
+      this.imagePath = imagePath
+      RadarSpriteRenderer.instances.push(this)
+    }
+  }
+
+  return { RadarSpriteRenderer, mount, layout, destroy }
+})
+
 const interactionMock = vi.hoisted(() => {
   const attach = vi.fn()
   const destroy = vi.fn()
@@ -90,12 +88,14 @@ const interactionMock = vi.hoisted(() => {
   return { PixiMapController, attach, destroy }
 })
 
-vi.mock('pixi.js', () => ({ Assets: pixiMock.Assets, Sprite: pixiMock.Sprite }))
 vi.mock('./CalloutOverlayRenderer', () => ({
   CalloutOverlayRenderer: overlayMock.CalloutOverlayRenderer,
 }))
 vi.mock('./PlayerMarkerRenderer', () => ({
   PlayerMarkerRenderer: markerMock.PlayerMarkerRenderer,
+}))
+vi.mock('./RadarSpriteRenderer', () => ({
+  RadarSpriteRenderer: radarMock.RadarSpriteRenderer,
 }))
 vi.mock('../controllers/PixiMapController', () => ({
   PixiMapController: interactionMock.PixiMapController,
@@ -130,34 +130,32 @@ describe('MapRenderer', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    pixiMock.Sprite.instances = []
     overlayMock.CalloutOverlayRenderer.instances = []
     markerMock.PlayerMarkerRenderer.instances = []
+    radarMock.RadarSpriteRenderer.instances = []
     interactionMock.PixiMapController.instances = []
-    pixiMock.assetsLoad.mockResolvedValue({ kind: 'texture' })
-    pixiMock.assetsUnload.mockResolvedValue(undefined)
+    radarMock.mount.mockResolvedValue(undefined)
   })
 
-  it('lädt das Radar-Bild und fügt Sprite und Marker hinzu', async () => {
+  it('erstellt den Radar-Renderer und mountet Marker und Interaktion', async () => {
     const { app, stage } = createApp(800, 450)
     const renderer = new MapRenderer(app, map, mapController)
 
     await renderer.mount()
 
-    const sprite = pixiMock.Sprite.instances[0]!
     const overlay = overlayMock.CalloutOverlayRenderer.instances[0]!
     const marker = markerMock.PlayerMarkerRenderer.instances[0]!
+    const radar = radarMock.RadarSpriteRenderer.instances[0]!
     const interaction = interactionMock.PixiMapController.instances[0]!
 
-    expect(pixiMock.assetsLoad).toHaveBeenCalledWith('/maps/de_mirage.png')
-    expect(sprite.texture).toEqual({ kind: 'texture' })
+    expect(radar.imagePath).toBe('/maps/de_mirage.png')
     expect(overlay.areas).toBe(map.areas)
     expect(interaction.controller).toBe(mapController)
-    expect(stage.addChild).toHaveBeenCalledWith(sprite, marker.displayObject)
-    expect(sprite.position.set).toHaveBeenCalledWith(175, 0)
-    expect(sprite.setSize).toHaveBeenCalledWith(450, 450)
-    expect(overlayMock.render).not.toHaveBeenCalled()
+    expect(radarMock.mount).toHaveBeenCalledWith(stage)
+    expect(stage.addChild).toHaveBeenCalledWith(marker.displayObject)
+    expect(radarMock.layout).toHaveBeenCalledWith(renderer.viewport)
     expect(interaction.attach).toHaveBeenCalledTimes(1)
+    expect(overlayMock.render).not.toHaveBeenCalled()
     expect(renderer.viewport.displayWidth).toBeCloseTo(450)
     expect(renderer.viewport.displayHeight).toBeCloseTo(450)
   })
@@ -169,7 +167,7 @@ describe('MapRenderer', () => {
     await renderer.mount()
     await renderer.mount()
 
-    expect(pixiMock.assetsLoad).toHaveBeenCalledTimes(1)
+    expect(radarMock.mount).toHaveBeenCalledTimes(1)
     expect(stage.addChild).toHaveBeenCalledTimes(1)
     expect(overlayMock.render).not.toHaveBeenCalled()
   })
@@ -180,14 +178,11 @@ describe('MapRenderer', () => {
 
     await renderer.mount()
 
-    const sprite = pixiMock.Sprite.instances[0]!
-
     screen.width = 600
     screen.height = 600
     renderer.resize()
 
-    expect(sprite.position.set).toHaveBeenLastCalledWith(0, 0)
-    expect(sprite.setSize).toHaveBeenLastCalledWith(600, 600)
+    expect(radarMock.layout).toHaveBeenLastCalledWith(renderer.viewport)
     expect(overlayMock.render).not.toHaveBeenCalled()
     expect(renderer.viewport.offsetX).toBeCloseTo(0)
     expect(renderer.viewport.offsetY).toBeCloseTo(0)
@@ -210,34 +205,30 @@ describe('MapRenderer', () => {
     expect(markerMock.render).toHaveBeenCalledTimes(2)
   })
 
-  it('entfernt und zerstört Sprite, Overlay und Marker beim Aufräumen', async () => {
+  it('entfernt und zerstört Marker, Radar, Overlay und Interaktion beim Aufräumen', async () => {
     const { app, stage } = createApp(800, 450)
     const renderer = new MapRenderer(app, map, mapController)
 
     await renderer.mount()
 
-    const sprite = pixiMock.Sprite.instances[0]!
-    const overlay = overlayMock.CalloutOverlayRenderer.instances[0]!
     const marker = markerMock.PlayerMarkerRenderer.instances[0]!
     const interaction = interactionMock.PixiMapController.instances[0]!
 
     renderer.destroy()
 
-    expect(stage.removeChild).toHaveBeenCalledWith(sprite)
     expect(stage.removeChild).toHaveBeenCalledWith(marker.displayObject)
-    expect(sprite.destroy).toHaveBeenCalledTimes(1)
+    expect(radarMock.destroy).toHaveBeenCalledTimes(1)
     expect(overlayMock.destroy).toHaveBeenCalledTimes(1)
     expect(markerMock.destroy).toHaveBeenCalledTimes(1)
     expect(interaction.destroy).toHaveBeenCalledTimes(1)
-    expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_mirage.png')
   })
 
-  it('fügt nach einem Destroy während des Ladens kein Sprite hinzu', async () => {
-    let resolveTexture: (value: unknown) => void = () => {}
+  it('fügt nach einem Destroy während des Ladens keinen Marker hinzu', async () => {
+    let resolveMount: () => void = () => {}
 
-    pixiMock.assetsLoad.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveTexture = resolve
+    radarMock.mount.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        resolveMount = resolve
       }),
     )
 
@@ -246,16 +237,16 @@ describe('MapRenderer', () => {
     const mounting = renderer.mount()
 
     renderer.destroy()
-    resolveTexture({ kind: 'texture' })
+    resolveMount()
     await mounting
 
     expect(stage.addChild).not.toHaveBeenCalled()
+    expect(interactionMock.attach).not.toHaveBeenCalled()
     expect(overlayMock.render).not.toHaveBeenCalled()
-    expect(pixiMock.Sprite.instances).toHaveLength(0)
+    expect(radarMock.destroy).toHaveBeenCalledTimes(1)
     expect(overlayMock.destroy).toHaveBeenCalledTimes(1)
     expect(markerMock.destroy).toHaveBeenCalledTimes(1)
     expect(interactionMock.destroy).toHaveBeenCalledTimes(1)
-    expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_mirage.png')
   })
 
   it('lädt nach einem vorherigen Destroy nichts mehr', async () => {
@@ -265,9 +256,10 @@ describe('MapRenderer', () => {
     renderer.destroy()
     await renderer.mount()
 
-    expect(pixiMock.assetsLoad).not.toHaveBeenCalled()
+    expect(radarMock.mount).not.toHaveBeenCalled()
     expect(overlayMock.destroy).toHaveBeenCalledTimes(1)
     expect(markerMock.destroy).toHaveBeenCalledTimes(1)
+    expect(radarMock.destroy).toHaveBeenCalledTimes(1)
     expect(interactionMock.destroy).toHaveBeenCalledTimes(1)
   })
 })
