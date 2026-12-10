@@ -1,12 +1,10 @@
 import type { PlayerCalloutState } from '../models/PlayerCalloutState'
 import type { MapRepository } from '../ports/MapRepository'
-import { Player } from '../../domain/entities/Player'
+import type { Player } from '../../domain/entities/Player'
 import type { MapAreaService } from '../../domain/services/MapAreaService'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import type { FindNearestMapAreaUseCase } from './FindNearestMapAreaUseCase'
 import type { FindPlayerMapAreaUseCase } from './FindPlayerMapAreaUseCase'
-
-const PLAYER_ID = 'player-1'
 
 export interface UpdatePlayerPositionInput {
   readonly mapId: string
@@ -18,19 +16,20 @@ export interface UpdatePlayerPositionInput {
 
 /**
  * Koordiniert die fachliche Spieleraktualisierung: Map laden,
- * Silhouette prüfen, Player erzeugen, exakten Callout ermitteln und
+ * Silhouette prüfen, den Spieler verschieben, exakten Callout ermitteln und
  * bei Bedarf den nächstgelegenen Callout als Fallback verwenden.
  */
 export class UpdatePlayerPositionUseCase {
   constructor(
-    private readonly maps: MapRepository,
+    private readonly player: Player,
+    private readonly mapRepository: MapRepository,
     private readonly mapAreaService: MapAreaService,
     private readonly findPlayerMapAreaUseCase: FindPlayerMapAreaUseCase,
     private readonly findNearestMapAreaUseCase: FindNearestMapAreaUseCase,
   ) {}
 
   execute(input: UpdatePlayerPositionInput): PlayerCalloutState | null {
-    const map = this.maps.getById(input.mapId)
+    const map = this.mapRepository.getById(input.mapId)
 
     if (!map) {
       return null
@@ -42,17 +41,17 @@ export class UpdatePlayerPositionUseCase {
       return null
     }
 
-    const player = new Player(PLAYER_ID, map.id, position)
-    const exactArea = this.findPlayerMapAreaUseCase.execute(player)
+    this.player.moveTo(position)
+    const exactArea = this.findPlayerMapAreaUseCase.execute(this.player)
 
     if (exactArea) {
-      return { player, area: exactArea, matchType: 'exact' }
+      return { player: this.player, area: exactArea, matchType: 'exact' }
     }
 
-    const nearestArea = this.findNearestMapAreaUseCase.execute(player)
+    const nearestArea = this.findNearestMapAreaUseCase.execute(this.player)
 
     return {
-      player,
+      player: this.player,
       area: nearestArea,
       matchType: nearestArea ? 'nearest' : 'exact',
     }

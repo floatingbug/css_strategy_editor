@@ -5,12 +5,16 @@ import type { MapRepository } from '../ports/MapRepository'
 
 export class FindPlayerMapAreaUseCase {
   constructor(
-    private readonly maps: MapRepository,
+    private readonly mapRepository: MapRepository,
     private readonly mapAreaService: MapAreaService,
   ) {}
 
   execute(player: Player): MapArea | null {
-    const map = this.maps.getById(player.mapId)
+    if (!player.position) {
+      return null
+    }
+
+    const map = this.mapRepository.getById(player.mapId)
 
     if (!map) {
       return null

@@ -2,8 +2,8 @@ import { contours } from 'd3-contour'
 import { PNG } from 'pngjs'
 
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
-import type { Polygon } from '../../domain/value-objects/Polygon'
-import { Position } from '../../domain/value-objects/Position'
+import type { Polygon } from '../../domain/valueObjects/Polygon'
+import { Position } from '../../domain/valueObjects/Position'
 import type { RawPoint } from './ExtractedCallout'
 
 export interface AlphaMask {

@@ -19,7 +19,7 @@ vi.mock('../shared/api/authSession', () => ({
 }))
 
 // Der Editor startet auf "/"; für den App-Test genügt ein Stub ohne Pixi/WebGL.
-vi.mock('../features/editor/presentation/views/EditorView.vue', () => ({
+vi.mock('../features/editor/ui/views/EditorView.vue', () => ({
   default: { name: 'EditorView', template: '<div class="editor-view-stub" />' },
 }))
 

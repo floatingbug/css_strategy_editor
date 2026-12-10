@@ -5,8 +5,8 @@ import * as prettier from 'prettier'
 
 import type { MapArea } from '../src/features/editor/domain/entities/MapArea'
 import type { MapSilhouette as SilhouetteModel } from '../src/features/editor/domain/models/MapSilhouette'
-import type { Polygon } from '../src/features/editor/domain/value-objects/Polygon'
-import type { Position } from '../src/features/editor/domain/value-objects/Position'
+import type { Polygon } from '../src/features/editor/domain/valueObjects/Polygon'
+import type { Position } from '../src/features/editor/domain/valueObjects/Position'
 import {
   createAlphaMask,
   extractAlphaSilhouette,
@@ -272,7 +272,7 @@ function renderAreasModule(
     '// geometrisch mit der äußeren Kartensilhouette verschnitten.',
     "import { MapArea } from '../../domain/entities/MapArea'",
     "import type { MapSilhouette } from '../../domain/models/MapSilhouette'",
-    "import { Position } from '../../domain/value-objects/Position'",
+    "import { Position } from '../../domain/valueObjects/Position'",
     '',
     renderSilhouette(silhouette, exportName.replace(/Areas$/, '')),
     '',

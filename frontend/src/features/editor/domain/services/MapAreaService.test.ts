@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { MapArea } from '../entities/MapArea'
 import type { MapDefinition } from '../models/MapDefinition'
-import type { Polygon } from '../value-objects/Polygon'
-import { Position } from '../value-objects/Position'
+import type { Polygon } from '../valueObjects/Polygon'
+import { Position } from '../valueObjects/Position'
 import { MapAreaService } from './MapAreaService'
 
 const service = new MapAreaService()

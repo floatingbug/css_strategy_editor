@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PlayerCalloutState } from '../../application/models/PlayerCalloutState'
-import type { UpdatePlayerPositionUseCase } from '../../application/use-cases/UpdatePlayerPositionUseCase'
+import type { UpdatePlayerPositionUseCase } from '../../application/useCases/UpdatePlayerPositionUseCase'
 import { MapArea } from '../../domain/entities/MapArea'
 import { Player } from '../../domain/entities/Player'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import { MapController } from './MapController'
 
 function state(): PlayerCalloutState {

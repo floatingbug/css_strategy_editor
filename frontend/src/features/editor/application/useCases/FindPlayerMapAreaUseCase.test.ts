@@ -4,7 +4,7 @@ import { MapArea } from '../../domain/entities/MapArea'
 import { Player } from '../../domain/entities/Player'
 import type { MapDefinition } from '../../domain/models/MapDefinition'
 import { MapAreaService } from '../../domain/services/MapAreaService'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import type { MapRepository } from '../ports/MapRepository'
 import { FindPlayerMapAreaUseCase } from './FindPlayerMapAreaUseCase'
 

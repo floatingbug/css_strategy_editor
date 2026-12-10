@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { MapDefinition } from '../domain/models/MapDefinition'
 import { MapAreaService } from '../domain/services/MapAreaService'
-import { Position } from '../domain/value-objects/Position'
+import { Position } from '../domain/valueObjects/Position'
 import { dust2 } from './definitions/dust2'
 import { inferno } from './definitions/inferno'
 import { mirage } from './definitions/mirage'

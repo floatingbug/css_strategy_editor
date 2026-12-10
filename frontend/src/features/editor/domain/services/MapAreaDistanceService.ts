@@ -1,5 +1,5 @@
 import type { MapArea } from '../entities/MapArea'
-import type { Position } from '../value-objects/Position'
+import type { Position } from '../valueObjects/Position'
 
 function pointToSegmentDistance(point: Position, start: Position, end: Position): number {
   const lengthX = end.x - start.x

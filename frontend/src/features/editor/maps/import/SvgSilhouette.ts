@@ -1,5 +1,5 @@
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import type { RawPoint } from './ExtractedCallout'
 
 interface ViewBox {

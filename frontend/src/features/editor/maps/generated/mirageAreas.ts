@@ -4,7 +4,7 @@
 // geometrisch mit der äußeren Kartensilhouette verschnitten.
 import { MapArea } from '../../domain/entities/MapArea'
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 
 export const mirageSilhouette: MapSilhouette = {
   polygons: [

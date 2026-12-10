@@ -5,7 +5,7 @@ import { Player } from '../../domain/entities/Player'
 import type { MapDefinition } from '../../domain/models/MapDefinition'
 import { MapAreaDistanceService } from '../../domain/services/MapAreaDistanceService'
 import { MapAreaService } from '../../domain/services/MapAreaService'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import type { MapRepository } from '../ports/MapRepository'
 import { FindNearestMapAreaUseCase } from './FindNearestMapAreaUseCase'
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PNG } from 'pngjs'
 
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import {
   createAlphaMask,
   extractAlphaSilhouette,

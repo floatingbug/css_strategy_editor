@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { MapArea } from '../entities/MapArea'
-import { Position } from '../value-objects/Position'
+import { Position } from '../valueObjects/Position'
 import { MapAreaDistanceService } from './MapAreaDistanceService'
 
 function square(id: string, x: number, y: number, size: number): MapArea {

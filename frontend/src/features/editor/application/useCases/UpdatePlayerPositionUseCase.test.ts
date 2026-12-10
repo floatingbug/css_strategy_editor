@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import { MapArea } from '../../domain/entities/MapArea'
+import { Player } from '../../domain/entities/Player'
 import type { MapDefinition } from '../../domain/models/MapDefinition'
 import { MapAreaDistanceService } from '../../domain/services/MapAreaDistanceService'
 import { MapAreaService } from '../../domain/services/MapAreaService'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import type { MapRepository } from '../ports/MapRepository'
 import { FindNearestMapAreaUseCase } from './FindNearestMapAreaUseCase'
 import { FindPlayerMapAreaUseCase } from './FindPlayerMapAreaUseCase'
@@ -56,11 +57,15 @@ function createMap(areas: readonly MapArea[], silhouetteMax = 1): MapDefinition 
   }
 }
 
-function useCase(map: MapDefinition | null): UpdatePlayerPositionUseCase {
+function useCase(
+  map: MapDefinition | null,
+  player = new Player('player-1', 'de_test'),
+): UpdatePlayerPositionUseCase {
   const repository = new FakeMapRepository(map)
   const mapAreaService = new MapAreaService()
 
   return new UpdatePlayerPositionUseCase(
+    player,
     repository,
     mapAreaService,
     new FindPlayerMapAreaUseCase(repository, mapAreaService),
@@ -69,17 +74,19 @@ function useCase(map: MapDefinition | null): UpdatePlayerPositionUseCase {
 }
 
 describe('UpdatePlayerPositionUseCase', () => {
-  it('erkennt einen exakten Callout und erzeugt den Player', () => {
+  it('verschiebt den injizierten Player und erkennt einen exakten Callout', () => {
     const area = square('a', 0.1, 0.1, 0.2)
-    const result = useCase(createMap([area])).execute({
+    const player = new Player('player-1', 'de_test')
+    const result = useCase(createMap([area]), player).execute({
       mapId: 'de_test',
       position: { x: 0.2, y: 0.2 },
     })
 
+    expect(result?.player).toBe(player)
     expect(result?.player.id).toBe('player-1')
     expect(result?.player.mapId).toBe('de_test')
-    expect(result?.player.position.x).toBeCloseTo(0.2)
-    expect(result?.player.position.y).toBeCloseTo(0.2)
+    expect(result?.player.position?.x).toBeCloseTo(0.2)
+    expect(result?.player.position?.y).toBeCloseTo(0.2)
     expect(result?.area).toBe(area)
     expect(result?.matchType).toBe('exact')
   })

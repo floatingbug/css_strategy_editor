@@ -1,31 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Editor } from '../../Editor'
+import { Game } from '../../game/Game'
+import { useEditorStore } from '../../store/editorStore'
 
 const { t } = useI18n()
+const editorStore = useEditorStore()
 const host = useTemplateRef<HTMLDivElement>('host')
 const renderFailed = shallowRef(false)
-const hasPlayer = shallowRef(false)
-const calloutName = shallowRef<string | null>(null)
-const calloutMatchType = shallowRef<'exact' | 'nearest'>('exact')
 
-const calloutStatus = computed(() => {
-  if (!hasPlayer.value) {
-    return t('editor.noPlayerPlaced')
-  }
-
-  if (!calloutName.value) {
-    return t('editor.noCalloutDetected')
-  }
-
-  return calloutMatchType.value === 'nearest'
-    ? t('editor.nearestCalloutDetected', { name: calloutName.value })
-    : t('editor.calloutDetected', { name: calloutName.value })
-})
-
-let editor: Editor | null = null
+let game: Game | null = null
 let resizeObserver: ResizeObserver | null = null
 let disposed = false
 
@@ -36,12 +21,8 @@ onMounted(async () => {
     return
   }
 
-  const instance = new Editor({
-    onPlayerCalloutChange: ({ area, matchType }) => {
-      hasPlayer.value = true
-      calloutName.value = area?.name ?? null
-      calloutMatchType.value = matchType
-    },
+  const instance = new Game({
+    onPlayerCalloutChange: editorStore.applyCalloutChange,
   })
 
   try {
@@ -57,13 +38,13 @@ onMounted(async () => {
     return
   }
 
-  editor = instance
+  game = instance
   resizeObserver = new ResizeObserver(([entry]) => {
     if (!entry) {
       return
     }
 
-    editor?.resize(entry.contentRect.width, entry.contentRect.height)
+    game?.resize(entry.contentRect.width, entry.contentRect.height)
   })
   resizeObserver.observe(element)
 })
@@ -72,8 +53,8 @@ onBeforeUnmount(() => {
   disposed = true
   resizeObserver?.disconnect()
   resizeObserver = null
-  editor?.destroy()
-  editor = null
+  game?.destroy()
+  game = null
 })
 </script>
 
@@ -91,7 +72,7 @@ onBeforeUnmount(() => {
       </p>
     </div>
 
-    <p class="editor-view__callout" data-testid="callout-status">{{ calloutStatus }}</p>
+    <p class="editor-view__callout" data-testid="callout-status">{{ editorStore.calloutStatus }}</p>
   </section>
 </template>
 

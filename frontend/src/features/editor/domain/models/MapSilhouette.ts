@@ -1,4 +1,4 @@
-import type { MultiPolygon } from '../value-objects/Polygon'
+import type { MultiPolygon } from '../valueObjects/Polygon'
 
 /**
  * Äußere Begrenzung einer Karte im normalisierten Koordinatensystem.

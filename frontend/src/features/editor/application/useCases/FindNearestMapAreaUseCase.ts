@@ -11,13 +11,17 @@ import type { MapRepository } from '../ports/MapRepository'
  */
 export class FindNearestMapAreaUseCase {
   constructor(
-    private readonly maps: MapRepository,
+    private readonly mapRepository: MapRepository,
     private readonly mapAreaService: MapAreaService,
     private readonly distanceService: MapAreaDistanceService,
   ) {}
 
   execute(player: Player): MapArea | null {
-    const map = this.maps.getById(player.mapId)
+    if (!player.position) {
+      return null
+    }
+
+    const map = this.mapRepository.getById(player.mapId)
 
     if (!map || !this.mapAreaService.isInsideSilhouette(player.position, map.silhouette)) {
       return null

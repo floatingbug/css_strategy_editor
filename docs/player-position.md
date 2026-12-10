@@ -2,7 +2,7 @@
 
 ## Position ermitteln
 
-1. PixiMapController: Registriert PixiJS-Events und leitet die Bildschirmkoordinaten weiter.
+1. EditorStage: Registriert PixiJS-Events und leitet die Bildschirmkoordinaten weiter.
 2. MapController: Rechnet die Koordinaten um, aktualisiert den Spieler und ruft den Use Case auf.
 3. FindPlayerMapAreaUseCase: Veranlasst die Erkennung des Callouts.
 4. MapAreaService: Prüft die Position anhand der Polygone.
@@ -10,21 +10,20 @@
 ```
 frontend/src/features/editor/
 │
-├── presentation/
-│   └── pixi/
-│       └── controllers/
-│           └── PixiMapController.ts
+├── game/
+│   └── stages/
+│       └── EditorStage.ts
 │                 │
 │                 │ Klickereignis + Bildschirmkoordinaten
 │                 ▼
-├── interface-adapter/
+├── interface-adapters/
 │   └── controllers/
 │       └── MapController.ts
 │                 │
 │                 │ Normalisierte Spielerposition
 │                 ▼
 ├── application/
-│   └── use-cases/
+│   └── useCases/
 │       └── FindPlayerMapAreaUseCase.ts
 │                 │
 │                 ▼
@@ -37,6 +36,6 @@ frontend/src/features/editor/
 
 1. MapAreaService liefert das Erkennungsergebnis an den Use Case zurück.
 2. FindPlayerMapAreaUseCase gibt MapArea | null an den MapController zurück.
-3. MapController aktualisiert den Präsentationszustand mit Spielerposition und erkanntem Callout.
-4. PlayerMarkerRenderer erhält die Spielerposition und zeichnet den Spieler.
-5. Die Vue-Komponente zeigt den erkannten Callout-Namen an.
+3. MapController meldet Spielerposition und erkannten Callout an den EditorStage.
+4. PlayerContainer erhält die Spielerposition und zeichnet den Spieler.
+5. Der Editor-Store hält den Callout-Zustand; die Vue-Komponente zeigt den Namen an.

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
-import type { Polygon } from '../../domain/value-objects/Polygon'
-import { Position } from '../../domain/value-objects/Position'
+import type { Polygon } from '../../domain/valueObjects/Polygon'
+import { Position } from '../../domain/valueObjects/Position'
 import { isPointInsideSilhouette } from './AlphaMaskSilhouette'
 import { intersectWithSilhouette } from './clipToSilhouette'
 

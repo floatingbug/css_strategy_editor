@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
 import type { RadarCalibration, RawExtractedCallout } from './ExtractedCallout'
 import { toMapAreas } from './toMapAreas'

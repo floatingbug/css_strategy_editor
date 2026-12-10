@@ -1,5 +1,5 @@
 import type { PlayerCalloutState } from '../../application/models/PlayerCalloutState'
-import type { UpdatePlayerPositionUseCase } from '../../application/use-cases/UpdatePlayerPositionUseCase'
+import type { UpdatePlayerPositionUseCase } from '../../application/useCases/UpdatePlayerPositionUseCase'
 
 export interface ScreenPoint {
   readonly x: number

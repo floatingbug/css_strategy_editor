@@ -6,8 +6,8 @@ import type {
 } from 'polygon-clipping'
 
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
-import type { MultiPolygon, Polygon } from '../../domain/value-objects/Polygon'
-import { Position } from '../../domain/value-objects/Position'
+import type { MultiPolygon, Polygon } from '../../domain/valueObjects/Polygon'
+import { Position } from '../../domain/valueObjects/Position'
 
 const MIN_AREA = 1e-12
 

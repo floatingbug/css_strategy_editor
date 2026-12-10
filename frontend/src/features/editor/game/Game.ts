@@ -1,37 +1,40 @@
-import type { PlayerCalloutState } from './application/models/PlayerCalloutState'
-import { FindNearestMapAreaUseCase } from './application/use-cases/FindNearestMapAreaUseCase'
-import { FindPlayerMapAreaUseCase } from './application/use-cases/FindPlayerMapAreaUseCase'
-import { UpdatePlayerPositionUseCase } from './application/use-cases/UpdatePlayerPositionUseCase'
-import type { MapRepository } from './application/ports/MapRepository'
-import { MapAreaDistanceService } from './domain/services/MapAreaDistanceService'
-import { MapAreaService } from './domain/services/MapAreaService'
-import { MapController } from './interface-adapters/controllers/MapController'
-import { MapRepositoryAdapter } from './interface-adapters/gateways/MapRepositoryAdapter'
-import { MapLoader } from './maps/MapLoader'
-import { PixiApp } from './presentation/pixi/PixiApp'
-import { MapRenderer } from './presentation/pixi/mapRenderer'
+import type { PlayerCalloutState } from '../application/models/PlayerCalloutState'
+import type { MapRepository } from '../application/ports/MapRepository'
+import { FindNearestMapAreaUseCase } from '../application/useCases/FindNearestMapAreaUseCase'
+import { FindPlayerMapAreaUseCase } from '../application/useCases/FindPlayerMapAreaUseCase'
+import { UpdatePlayerPositionUseCase } from '../application/useCases/UpdatePlayerPositionUseCase'
+import { Player } from '../domain/entities/Player'
+import { MapAreaDistanceService } from '../domain/services/MapAreaDistanceService'
+import { MapAreaService } from '../domain/services/MapAreaService'
+import { MapController } from '../interface-adapters/controllers/MapController'
+import { MapRepositoryAdapter } from '../interface-adapters/gateways/MapRepositoryAdapter'
+import { MapLoader } from '../maps/MapLoader'
+import { PixiApp } from './pixi/PixiApp'
+import { EditorStage } from './stages/EditorStage'
 
 const DEFAULT_MAP_ID = 'de_mirage'
+const PLAYER_ID = 'player-1'
 
 export type PlayerCalloutChange = PlayerCalloutState
 
-export interface EditorOptions {
+export interface GameOptions {
   readonly onPlayerCalloutChange?: (change: PlayerCalloutChange) => void
 }
 
 /**
- * Fassade für die Kartenfläche: erzeugt die PixiApp, lädt die aktive Map,
- * verdrahtet den MapController mit dem MapRenderer und kapselt den Lebenszyklus.
+ * Fassade für die Kartenfläche: erzeugt die PixiApp, verdrahtet Domain,
+ * Application, Controller und EditorStage und kapselt den Lebenszyklus.
  */
-export class Editor {
+export class Game {
   private readonly app = new PixiApp()
   private readonly maps: MapRepository
   private readonly mapAreaService = new MapAreaService()
+  private readonly player = new Player(PLAYER_ID, DEFAULT_MAP_ID)
   private readonly updatePlayerPositionUseCase: UpdatePlayerPositionUseCase
   private readonly onPlayerCalloutChange: (change: PlayerCalloutChange) => void
-  private renderer: MapRenderer | null = null
+  private stage: EditorStage | null = null
 
-  constructor(options: EditorOptions = {}) {
+  constructor(options: GameOptions = {}) {
     const mapLoader = new MapLoader()
     const mapRepository = new MapRepositoryAdapter(mapLoader)
     const findPlayerMapAreaUseCase = new FindPlayerMapAreaUseCase(
@@ -47,6 +50,7 @@ export class Editor {
     this.maps = mapRepository
     this.onPlayerCalloutChange = options.onPlayerCalloutChange ?? (() => undefined)
     this.updatePlayerPositionUseCase = new UpdatePlayerPositionUseCase(
+      this.player,
       mapRepository,
       this.mapAreaService,
       findPlayerMapAreaUseCase,
@@ -55,7 +59,7 @@ export class Editor {
   }
 
   async init(host: HTMLElement): Promise<void> {
-    if (this.renderer) {
+    if (this.stage) {
       return
     }
 
@@ -71,34 +75,31 @@ export class Editor {
       mapId: map.id,
       updatePlayerPositionUseCase: this.updatePlayerPositionUseCase,
       screenToNormalized: (point) => {
-        if (!this.renderer) {
-          throw new Error('Map renderer is not initialized')
+        if (!this.stage) {
+          throw new Error('Editor stage is not initialized')
         }
 
-        return this.renderer.viewport.screenToNormalized(point)
+        return this.stage.viewport.screenToNormalized(point)
       },
       onStateChange: (state) => {
-        this.renderer?.renderPlayerState(state)
+        this.stage?.renderPlayerState(state)
         this.onPlayerCalloutChange(state)
       },
     })
 
-    this.renderer = new MapRenderer(this.app, map, mapController)
-    await this.renderer.mount()
+    this.stage = new EditorStage(this.app, map, mapController)
+    this.app.stage.addChild(this.stage)
+    await this.stage.mount()
   }
 
   resize(width: number, height: number): void {
-    if (!this.renderer) {
-      return
-    }
-
     this.app.resize(width, height)
-    this.renderer.resize()
+    this.stage?.resize()
   }
 
   destroy(): void {
-    this.renderer?.destroy()
-    this.renderer = null
+    this.stage?.destroy()
+    this.stage = null
     this.app.destroy()
   }
 }

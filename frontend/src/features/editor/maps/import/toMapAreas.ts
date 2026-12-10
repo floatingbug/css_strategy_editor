@@ -1,6 +1,6 @@
 import { MapArea } from '../../domain/entities/MapArea'
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
-import { Position } from '../../domain/value-objects/Position'
+import { Position } from '../../domain/valueObjects/Position'
 import { intersectWithSilhouette } from './clipToSilhouette'
 import type { CoordinateSpace, RadarCalibration, RawExtractedCallout } from './ExtractedCallout'
 import { projectPolygon } from './RadarProjection'

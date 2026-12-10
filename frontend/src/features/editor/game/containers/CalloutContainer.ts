@@ -1,8 +1,9 @@
 import { Container, Graphics, Text } from 'pixi.js'
+import type { DestroyOptions } from 'pixi.js'
 
-import type { MapArea } from '../../../domain/entities/MapArea'
-import type { Polygon } from '../../../domain/value-objects/Polygon'
-import type { MapViewport, MapViewportPoint } from './MapViewport'
+import type { MapArea } from '../../domain/entities/MapArea'
+import type { Polygon } from '../../domain/valueObjects/Polygon'
+import type { MapViewport, MapViewportPoint } from '../pixi/MapViewport'
 
 const FILL_COLOR = 0x38bdf8
 const FILL_ALPHA = 0.14
@@ -256,15 +257,15 @@ interface AreaPolygonLabel {
  * Namen. Alle Koordinaten werden ausschließlich über den übergebenen
  * MapViewport umgerechnet.
  */
-export class CalloutOverlayRenderer {
-  readonly displayObject = new Container()
-
+export class CalloutContainer extends Container {
   private readonly labels: AreaPolygonLabel[] = []
   private readonly graphics = new Graphics()
-  private destroyed = false
+  private disposed = false
 
   constructor(areas: readonly MapArea[]) {
-    this.displayObject.addChild(this.graphics)
+    super()
+
+    this.addChild(this.graphics)
 
     for (const area of areas) {
       for (const polygon of area.polygons) {
@@ -287,15 +288,15 @@ export class CalloutOverlayRenderer {
         })
 
         this.labels.push({ polygon, label })
-        this.displayObject.addChild(label)
+        this.addChild(label)
       }
     }
 
-    this.displayObject.visible = false
+    this.visible = false
   }
 
   render(viewport: MapViewport): void {
-    if (this.destroyed) {
+    if (this.disposed) {
       return
     }
 
@@ -364,15 +365,15 @@ export class CalloutOverlayRenderer {
       )
     }
 
-    this.displayObject.visible = true
+    this.visible = true
   }
 
-  destroy(): void {
-    if (this.destroyed) {
+  override destroy(options?: DestroyOptions): void {
+    if (this.disposed) {
       return
     }
 
-    this.destroyed = true
+    this.disposed = true
     this.graphics.destroy()
 
     for (const { label } of this.labels) {
@@ -380,6 +381,6 @@ export class CalloutOverlayRenderer {
     }
 
     this.labels.length = 0
-    this.displayObject.destroy()
+    super.destroy(options)
   }
 }

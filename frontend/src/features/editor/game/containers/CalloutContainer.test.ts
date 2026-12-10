@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MapArea } from '../../../domain/entities/MapArea'
-import { Position } from '../../../domain/value-objects/Position'
-import { MapViewport } from './MapViewport'
+import { MapArea } from '../../domain/entities/MapArea'
+import { Position } from '../../domain/valueObjects/Position'
+import { MapViewport } from '../pixi/MapViewport'
 
 const pixiMock = vi.hoisted(() => {
   class Container {
@@ -10,11 +10,15 @@ const pixiMock = vi.hoisted(() => {
 
     readonly addChild = vi.fn()
     readonly removeChild = vi.fn()
-    readonly destroy = vi.fn()
     visible = true
+    destroyCalls = 0
 
     constructor() {
       Container.instances.push(this)
+    }
+
+    destroy(): void {
+      this.destroyCalls += 1
     }
   }
 
@@ -61,7 +65,7 @@ vi.mock('pixi.js', () => ({
   Text: pixiMock.Text,
 }))
 
-import { CalloutOverlayRenderer } from './CalloutOverlayRenderer'
+import { CalloutContainer } from './CalloutContainer'
 
 function area(id: string, name: string, points: readonly (readonly [number, number])[]): MapArea {
   return new MapArea(id, name, [
@@ -102,7 +106,7 @@ const square = area('a', 'A Site', [
   [0.1, 0.3],
 ])
 
-describe('CalloutOverlayRenderer', () => {
+describe('CalloutContainer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pixiMock.Container.instances = []
@@ -111,7 +115,7 @@ describe('CalloutOverlayRenderer', () => {
   })
 
   it('erzeugt aus MapArea.polygons ein geschlossenes Polygon', () => {
-    const renderer = new CalloutOverlayRenderer([square])
+    const renderer = new CalloutContainer([square])
     const viewport = new MapViewport(1000, 1000, 2048, 2048)
 
     renderer.render(viewport)
@@ -121,7 +125,7 @@ describe('CalloutOverlayRenderer', () => {
     expect(graphics.poly).toHaveBeenCalledWith([100, 100, 300, 100, 300, 300, 100, 300], true)
     expect(graphics.fill).toHaveBeenCalled()
     expect(graphics.stroke).toHaveBeenCalled()
-    expect(renderer.displayObject.visible).toBe(true)
+    expect(renderer.visible).toBe(true)
   })
 
   it('rechnet alle Punkte über dieselbe MapViewport-Transformation um', () => {
@@ -131,7 +135,7 @@ describe('CalloutOverlayRenderer', () => {
       [1, 1],
       [0, 1],
     ])
-    const renderer = new CalloutOverlayRenderer([fullMap])
+    const renderer = new CalloutContainer([fullMap])
     const viewport = new MapViewport(1600, 900, 2048, 2048)
 
     renderer.render(viewport)
@@ -149,7 +153,7 @@ describe('CalloutOverlayRenderer', () => {
       [0.7, 0.7],
       [0.5, 0.7],
     ])
-    const renderer = new CalloutOverlayRenderer([square, second])
+    const renderer = new CalloutContainer([square, second])
 
     renderer.render(new MapViewport(1000, 1000, 2048, 2048))
 
@@ -162,7 +166,7 @@ describe('CalloutOverlayRenderer', () => {
   })
 
   it('verarbeitet ein leeres areas-Array ohne Fehler', () => {
-    const renderer = new CalloutOverlayRenderer([])
+    const renderer = new CalloutContainer([])
 
     expect(() => renderer.render(new MapViewport(1000, 1000, 2048, 2048))).not.toThrow()
 
@@ -171,7 +175,7 @@ describe('CalloutOverlayRenderer', () => {
     expect(graphics.poly).not.toHaveBeenCalled()
     expect(graphics.fill).not.toHaveBeenCalled()
     expect(graphics.stroke).not.toHaveBeenCalled()
-    expect(renderer.displayObject.visible).toBe(true)
+    expect(renderer.visible).toBe(true)
   })
 
   it('aktualisiert die Polygonpositionen bei Resize', () => {
@@ -181,7 +185,7 @@ describe('CalloutOverlayRenderer', () => {
       [1, 1],
       [0, 1],
     ])
-    const renderer = new CalloutOverlayRenderer([fullMap])
+    const renderer = new CalloutContainer([fullMap])
     const graphics = pixiMock.Graphics.instances[0]!
 
     renderer.render(new MapViewport(800, 450, 2048, 2048))
@@ -204,7 +208,7 @@ describe('CalloutOverlayRenderer', () => {
       [0.3, 1],
       [0, 1],
     ])
-    const renderer = new CalloutOverlayRenderer([uShape])
+    const renderer = new CalloutContainer([uShape])
     const viewport = new MapViewport(1000, 1000, 2048, 2048)
 
     renderer.render(viewport)
@@ -223,7 +227,7 @@ describe('CalloutOverlayRenderer', () => {
       [0.01, 0.01],
       [0, 0.01],
     ])
-    const renderer = new CalloutOverlayRenderer([tiny])
+    const renderer = new CalloutContainer([tiny])
 
     renderer.render(new MapViewport(1000, 1000, 2048, 2048))
 
@@ -251,7 +255,7 @@ describe('CalloutOverlayRenderer', () => {
         ],
       },
     ])
-    const renderer = new CalloutOverlayRenderer([withHole])
+    const renderer = new CalloutContainer([withHole])
 
     renderer.render(new MapViewport(1000, 1000, 2048, 2048))
 
@@ -263,13 +267,13 @@ describe('CalloutOverlayRenderer', () => {
   })
 
   it('entfernt und zerstört Graphics, Labels und Container beim Aufräumen', () => {
-    const renderer = new CalloutOverlayRenderer([square])
+    const renderer = new CalloutContainer([square])
 
     renderer.render(new MapViewport(1000, 1000, 2048, 2048))
     renderer.destroy()
 
     expect(pixiMock.Graphics.instances[0]!.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.Text.instances[0]!.destroy).toHaveBeenCalledTimes(1)
-    expect(renderer.displayObject.destroy).toHaveBeenCalledTimes(1)
+    expect(pixiMock.Container.instances[0]!.destroyCalls).toBe(1)
   })
 })

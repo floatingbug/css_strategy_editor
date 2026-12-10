@@ -1,8 +1,8 @@
 import type { MapArea } from '../entities/MapArea'
 import type { MapDefinition } from '../models/MapDefinition'
 import type { MapSilhouette } from '../models/MapSilhouette'
-import type { Polygon } from '../value-objects/Polygon'
-import type { Position } from '../value-objects/Position'
+import type { Polygon } from '../valueObjects/Polygon'
+import type { Position } from '../valueObjects/Position'
 
 const EPSILON = 1e-9
 
