@@ -1,21 +1,21 @@
-import type { Position } from '../valueObjects/Position'
+import type { PlayerPosition } from '../valueObjects/PlayerPosition'
 
 /**
  * Der Spieler eines Strategie-Schritts. Die Position ist normalisiert und
  * kann bis zur ersten Platzierung noch leer sein.
  */
 export class Player {
-  position: Position | null
+  position: PlayerPosition | null
 
   constructor(
     readonly id: string,
     readonly mapId: string,
-    position: Position | null = null,
+    position: PlayerPosition | null = null,
   ) {
     this.position = position
   }
 
-  moveTo(position: Position): void {
+  moveTo(position: PlayerPosition): void {
     this.position = position
   }
 }

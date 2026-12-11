@@ -1,7 +1,7 @@
 import type { Player } from '../../domain/entities/Player'
 import type { MapDefinition } from '../../domain/models/MapDefinition'
 import type { MapAreaService } from '../../domain/services/MapAreaService'
-import { Position } from '../../domain/valueObjects/Position'
+import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 
 export interface UpdatePlayerPositionInput {
   readonly x: number
@@ -20,7 +20,7 @@ export class UpdatePlayerPositionUseCase {
   ) {}
 
   execute(input: UpdatePlayerPositionInput): Player | null {
-    const position = new Position(input.x, input.y)
+    const position = new PlayerPosition(this.player.id, input.x, input.y)
 
     if (!this.mapAreaService.isInsideSilhouette(position, this.map.silhouette)) {
       return null

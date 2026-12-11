@@ -44,6 +44,7 @@ describe('UpdatePlayerPositionUseCase', () => {
     const result = useCase(createMap(), player).execute({ x: 0.2, y: 0.3 })
 
     expect(result).toBe(player)
+    expect(player.position?.playerId).toBe('player-1')
     expect(player.position?.x).toBeCloseTo(0.2)
     expect(player.position?.y).toBeCloseTo(0.3)
   })

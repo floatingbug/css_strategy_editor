@@ -5,14 +5,14 @@ import type { FindCalloutUseCase } from '../../application/useCases/FindCalloutU
 import type { UpdatePlayerPositionUseCase } from '../../application/useCases/UpdatePlayerPositionUseCase'
 import { MapArea } from '../../domain/entities/MapArea'
 import { Player } from '../../domain/entities/Player'
-import { Position } from '../../domain/valueObjects/Position'
+import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { MapViewport } from '../../editor/pixi/MapViewport'
 import { PlayerController } from './PlayerController'
 
 const viewport = new MapViewport(800, 450, 2048, 2048)
 
 function createPlayer(): Player {
-  return new Player('player-1', 'de_test', new Position(0.5, 0.5))
+  return new Player('player-1', 'de_test', new PlayerPosition('player-1', 0.5, 0.5))
 }
 
 function createController(

@@ -68,16 +68,25 @@ export class Editor {
     host.appendChild(renderer.canvas)
     this.renderer = renderer
 
-    // Build the player and wire the use cases into the controller.
+    // Build the player and the use cases.
     const mapAreaService = new MapAreaService()
+    const mapAreaDistanceService = new MapAreaDistanceService()
     const player = new Player(PLAYER_ID, mirage.id)
+    const updatePlayerPositionUseCase = new UpdatePlayerPositionUseCase(
+      player,
+      mirage,
+      mapAreaService,
+    )
+    const findCalloutUseCase = new FindCalloutUseCase(
+      mirage,
+      mapAreaService,
+      mapAreaDistanceService,
+    )
+
+    // Wire the use cases into the controller.
     const playerController = new PlayerController({
-      updatePlayerPositionUseCase: new UpdatePlayerPositionUseCase(player, mirage, mapAreaService),
-      findCalloutUseCase: new FindCalloutUseCase(
-        mirage,
-        mapAreaService,
-        new MapAreaDistanceService(),
-      ),
+      updatePlayerPositionUseCase,
+      findCalloutUseCase,
       onCalloutChange: this.onPlayerCalloutChange,
     })
 

@@ -6,7 +6,7 @@ import i18n from '@/app/i18n'
 
 import { MapArea } from '../../domain/entities/MapArea'
 import { Player } from '../../domain/entities/Player'
-import { Position } from '../../domain/valueObjects/Position'
+import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import type { PlayerCalloutChange } from '../../editor/Editor'
 
 const editorMock = vi.hoisted(() => {
@@ -149,7 +149,7 @@ describe('EditorView', () => {
     await flushPromises()
 
     const options = editorMock.Editor.instances[0]!.options
-    const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
+    const player = new Player('player-1', 'de_mirage', new PlayerPosition('player-1', 0.5, 0.5))
     const area = new MapArea('middle', 'Middle', [])
 
     options.onPlayerCalloutChange?.({ player, area, matchType: 'nearest' })
@@ -199,7 +199,7 @@ describe('EditorView', () => {
     await flushPromises()
 
     const options = editorMock.Editor.instances[0]!.options
-    const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
+    const player = new Player('player-1', 'de_mirage', new PlayerPosition('player-1', 0.5, 0.5))
     const area = new MapArea('middle', 'Middle', [])
 
     options.onPlayerCalloutChange?.({ player, area, matchType: 'exact' })
@@ -218,7 +218,7 @@ describe('EditorView', () => {
     await flushPromises()
 
     const options = editorMock.Editor.instances[0]!.options
-    const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
+    const player = new Player('player-1', 'de_mirage', new PlayerPosition('player-1', 0.5, 0.5))
 
     options.onPlayerCalloutChange?.({ player, area: null, matchType: 'exact' })
     await wrapper.vm.$nextTick()

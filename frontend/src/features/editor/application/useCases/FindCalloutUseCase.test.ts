@@ -6,6 +6,7 @@ import type { MapDefinition } from '../../domain/models/MapDefinition'
 import { MapAreaDistanceService } from '../../domain/services/MapAreaDistanceService'
 import { MapAreaService } from '../../domain/services/MapAreaService'
 import { Position } from '../../domain/valueObjects/Position'
+import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { FindCalloutUseCase } from './FindCalloutUseCase'
 
 function square(id: string, x: number, y: number, size: number): MapArea {
@@ -51,7 +52,7 @@ function useCase(map: MapDefinition): FindCalloutUseCase {
 }
 
 function playerAt(x: number, y: number): Player {
-  return new Player('player-1', 'de_test', new Position(x, y))
+  return new Player('player-1', 'de_test', new PlayerPosition('player-1', x, y))
 }
 
 describe('FindCalloutUseCase', () => {

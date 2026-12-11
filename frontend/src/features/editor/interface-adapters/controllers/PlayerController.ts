@@ -3,7 +3,7 @@ import { Point } from 'pixi.js'
 import type { PlayerCalloutState } from '../../application/models/PlayerCalloutState'
 import type { FindCalloutUseCase } from '../../application/useCases/FindCalloutUseCase'
 import type { UpdatePlayerPositionUseCase } from '../../application/useCases/UpdatePlayerPositionUseCase'
-import type { Position } from '../../domain/valueObjects/Position'
+import type { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import type { MapViewport } from '../../editor/pixi/MapViewport'
 
 export interface PlayerControllerOptions {
@@ -19,7 +19,7 @@ export interface PlayerControllerOptions {
  */
 export class PlayerController {
   private readonly options: PlayerControllerOptions
-  private position: Position | null = null
+  private position: PlayerPosition | null = null
 
   constructor(options: PlayerControllerOptions) {
     this.options = options
@@ -44,7 +44,7 @@ export class PlayerController {
     return new Point(screen.x, screen.y)
   }
 
-  getPosition(): Position | null {
+  getPosition(): PlayerPosition | null {
     return this.position
   }
 }

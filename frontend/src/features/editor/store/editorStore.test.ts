@@ -5,11 +5,11 @@ import i18n from '@/app/i18n'
 
 import { MapArea } from '../domain/entities/MapArea'
 import { Player } from '../domain/entities/Player'
-import { Position } from '../domain/valueObjects/Position'
+import { PlayerPosition } from '../domain/valueObjects/PlayerPosition'
 import { useEditorStore } from './editorStore'
 
 function createPlayer(): Player {
-  return new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
+  return new Player('player-1', 'de_mirage', new PlayerPosition('player-1', 0.5, 0.5))
 }
 
 describe('editorStore', () => {
