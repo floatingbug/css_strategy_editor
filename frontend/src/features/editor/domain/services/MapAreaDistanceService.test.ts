@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MapArea } from '../entities/MapArea'
+import { MapArea } from '../entities/mapArea/MapArea'
 import { Position } from '../valueObjects/Position'
 import { MapAreaDistanceService } from './MapAreaDistanceService'
 

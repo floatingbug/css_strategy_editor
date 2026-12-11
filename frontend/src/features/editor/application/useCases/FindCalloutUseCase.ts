@@ -1,5 +1,5 @@
-import type { MapArea } from '../../domain/entities/MapArea'
-import type { Player } from '../../domain/entities/Player'
+import type { MapArea } from '../../domain/entities/mapArea/MapArea'
+import type { Player } from '../../domain/entities/player/Player'
 import type { MapDefinition } from '../../domain/models/MapDefinition'
 import type { MapAreaDistanceService } from '../../domain/services/MapAreaDistanceService'
 import type { MapAreaService } from '../../domain/services/MapAreaService'

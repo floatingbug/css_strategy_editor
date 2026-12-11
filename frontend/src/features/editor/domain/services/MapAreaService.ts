@@ -1,4 +1,4 @@
-import type { MapArea } from '../entities/MapArea'
+import type { MapArea } from '../entities/mapArea/MapArea'
 import type { MapDefinition } from '../models/MapDefinition'
 import type { MapSilhouette } from '../models/MapSilhouette'
 import type { Polygon } from '../valueObjects/Polygon'

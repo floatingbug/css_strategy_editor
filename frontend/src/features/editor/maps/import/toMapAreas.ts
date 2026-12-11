@@ -1,4 +1,4 @@
-import { MapArea } from '../../domain/entities/MapArea'
+import { MapArea } from '../../domain/entities/mapArea/MapArea'
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
 import { Position } from '../../domain/valueObjects/Position'
 import { intersectWithSilhouette } from './clipToSilhouette'

@@ -1,5 +1,5 @@
-import type { MapArea } from '../../domain/entities/MapArea'
-import type { Player } from '../../domain/entities/Player'
+import type { MapArea } from '../../domain/entities/mapArea/MapArea'
+import type { Player } from '../../domain/entities/player/Player'
 
 /**
  * Ergebnis einer Spielerpositions-Aktualisierung. `exact` bedeutet, dass die

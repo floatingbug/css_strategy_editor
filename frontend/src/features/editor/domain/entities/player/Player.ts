@@ -1,4 +1,4 @@
-import type { PlayerPosition } from '../valueObjects/PlayerPosition'
+import type { PlayerPosition } from '../../valueObjects/PlayerPosition'
 
 /**
  * Der Spieler eines Strategie-Schritts. Die Position ist normalisiert und

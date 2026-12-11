@@ -3,8 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 
 import i18n from '@/app/i18n'
 
-import { MapArea } from '../domain/entities/MapArea'
-import { Player } from '../domain/entities/Player'
+import { MapArea } from '../domain/entities/mapArea/MapArea'
+import { Player } from '../domain/entities/player/Player'
 import { PlayerPosition } from '../domain/valueObjects/PlayerPosition'
 import { useEditorStore } from './editorStore'
 

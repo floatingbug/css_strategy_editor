@@ -2,7 +2,7 @@
 // Quelle: extrahierte CS2-Callout-Daten und SVG-/Alpha-Kartensilhouette.
 // Die Callouts wurden projiziert, auf das Bildrechteck begrenzt und
 // geometrisch mit der äußeren Kartensilhouette verschnitten.
-import { MapArea } from '../../domain/entities/MapArea'
+import { MapArea } from '../../domain/entities/mapArea/MapArea'
 import type { MapSilhouette } from '../../domain/models/MapSilhouette'
 import { Position } from '../../domain/valueObjects/Position'
 

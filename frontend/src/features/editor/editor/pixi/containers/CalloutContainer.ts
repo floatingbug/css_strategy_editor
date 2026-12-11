@@ -1,7 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js'
 import type { DestroyOptions } from 'pixi.js'
 
-import type { MapArea } from '../../../domain/entities/MapArea'
+import type { MapArea } from '../../../domain/entities/mapArea/MapArea'
 import type { Polygon } from '../../../domain/valueObjects/Polygon'
 import type { MapViewport, MapViewportPoint } from '../MapViewport'
 

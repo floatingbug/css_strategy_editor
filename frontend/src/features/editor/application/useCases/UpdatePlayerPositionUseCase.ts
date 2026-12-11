@@ -1,4 +1,4 @@
-import type { Player } from '../../domain/entities/Player'
+import type { Player } from '../../domain/entities/player/Player'
 import type { MapDefinition } from '../../domain/models/MapDefinition'
 import type { MapAreaService } from '../../domain/services/MapAreaService'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'

@@ -1,4 +1,4 @@
-import type { MapArea } from '../entities/MapArea'
+import type { MapArea } from '../entities/mapArea/MapArea'
 import type { MapSilhouette } from './MapSilhouette'
 
 export interface MapDefinition {

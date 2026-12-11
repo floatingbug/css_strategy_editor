@@ -1,4 +1,4 @@
-import type { MapArea } from '../entities/MapArea'
+import type { MapArea } from '../entities/mapArea/MapArea'
 import type { Position } from '../valueObjects/Position'
 
 function pointToSegmentDistance(point: Position, start: Position, end: Position): number {

@@ -1,4 +1,4 @@
-import type { Polygon } from '../valueObjects/Polygon'
+import type { Polygon } from '../../valueObjects/Polygon'
 
 /**
  * Benannter Bereich einer Map. Ein Callout kann aus einem oder mehreren

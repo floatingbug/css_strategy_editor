@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 
 import * as prettier from 'prettier'
 
-import type { MapArea } from '../src/features/editor/domain/entities/MapArea'
+import type { MapArea } from '../src/features/editor/domain/entities/mapArea/MapArea'
 import type { MapSilhouette as SilhouetteModel } from '../src/features/editor/domain/models/MapSilhouette'
 import type { Polygon } from '../src/features/editor/domain/valueObjects/Polygon'
 import type { Position } from '../src/features/editor/domain/valueObjects/Position'
@@ -270,7 +270,7 @@ function renderAreasModule(
     '// Quelle: extrahierte CS2-Callout-Daten und SVG-/Alpha-Kartensilhouette.',
     '// Die Callouts wurden projiziert, auf das Bildrechteck begrenzt und',
     '// geometrisch mit der äußeren Kartensilhouette verschnitten.',
-    "import { MapArea } from '../../domain/entities/MapArea'",
+    "import { MapArea } from '../../domain/entities/mapArea/MapArea'",
     "import type { MapSilhouette } from '../../domain/models/MapSilhouette'",
     "import { Position } from '../../domain/valueObjects/Position'",
     '',

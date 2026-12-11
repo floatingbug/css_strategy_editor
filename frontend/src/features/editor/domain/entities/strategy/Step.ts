@@ -1,4 +1,4 @@
-import type { PlayerPosition } from '../valueObjects/PlayerPosition'
+import type { PlayerPosition } from '../../valueObjects/PlayerPosition'
 
 /**
  * Ein Strategie-Schritt mit einer festen ID und den Spielerpositionen

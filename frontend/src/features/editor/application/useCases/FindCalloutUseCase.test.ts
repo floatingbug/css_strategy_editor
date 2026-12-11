@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { MapArea } from '../../domain/entities/MapArea'
-import { Player } from '../../domain/entities/Player'
+import { MapArea } from '../../domain/entities/mapArea/MapArea'
+import { Player } from '../../domain/entities/player/Player'
 import type { MapDefinition } from '../../domain/models/MapDefinition'
 import { MapAreaDistanceService } from '../../domain/services/MapAreaDistanceService'
 import { MapAreaService } from '../../domain/services/MapAreaService'
