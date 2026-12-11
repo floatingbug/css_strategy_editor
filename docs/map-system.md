@@ -39,13 +39,62 @@ interface MapDefinition {
 - Jeder Strategyschritt besitzt seinen eigenen Karten-Zustand.
 - Alle Entities verwenden dasselbe Koordinatensystem.
 
-## Gespeicherte Koordinaten in PixiJS-Koordinaten umrechnen
+## Zeichenfläche und MapViewport
 
-- Normalisierte Koordinaten werden erst bei der Darstellung in PixiJS-Pixel umgerechnet.
-- `pixelX = position.x * mapWidth`
-- `pixelY = position.y * mapHeight`
-- Die Umrechnung erfolgt zentral und nicht individuell in jedem Renderer.
-- Bei Änderungen der Darstellungsgröße werden die Pixelkoordinaten neu berechnet.
+Drei Stellen sind beteiligt:
+
+**Renderer**
+- kennt die Zeichenfläche
+- `renderer.resize(w, h)` aktualisiert `renderer.screen`
+
+**MapContainer**
+- bekommt `renderer.screen` im Konstruktor
+- weiß dadurch, wie groß die Zeichenfläche ist
+- nutzt es für `hitArea` (Klicks) und für den `MapViewport`
+
+**MapViewport**
+- bekommt `screen.width`, `screen.height` und `map.width`, `map.height`
+- berechnet daraus:
+
+```ts
+scale         = min(screen.width / map.width, screen.height / map.height)
+displayWidth  = map.width * scale
+displayHeight = map.height * scale
+offsetX       = (screen.width - displayWidth) / 2
+offsetY       = (screen.height - displayHeight) / 2
+```
+
+- `renderer.screen` ist die logische Größe in CSS-Pixeln, nicht die Bitmap-Größe.
+- `displayWidth`/`displayHeight` sind die tatsächlich gezeichnete Map-Größe, nicht die Zeichenfläche.
+- `offsetX`/`offsetY` zentrieren die Map in der Zeichenfläche.
+
+### Umrechnung
+
+```ts
+screenX = offsetX + position.x * displayWidth
+screenY = offsetY + position.y * displayHeight
+```
+
+Und zurück:
+
+```ts
+position.x = (screenX - offsetX) / displayWidth
+position.y = (screenY - offsetY) / displayHeight
+```
+
+- Normalisierte Koordinaten werden erst bei der Darstellung in PixiJS-Koordinaten umgerechnet.
+- Die Umrechnung erfolgt zentral im MapViewport und nicht individuell in jedem Renderer.
+- Bei Änderungen der Darstellungsgröße wird der Viewport neu berechnet.
+
+### Resize
+
+```text
+Editor.resize(w, h)
+  → renderer.resize(w, h)     // aktualisiert renderer.screen
+  → mapContainer.resize()      // liest screen.width / screen.height
+      → neuer MapViewport
+      → Radar und Player neu auslegen
+```
 
 ## Kamera und Zoom
 

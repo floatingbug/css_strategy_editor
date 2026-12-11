@@ -2,29 +2,37 @@
 
 ## Position ermitteln
 
-1. EditorStage: Registriert PixiJS-Events und leitet die Bildschirmkoordinaten weiter.
-2. MapController: Rechnet die Koordinaten um, aktualisiert den Spieler und ruft den Use Case auf.
-3. FindPlayerMapAreaUseCase: Veranlasst die Erkennung des Callouts.
-4. MapAreaService: Prüft die Position anhand der Polygone.
+1. MapContainer: Der erste Klick auf die Karte platziert den Spieler über den PlayerContainer.
+2. PlayerContainer: Registriert die Drag-Events und leitet Pixi-Punkte an den PlayerController weiter.
+3. PlayerController: Rechnet Pixi-Koordinaten in normalisierte Koordinaten um und ruft die Use Cases auf.
+4. UpdatePlayerPositionUseCase: Prüft die Silhouette und verschiebt den Spieler.
+5. FindCalloutUseCase: Ermittelt den exakten oder nächstgelegenen Callout.
+6. MapAreaService: Prüft die Position anhand der Polygone.
+7. PlayerController: Rechnet die neue Position zurück in einen Pixi-Point; der PlayerContainer setzt seine Position.
 
 ```
 frontend/src/features/editor/
 │
-├── game/
-│   └── stages/
-│       └── EditorStage.ts
+├── editor/
+│   ├── Editor.ts
+│   └── pixi/
+│       ├── MapViewport.ts
+│       └── containers/
+│           ├── MapContainer.ts
+│           └── PlayerContainer.ts
 │                 │
-│                 │ Klickereignis + Bildschirmkoordinaten
+│                 │ Drag-Event + Pixi-Koordinaten
 │                 ▼
 ├── interface-adapters/
 │   └── controllers/
-│       └── MapController.ts
+│       └── PlayerController.ts
 │                 │
-│                 │ Normalisierte Spielerposition
+│                 │ Pixi → normalisiert, orchestriert die Use Cases
 │                 ▼
 ├── application/
 │   └── useCases/
-│       └── FindPlayerMapAreaUseCase.ts
+│       ├── UpdatePlayerPositionUseCase.ts
+│       └── FindCalloutUseCase.ts
 │                 │
 │                 ▼
 └── domain/
@@ -34,8 +42,8 @@ frontend/src/features/editor/
 
 ## Player darstellen
 
-1. MapAreaService liefert das Erkennungsergebnis an den Use Case zurück.
-2. FindPlayerMapAreaUseCase gibt MapArea | null an den MapController zurück.
-3. MapController meldet Spielerposition und erkannten Callout an den EditorStage.
-4. PlayerContainer erhält die Spielerposition und zeichnet den Spieler.
-5. Der Editor-Store hält den Callout-Zustand; die Vue-Komponente zeigt den Namen an.
+1. UpdatePlayerPositionUseCase liefert den verschobenen Player zurück.
+2. FindCalloutUseCase liefert `{ area, matchType }` an den PlayerController.
+3. PlayerController gibt die neue Position als Pixi-Point an den PlayerContainer zurück.
+4. PlayerContainer setzt seine Position und bleibt sichtbar.
+5. PlayerController meldet den Callout an `onCalloutChange`; der Editor-Store hält den Zustand und die Vue-Komponente zeigt den Namen an.

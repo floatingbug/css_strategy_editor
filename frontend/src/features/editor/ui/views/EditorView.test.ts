@@ -7,15 +7,15 @@ import i18n from '@/app/i18n'
 import { MapArea } from '../../domain/entities/MapArea'
 import { Player } from '../../domain/entities/Player'
 import { Position } from '../../domain/valueObjects/Position'
-import type { PlayerCalloutChange } from '../../game/Game'
+import type { PlayerCalloutChange } from '../../editor/Editor'
 
-const gameMock = vi.hoisted(() => {
+const editorMock = vi.hoisted(() => {
   const init = vi.fn()
   const resize = vi.fn()
   const destroy = vi.fn()
 
-  class Game {
-    static instances: Game[] = []
+  class Editor {
+    static instances: Editor[] = []
 
     readonly init = init
     readonly resize = resize
@@ -31,14 +31,14 @@ const gameMock = vi.hoisted(() => {
       } = {},
     ) {
       this.options = options
-      Game.instances.push(this)
+      Editor.instances.push(this)
     }
   }
 
-  return { Game, init, resize, destroy }
+  return { Editor, init, resize, destroy }
 })
 
-vi.mock('../../game/Game', () => ({ Game: gameMock.Game }))
+vi.mock('../../editor/Editor', () => ({ Editor: editorMock.Editor }))
 
 import EditorView from './EditorView.vue'
 
@@ -72,7 +72,7 @@ function mountView() {
 describe('EditorView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    gameMock.Game.instances = []
+    editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
   })
@@ -91,9 +91,9 @@ describe('EditorView', () => {
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe(
       i18n.global.t('editor.mapAreaLabel'),
     )
-    expect(gameMock.Game.instances).toHaveLength(1)
-    expect(gameMock.init).toHaveBeenCalledTimes(1)
-    expect(gameMock.init).toHaveBeenCalledWith(wrapper.get('.map-canvas__surface').element)
+    expect(editorMock.Editor.instances).toHaveLength(1)
+    expect(editorMock.init).toHaveBeenCalledTimes(1)
+    expect(editorMock.init).toHaveBeenCalledWith(wrapper.get('.map-canvas__surface').element)
 
     wrapper.unmount()
   })
@@ -110,7 +110,7 @@ describe('EditorView', () => {
 
     observer!.trigger(800, 450)
 
-    expect(gameMock.resize).toHaveBeenCalledWith(800, 450)
+    expect(editorMock.resize).toHaveBeenCalledWith(800, 450)
 
     wrapper.unmount()
   })
@@ -124,12 +124,12 @@ describe('EditorView', () => {
 
     wrapper.unmount()
 
-    expect(gameMock.destroy).toHaveBeenCalledTimes(1)
+    expect(editorMock.destroy).toHaveBeenCalledTimes(1)
     expect(observer!.disconnect).toHaveBeenCalledTimes(1)
   })
 
   it('zeigt einen Hinweis, wenn Pixi nicht initialisiert werden kann', async () => {
-    gameMock.init.mockRejectedValueOnce(new Error('WebGL not available'))
+    editorMock.init.mockRejectedValueOnce(new Error('WebGL not available'))
 
     const wrapper = mountView()
 
@@ -137,7 +137,7 @@ describe('EditorView', () => {
 
     expect(wrapper.find('.map-canvas__fallback').exists()).toBe(true)
     expect(wrapper.text()).toContain(i18n.global.t('editor.canvasError'))
-    expect(gameMock.destroy).toHaveBeenCalledTimes(1)
+    expect(editorMock.destroy).toHaveBeenCalledTimes(1)
     expect(ResizeObserverStub.instances).toHaveLength(0)
 
     wrapper.unmount()
@@ -148,7 +148,7 @@ describe('EditorView', () => {
 
     await flushPromises()
 
-    const options = gameMock.Game.instances[0]!.options
+    const options = editorMock.Editor.instances[0]!.options
     const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
     const area = new MapArea('middle', 'Middle', [])
 
@@ -165,7 +165,7 @@ describe('EditorView', () => {
   it('räumt ein Spiel auf, das erst nach dem Unmounten fertig wird', async () => {
     let resolveInit: () => void = () => {}
 
-    gameMock.init.mockReturnValueOnce(
+    editorMock.init.mockReturnValueOnce(
       new Promise<void>((resolve) => {
         resolveInit = resolve
       }),
@@ -177,7 +177,7 @@ describe('EditorView', () => {
     resolveInit()
     await flushPromises()
 
-    expect(gameMock.destroy).toHaveBeenCalledTimes(1)
+    expect(editorMock.destroy).toHaveBeenCalledTimes(1)
     expect(ResizeObserverStub.instances).toHaveLength(0)
   })
 
@@ -198,7 +198,7 @@ describe('EditorView', () => {
 
     await flushPromises()
 
-    const options = gameMock.Game.instances[0]!.options
+    const options = editorMock.Editor.instances[0]!.options
     const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
     const area = new MapArea('middle', 'Middle', [])
 
@@ -217,7 +217,7 @@ describe('EditorView', () => {
 
     await flushPromises()
 
-    const options = gameMock.Game.instances[0]!.options
+    const options = editorMock.Editor.instances[0]!.options
     const player = new Player('player-1', 'de_mirage', new Position(0.5, 0.5))
 
     options.onPlayerCalloutChange?.({ player, area: null, matchType: 'exact' })

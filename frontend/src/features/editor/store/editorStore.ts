@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 
 import i18n from '@/app/i18n'
 
-import type { PlayerCalloutChange } from '../game/Game'
+import type { PlayerCalloutChange } from '../editor/Editor'
 
 /**
  * Präsentationszustand der Kartenfläche. Der Store kennt nur das Ergebnis der

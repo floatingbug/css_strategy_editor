@@ -1,9 +1,9 @@
 import { Container, Graphics, Text } from 'pixi.js'
 import type { DestroyOptions } from 'pixi.js'
 
-import type { MapArea } from '../../domain/entities/MapArea'
-import type { Polygon } from '../../domain/valueObjects/Polygon'
-import type { MapViewport, MapViewportPoint } from '../pixi/MapViewport'
+import type { MapArea } from '../../../domain/entities/MapArea'
+import type { Polygon } from '../../../domain/valueObjects/Polygon'
+import type { MapViewport, MapViewportPoint } from '../MapViewport'
 
 const FILL_COLOR = 0x38bdf8
 const FILL_ALPHA = 0.14
@@ -381,6 +381,6 @@ export class CalloutContainer extends Container {
     }
 
     this.labels.length = 0
-    super.destroy(options)
+    super.destroy({ children: false })
   }
 }

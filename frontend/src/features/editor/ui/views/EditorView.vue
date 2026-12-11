@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { Game } from '../../game/Game'
+import { Editor } from '../../editor/Editor'
 import { useEditorStore } from '../../store/editorStore'
 
 const { t } = useI18n()
@@ -10,7 +10,7 @@ const editorStore = useEditorStore()
 const host = useTemplateRef<HTMLDivElement>('host')
 const renderFailed = shallowRef(false)
 
-let game: Game | null = null
+let editor: Editor | null = null
 let resizeObserver: ResizeObserver | null = null
 let disposed = false
 
@@ -21,7 +21,7 @@ onMounted(async () => {
     return
   }
 
-  const instance = new Game({
+  const instance = new Editor({
     onPlayerCalloutChange: editorStore.applyCalloutChange,
   })
 
@@ -38,13 +38,13 @@ onMounted(async () => {
     return
   }
 
-  game = instance
+  editor = instance
   resizeObserver = new ResizeObserver(([entry]) => {
     if (!entry) {
       return
     }
 
-    game?.resize(entry.contentRect.width, entry.contentRect.height)
+    editor?.resize(entry.contentRect.width, entry.contentRect.height)
   })
   resizeObserver.observe(element)
 })
@@ -53,8 +53,8 @@ onBeforeUnmount(() => {
   disposed = true
   resizeObserver?.disconnect()
   resizeObserver = null
-  game?.destroy()
-  game = null
+  editor?.destroy()
+  editor = null
 })
 </script>
 

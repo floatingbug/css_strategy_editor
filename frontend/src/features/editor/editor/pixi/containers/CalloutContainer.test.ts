@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MapArea } from '../../domain/entities/MapArea'
-import { Position } from '../../domain/valueObjects/Position'
-import { MapViewport } from '../pixi/MapViewport'
+import { MapArea } from '../../../domain/entities/MapArea'
+import { Position } from '../../../domain/valueObjects/Position'
+import { MapViewport } from '../MapViewport'
 
 const pixiMock = vi.hoisted(() => {
   class Container {
