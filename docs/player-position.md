@@ -8,9 +8,10 @@ Der Editor wird mit einer Strategie geöffnet:
 /editor?strategyId=<id>
 ```
 
-Der „Öffnen“-Button der Strategie-Liste übergibt die `strategyId`. Die
-Server-Antwort wird im Frontend über einen Mapper in das Domain-Entity
-`domain/entities/strategy/Strategy` überführt. Beim Laden werden daraus die
+Der „Öffnen“-Button der Strategie-Liste übergibt die `strategyId`. Der
+`StrategyController` lädt den API-DTO, der Mapper `toStrategyData` wandelt ihn
+in `StrategyData` um, und der `CreateStrategyEntityUseCase` erzeugt daraus das
+Domain-Entity `domain/entities/strategy/Strategy`. Beim Laden werden daraus die
 `mapId` der Strategie, der erste Schritt nach `order` und der erste Spieler aus
 `strategy.team.players` verwendet. Eine vorhandene Position aus
 `step.playerPositions` wird direkt übernommen. Der Kartenname der geladenen Map

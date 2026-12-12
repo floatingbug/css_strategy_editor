@@ -65,33 +65,6 @@ describe('strategyStore', () => {
     expect(store.errorKey).toBe('strategies.errors.network')
   })
 
-  it('lädt eine einzelne Strategie', async () => {
-    const loadedStrategyDto = fullStrategy({ mapId: 'de_dust2' })
-
-    vi.mocked(strategyService.getStrategy).mockResolvedValue(loadedStrategyDto)
-
-    const store = useStrategyStore()
-    const result = await store.loadStrategyDto('strategy-1')
-
-    expect(strategyService.getStrategy).toHaveBeenCalledWith('strategy-1')
-    expect(result).toEqual(loadedStrategyDto)
-    expect(store.currentStrategyDto).toEqual(loadedStrategyDto)
-    expect(store.currentStrategyErrorKey).toBeNull()
-    expect(store.currentStrategyLoading).toBe(false)
-  })
-
-  it('mappt Fehler beim Laden einer einzelnen Strategie', async () => {
-    vi.mocked(strategyService.getStrategy).mockRejectedValue(new ApiError('missing', 404, {}))
-
-    const store = useStrategyStore()
-    const result = await store.loadStrategyDto('strategy-1')
-
-    expect(result).toBeNull()
-    expect(store.currentStrategyDto).toBeNull()
-    expect(store.currentStrategyErrorKey).toBe('strategies.errors.notFound')
-    expect(store.currentStrategyLoading).toBe(false)
-  })
-
   it('löscht eine Strategie und entfernt sie aus der Liste', async () => {
     vi.mocked(strategyService.deleteStrategy).mockResolvedValue(null)
 

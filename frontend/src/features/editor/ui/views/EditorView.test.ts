@@ -3,9 +3,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
-import type { Strategy as StrategyDto } from '@/shared/api/types'
 
 import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
+import { Strategy } from '../../domain/entities/strategy/Strategy'
+import { Step } from '../../domain/entities/strategy/Step'
+import { Team } from '../../domain/entities/strategy/Team'
+import { TeamPlayer } from '../../domain/entities/strategy/TeamPlayer'
+import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
 import type { PlayerPositionChange } from '../../canvas/Editor'
 
@@ -13,18 +17,22 @@ const routeMock = vi.hoisted(() => ({
   query: {} as Record<string, string>,
 }))
 
-const strategyStoreMock = vi.hoisted(() => ({
-  currentStrategyErrorKey: null as string | null,
-  currentStrategyLoading: false,
-  loadStrategyDto: vi.fn(),
-}))
+const strategyControllerMock = vi.hoisted(() => {
+  const loadStrategy = vi.fn()
+
+  class StrategyController {
+    readonly loadStrategy = loadStrategy
+  }
+
+  return { StrategyController, loadStrategy }
+})
 
 vi.mock('vue-router', () => ({
   useRoute: () => routeMock,
 }))
 
-vi.mock('@/features/strategies/store/strategyStore', () => ({
-  useStrategyStore: () => strategyStoreMock,
+vi.mock('../../interface-adapters/controllers/StrategyController', () => ({
+  StrategyController: strategyControllerMock.StrategyController,
 }))
 
 const editorMock = vi.hoisted(() => {
@@ -93,51 +101,40 @@ function mountView() {
   })
 }
 
-function strategyDto(overrides: Partial<StrategyDto> = {}): StrategyDto {
-  return {
-    id: 'strategy-1',
-    name: 'Dust2 Execute',
-    mapId: 'de_dust2',
-    team: {
-      id: 'team-1',
-      side: 'T',
-      players: [
-        { id: 'player-1', name: 'Entry' },
-        { id: 'player-2', name: 'Support' },
-      ],
-    },
-    bots: [],
-    steps: [
-      {
-        id: 'step-2',
-        name: 'Execute',
-        order: 2,
-        playerPositions: [{ playerId: 'player-2', position: { x: 0.8, y: 0.2 } }],
-        botPositions: [],
-      },
-      {
-        id: 'step-1',
-        name: 'Setup',
-        order: 1,
-        playerPositions: [{ playerId: 'player-1', position: { x: 0.25, y: 0.75 } }],
-        botPositions: [],
-      },
-    ],
-    createdAt: '2026-12-12T10:00:00.000Z',
-    updatedAt: '2026-12-12T10:00:00.000Z',
-    version: 1,
-    ...overrides,
-  }
+function strategyEntity({
+  mapId = 'de_dust2',
+  players = [new TeamPlayer('player-1', 'Entry'), new TeamPlayer('player-2', 'Support')],
+  steps = [
+    new Step('step-2', 'Execute', 2, [new PlayerPosition('player-2', new Position(0.8, 0.2))]),
+    new Step('step-1', 'Setup', 1, [new PlayerPosition('player-1', new Position(0.25, 0.75))]),
+  ],
+}: {
+  mapId?: string
+  players?: TeamPlayer[]
+  steps?: Step[]
+} = {}): Strategy {
+  return new Strategy(
+    'strategy-1',
+    'Dust2 Execute',
+    mapId,
+    new Team('team-1', 'T', players),
+    [],
+    steps,
+    '2026-12-12T10:00:00.000Z',
+    '2026-12-12T10:00:00.000Z',
+    1,
+  )
 }
 
 describe('EditorView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     routeMock.query = {}
-    strategyStoreMock.loadStrategyDto.mockReset()
-    strategyStoreMock.loadStrategyDto.mockResolvedValue(null)
-    strategyStoreMock.currentStrategyErrorKey = null
-    strategyStoreMock.currentStrategyLoading = false
+    strategyControllerMock.loadStrategy.mockReset()
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: null,
+      errorKey: 'editor.strategyLoadFailed',
+    })
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
@@ -167,13 +164,16 @@ describe('EditorView', () => {
 
   it('lädt die Strategie und verwendet Map, ersten Schritt und ersten Spieler', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.loadStrategyDto.mockResolvedValue(strategyDto())
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
 
     const wrapper = mountView()
 
     await flushPromises()
 
-    expect(strategyStoreMock.loadStrategyDto).toHaveBeenCalledWith('strategy-1')
+    expect(strategyControllerMock.loadStrategy).toHaveBeenCalledWith('strategy-1')
 
     const options = editorMock.Editor.instances[0]!.options
 
@@ -193,7 +193,10 @@ describe('EditorView', () => {
 
   it('zeigt einen Fehler bei unbekannter Map und startet den Editor nicht', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.loadStrategyDto.mockResolvedValue(strategyDto({ mapId: 'de_unknown' }))
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity({ mapId: 'de_unknown' }),
+      errorKey: null,
+    })
 
     const wrapper = mountView()
 
@@ -210,7 +213,10 @@ describe('EditorView', () => {
 
   it('zeigt einen Fehler beim Laden der Strategie und startet den Editor nicht', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.currentStrategyErrorKey = 'strategies.errors.notFound'
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: null,
+      errorKey: 'strategies.errors.notFound',
+    })
 
     const wrapper = mountView()
 
@@ -225,13 +231,14 @@ describe('EditorView', () => {
 
   it('startet ohne Realtime-Kontext, wenn Schritt oder Spieler fehlen', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.loadStrategyDto.mockResolvedValue(
-      strategyDto({
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity({
         mapId: 'de_inferno',
         steps: [],
-        team: { id: 'team-1', side: 'T', players: [] },
+        players: [],
       }),
-    )
+      errorKey: null,
+    })
 
     const wrapper = mountView()
 

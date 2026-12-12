@@ -3,20 +3,19 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
-import { useStrategyStore } from '@/features/strategies/store/strategyStore'
-
 import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
+import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type { Strategy } from '../../domain/entities/strategy/Strategy'
 import type { Position } from '../../domain/valueObjects/Position'
 import { Editor } from '../../canvas/Editor'
-import { toStrategyEntity } from '../../interface-adapters/mappers/toStrategyEntity'
+import { StrategyController } from '../../interface-adapters/controllers/StrategyController'
+import { StrategyApiGateway } from '../../interface-adapters/gateways/StrategyApiGateway'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
 
 const { t } = useI18n()
 const route = useRoute()
 const editorStore = useEditorStore()
-const strategyStore = useStrategyStore()
 const host = useTemplateRef<HTMLDivElement>('host')
 const renderFailed = shallowRef(false)
 const loadingStrategy = shallowRef(false)
@@ -24,6 +23,10 @@ const strategyErrorKey = shallowRef<string | null>(null)
 const unsupportedMapId = shallowRef<string | null>(null)
 const noStrategyPlayer = shallowRef(false)
 const activeMapId = shallowRef(DEFAULT_MAP_ID)
+const strategyController = new StrategyController(
+  new StrategyApiGateway(),
+  new CreateStrategyEntityUseCase(),
+)
 
 const strategyError = computed(() => {
   if (unsupportedMapId.value) {
@@ -98,7 +101,7 @@ onMounted(async () => {
   if (strategyId) {
     loadingStrategy.value = true
 
-    const strategyDto = await strategyStore.loadStrategyDto(strategyId)
+    const result = await strategyController.loadStrategy(strategyId)
 
     loadingStrategy.value = false
 
@@ -106,12 +109,12 @@ onMounted(async () => {
       return
     }
 
-    if (!strategyDto) {
-      strategyErrorKey.value = strategyStore.currentStrategyErrorKey ?? 'editor.strategyLoadFailed'
+    if (!result.strategy) {
+      strategyErrorKey.value = result.errorKey
       return
     }
 
-    strategy = toStrategyEntity(strategyDto)
+    strategy = result.strategy
 
     if (!getMapDefinition(strategy.mapId)) {
       unsupportedMapId.value = strategy.mapId

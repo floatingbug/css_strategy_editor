@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+
+import type { Strategy as StrategyDto } from '@/shared/api/types'
+
+import { toStrategyData } from './toStrategyData'
+
+function strategyDto(overrides: Partial<StrategyDto> = {}): StrategyDto {
+  return {
+    id: 'strategy-1',
+    name: 'Dust2 Execute',
+    mapId: 'de_dust2',
+    team: {
+      id: 'team-1',
+      side: 'CT',
+      players: [
+        { id: 'player-1', name: 'Entry' },
+        { id: 'player-2', name: 'Support' },
+      ],
+    },
+    bots: [{ id: 'bot-1', name: 'Bot 1' }],
+    steps: [
+      {
+        id: 'step-1',
+        name: 'Setup',
+        order: 1,
+        playerPositions: [{ playerId: 'player-1', position: { x: 0.25, y: 0.75 } }],
+        botPositions: [{ botId: 'bot-1', position: { x: 0.5, y: 0.5 } }],
+      },
+      {
+        id: 'step-2',
+        name: 'Execute',
+        order: 2,
+        playerPositions: [{ playerId: 'player-2', position: { x: 0.6, y: 0.4 } }],
+        botPositions: [],
+      },
+    ],
+    createdAt: '2026-12-12T10:00:00.000Z',
+    updatedAt: '2026-12-12T11:00:00.000Z',
+    version: 3,
+    ...overrides,
+  }
+}
+
+describe('toStrategyData', () => {
+  it('wandelt den API-DTO in reine Strategiedaten um', () => {
+    const dto = strategyDto()
+    const data = toStrategyData(dto)
+
+    expect(data).toEqual({
+      id: 'strategy-1',
+      name: 'Dust2 Execute',
+      mapId: 'de_dust2',
+      team: {
+        id: 'team-1',
+        side: 'CT',
+        players: [
+          { id: 'player-1', name: 'Entry' },
+          { id: 'player-2', name: 'Support' },
+        ],
+      },
+      bots: [{ id: 'bot-1', name: 'Bot 1' }],
+      steps: [
+        {
+          id: 'step-1',
+          name: 'Setup',
+          order: 1,
+          playerPositions: [{ playerId: 'player-1', position: { x: 0.25, y: 0.75 } }],
+          botPositions: [{ botId: 'bot-1', position: { x: 0.5, y: 0.5 } }],
+        },
+        {
+          id: 'step-2',
+          name: 'Execute',
+          order: 2,
+          playerPositions: [{ playerId: 'player-2', position: { x: 0.6, y: 0.4 } }],
+          botPositions: [],
+        },
+      ],
+      createdAt: '2026-12-12T10:00:00.000Z',
+      updatedAt: '2026-12-12T11:00:00.000Z',
+      version: 3,
+    })
+  })
+
+  it('übernimmt keine DTO-Referenzen', () => {
+    const dto = strategyDto()
+    const data = toStrategyData(dto)
+
+    expect(data).not.toBe(dto)
+    expect(data.team).not.toBe(dto.team)
+    expect(data.team.players).not.toBe(dto.team.players)
+    expect(data.team.players[0]).not.toBe(dto.team.players[0])
+    expect(data.bots).not.toBe(dto.bots)
+    expect(data.bots[0]).not.toBe(dto.bots[0])
+    expect(data.steps).not.toBe(dto.steps)
+    expect(data.steps[0]).not.toBe(dto.steps[0])
+    expect(data.steps[0]?.playerPositions).not.toBe(dto.steps[0]?.playerPositions)
+    expect(data.steps[0]?.playerPositions[0]?.position).not.toBe(
+      dto.steps[0]?.playerPositions[0]?.position,
+    )
+  })
+
+  it('wandelt leere Listen korrekt um', () => {
+    const data = toStrategyData(
+      strategyDto({
+        bots: [],
+        steps: [],
+        team: { id: 'team-1', side: 'T', players: [] },
+      }),
+    )
+
+    expect(data.bots).toEqual([])
+    expect(data.steps).toEqual([])
+    expect(data.team.players).toEqual([])
+    expect(data.team.side).toBe('T')
+  })
+})

@@ -11,24 +11,18 @@ import * as strategyService from '../services/strategyService'
 
 interface StrategyState {
   strategies: StrategySummary[]
-  currentStrategyDto: StrategyDto | null
   loading: boolean
-  currentStrategyLoading: boolean
   saving: boolean
   errorKey: string | null
-  currentStrategyErrorKey: string | null
   noticeKey: string | null
 }
 
 export const useStrategyStore = defineStore('strategy', {
   state: (): StrategyState => ({
     strategies: [],
-    currentStrategyDto: null,
     loading: false,
-    currentStrategyLoading: false,
     saving: false,
     errorKey: null,
-    currentStrategyErrorKey: null,
     noticeKey: null,
   }),
 
@@ -49,29 +43,6 @@ export const useStrategyStore = defineStore('strategy', {
       } finally {
         this.loading = false
       }
-    },
-
-    async loadStrategyDto(strategyId: string): Promise<StrategyDto | null> {
-      this.currentStrategyLoading = true
-      this.currentStrategyErrorKey = null
-      this.currentStrategyDto = null
-
-      try {
-        const strategyDto = await strategyService.getStrategy(strategyId)
-
-        this.currentStrategyDto = strategyDto
-        return strategyDto
-      } catch (error) {
-        this.currentStrategyErrorKey = getStrategyErrorKey(error)
-        return null
-      } finally {
-        this.currentStrategyLoading = false
-      }
-    },
-
-    clearCurrentStrategyDto(): void {
-      this.currentStrategyDto = null
-      this.currentStrategyErrorKey = null
     },
 
     async createStrategy(input: StrategyCreateRequest): Promise<StrategyDto | null> {
