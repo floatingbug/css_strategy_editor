@@ -12,10 +12,10 @@ Der „Öffnen“-Button der Strategie-Liste übergibt die `strategyId`. Der
 `StrategyController` lädt den API-DTO, der Mapper `toStrategyData` wandelt ihn
 in `StrategyData` um, und der `CreateStrategyEntityUseCase` erzeugt daraus das
 Domain-Entity `domain/entities/strategy/Strategy`. Beim Laden werden daraus die
-`mapId` der Strategie, der erste Schritt nach `order` und der erste Spieler aus
-`strategy.team.players` verwendet. Eine vorhandene Position aus
-`step.playerPositions` wird direkt übernommen. Der Kartenname der geladenen Map
-wird oberhalb der Karte angezeigt.
+`mapId` der Strategie und der erste Schritt nach `order` verwendet. Für alle
+Spieler aus `strategy.team.players` werden lokale Player erzeugt; vorhandene
+Positionen aus `step.playerPositions` werden direkt übernommen. Der Kartenname
+der geladenen Map wird oberhalb der Karte angezeigt.
 
 Hat die Strategie noch keinen Schritt oder Spieler, wird die Karte trotzdem
 geladen, aber ohne Echtzeit-Kontext. Eine unbekannte `mapId` führt zu einer
@@ -65,9 +65,9 @@ Kommunikation liegt vollständig im Adapter. Das Frontend berechnet keine
 Callouts und enthält keine Kartenbereichsgeometrie; es zeigt nur die vom Server
 gelieferten Werte an.
 
-Nach dem Laden einer Startposition fragt der Editor den Callout per
-`player:callout-request` ab. Die Anfrage wird gepuffert, bis der Strategie-Room
-betreten wurde.
+Nach dem Laden fragt der Editor für jeden Team-Spieler mit Startposition den
+Callout per `player:callout-request` ab. Die Anfragen werden gepuffert, bis der
+Strategie-Room betreten wurde. Die Anzeige führt die Callouts pro Spieler.
 
 ## Server-Ablauf
 
@@ -94,6 +94,6 @@ Karten-Geometrie berechnet:
   Callout mit `calloutMatchType: 'nearest'`
 - außerhalb der Silhouette oder unbekannte Map → `callout: null`
 
-Der Callout wird nicht in der Strategie gespeichert. Das Frontend zeigt nur
-`callout` und `calloutMatchType` an; die Locale-Texte unterscheiden „Callout“
-und „Nächster Callout“.
+Der Callout wird nicht in der Strategie gespeichert. Das Frontend zeigt für
+jeden Spieler `callout` und `calloutMatchType` an; die Locale-Texte
+unterscheiden „Callout“ und „Nächster Callout“.

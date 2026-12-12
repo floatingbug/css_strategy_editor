@@ -12,8 +12,8 @@ Bereits umgesetzt:
 - Authentifizierung, Account- und Team-Verwaltung
 - Strategien anlegen, auflisten, öffnen und löschen
 - Editor mit drei Karten (`de_mirage`, `de_dust2`, `de_inferno`)
-- Editor lädt die `mapId`, den ersten Schritt, den ersten Team-Spieler und die vorhandene Position aus der Strategie
-- genau ein Spieler pro Editor-Ansicht
+- Editor lädt die `mapId`, den ersten Schritt und alle Team-Spieler mit ihren vorhandenen Positionen aus der Strategie
+- alle Team-Spieler der Strategie mit eigenem Marker und Controller
 - Echtzeit-Synchronisation der Spielerposition über Socket.IO
 - Vorschau während des Draggings ohne Persistenz
 - persistierter Commit beim Loslassen mit Bestätigung an alle Clients
@@ -22,7 +22,6 @@ Bereits umgesetzt:
 Noch nicht umgesetzt:
 
 - Laufwege
-- mehrere Spieler gleichzeitig im Editor
 - Zoom und Pan
 - Schrittauswahl und Schritt-Duplizierung im Editor
 - Abspielen einer Strategie

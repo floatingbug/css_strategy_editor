@@ -64,7 +64,7 @@ interface MapDefinition {
 
 - Die persistierte Position eines Spielers liegt pro Schritt in `Step.playerPositions`.
 - Bot-Positionen liegen pro Schritt in `Step.botPositions`.
-- Der Editor hält für den aktuell bearbeiteten Spieler zusätzlich einen lokalen `Player`-Zustand.
+- Der Editor hält für jeden Team-Spieler einen lokalen `Player`-Zustand und einen eigenen `PlayerController`.
 - Positionen beziehen sich immer auf die gesamte Karte.
 - Spielerpositionen werden nicht in PixiJS-Pixeln gespeichert.
 - Jeder Strategie-Schritt besitzt seinen eigenen Karten-Zustand.
@@ -99,6 +99,22 @@ offsetY       = (screen.height - displayHeight) / 2
 - `renderer.screen` ist die logische Größe in CSS-Pixeln, nicht die Bitmap-Größe.
 - `displayWidth`/`displayHeight` sind die tatsächlich gezeichnete Map-Größe, nicht die Zeichenfläche.
 - `offsetX`/`offsetY` zentrieren die Map in der Zeichenfläche.
+
+### Container-Hierarchie
+
+```text
+MapContainer
+  ├── Radar-Sprite
+  └── PlayersContainer
+        ├── PlayerContainer (Spieler 1)
+        ├── PlayerContainer (Spieler 2)
+        └── …
+```
+
+Der `Editor` erzeugt den `PlayersContainer` in `init()`. Dieser erzeugt pro
+`Player` einen `PlayerController` und einen `PlayerContainer` und hängt die
+Container als Kinder ein. `MapContainer` delegiert Layout, Klick-Platzierung
+und Aufräumen an den `PlayersContainer`.
 
 ### Umrechnung
 
@@ -160,7 +176,6 @@ Noch nicht implementiert:
 
 - unabhängige Kamera-/Zoom-Synchronisation
 - Auswahl eines Strategie-Schritts im Editor
-- Darstellung mehrerer Spieler pro Client
 
 ## Berechnung Koordinate → Callout
 
