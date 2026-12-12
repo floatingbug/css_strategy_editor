@@ -1,10 +1,13 @@
 import type { Socket } from 'socket.io-client'
 
+import type { CalloutMatchType } from '../../application/models/CalloutMatchType'
+
 export const SocketEvent = {
   JoinStrategy: 'strategy:join',
   LeaveStrategy: 'strategy:leave',
   PlayerMove: 'player:move',
   PlayerMoveEnd: 'player:move:end',
+  PlayerCalloutRequest: 'player:callout-request',
   PlayerPositionUpdated: 'player:position-updated',
   PlayerMoveRejected: 'player:move:rejected',
 } as const
@@ -32,7 +35,13 @@ export interface SocketPlayerMove {
 
 export interface SocketPlayerPositionUpdated extends SocketPlayerMove {
   readonly callout: string | null
+  readonly calloutMatchType: CalloutMatchType | null
   readonly confirmed: boolean
+}
+
+export interface SocketPlayerCalloutResponse {
+  readonly callout: string | null
+  readonly calloutMatchType: CalloutMatchType | null
 }
 
 export interface SocketPlayerMoveRejected {
@@ -51,6 +60,10 @@ export interface SocketClientToServerEvents {
   [SocketEvent.LeaveStrategy]: (payload: SocketJoinStrategy) => void
   [SocketEvent.PlayerMove]: (payload: SocketPlayerMove) => void
   [SocketEvent.PlayerMoveEnd]: (payload: SocketPlayerMove) => void
+  [SocketEvent.PlayerCalloutRequest]: (
+    payload: SocketPlayerMove,
+    ack: (response: SocketPlayerCalloutResponse) => void,
+  ) => void
 }
 
 export interface SocketServerToClientEvents {

@@ -26,6 +26,3 @@ Pro Karte liegen diese Varianten vor:
 Der Client lädt ausschließlich `<map-id>-2048.png` über die Definitionen in
 `src/features/editor/maps/definitions/`. Die übrigen Varianten bleiben als Quell-Assets
 erhalten.
-
-Weitere Karten und die Kalibrierungsdatei `manifest.json` wurden aus dem Client entfernt
-und liegen unter `backup/client-removed/`.

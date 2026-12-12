@@ -3,12 +3,13 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
-import type { Strategy } from '@/shared/api/types'
 import { useStrategyStore } from '@/features/strategies/store/strategyStore'
 
 import type { PlayerMoveContext } from '../../application/models/MovePlayerMessage'
-import { Position } from '../../domain/valueObjects/Position'
+import type { Strategy } from '../../domain/entities/strategy/Strategy'
+import type { Position } from '../../domain/valueObjects/Position'
 import { Editor } from '../../editor/Editor'
+import { toStrategyEntity } from '../../interface-adapters/mappers/toStrategyEntity'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
 
@@ -80,7 +81,7 @@ function deriveStrategyContext(strategy: Strategy): DerivedStrategyContext {
 
   return {
     context,
-    initialPosition: playerPosition ? new Position(playerPosition.x, playerPosition.y) : null,
+    initialPosition: playerPosition ?? null,
   }
 }
 
@@ -97,7 +98,7 @@ onMounted(async () => {
   if (strategyId) {
     loadingStrategy.value = true
 
-    strategy = await strategyStore.loadStrategy(strategyId)
+    const strategyDto = await strategyStore.loadStrategy(strategyId)
 
     loadingStrategy.value = false
 
@@ -105,10 +106,12 @@ onMounted(async () => {
       return
     }
 
-    if (!strategy) {
+    if (!strategyDto) {
       strategyErrorKey.value = strategyStore.currentErrorKey ?? 'editor.strategyLoadFailed'
       return
     }
+
+    strategy = toStrategyEntity(strategyDto)
 
     if (!getMapDefinition(strategy.mapId)) {
       unsupportedMapId.value = strategy.mapId
@@ -144,14 +147,6 @@ onMounted(async () => {
   }
 
   editor = instance
-
-  if (derived.context && derived.initialPosition) {
-    editorStore.applyPlayerPositionChange({
-      playerId: derived.context.playerId,
-      position: derived.initialPosition,
-      callout: null,
-    })
-  }
 
   resizeObserver = new ResizeObserver(([entry]) => {
     if (!entry) {

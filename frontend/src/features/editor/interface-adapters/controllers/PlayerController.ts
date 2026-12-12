@@ -65,7 +65,6 @@ export class PlayerController {
       this.confirmedPosition = change.position
       this.options.onPlayerPositionChange?.(change)
     }
-
     return change
   }
 

@@ -1,4 +1,5 @@
 import type { MovePlayerMessage } from '../../application/models/MovePlayerMessage'
+import type { PlayerCallout } from '../../application/models/PlayerCallout'
 import type { PlayerMoveRejectedMessage } from '../../application/models/PlayerMoveRejectedMessage'
 import type { PlayerPositionUpdatedMessage } from '../../application/models/PlayerPositionUpdatedMessage'
 import type { StrategyRealtimePort } from '../../application/ports/StrategyRealtimePort'
@@ -27,6 +28,7 @@ export class OfflineStrategyRealtimeAdapter implements StrategyRealtimePort {
       const update: PlayerPositionUpdatedMessage = {
         ...message,
         callout: null,
+        calloutMatchType: null,
         confirmed: true,
       }
 
@@ -34,6 +36,10 @@ export class OfflineStrategyRealtimeAdapter implements StrategyRealtimePort {
         listener(update)
       }
     })
+  }
+
+  requestPlayerCallout(_message: MovePlayerMessage): Promise<PlayerCallout | null> {
+    return Promise.resolve(null)
   }
 
   onPlayerPositionUpdated(listener: (message: PlayerPositionUpdatedMessage) => void): () => void {

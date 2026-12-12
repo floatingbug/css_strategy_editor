@@ -1,4 +1,5 @@
 import type { MovePlayerMessage } from '../../application/models/MovePlayerMessage'
+import type { PlayerCallout } from '../../application/models/PlayerCallout'
 import type { PlayerMoveRejectedMessage } from '../../application/models/PlayerMoveRejectedMessage'
 import type { PlayerPositionUpdatedMessage } from '../../application/models/PlayerPositionUpdatedMessage'
 import type { StrategyRealtimePort } from '../../application/ports/StrategyRealtimePort'
@@ -33,6 +34,10 @@ export class SocketStrategyRealtimeAdapter implements StrategyRealtimePort {
   private unsubscribeConnect: (() => void) | null = null
   private joined = false
   private pendingCommit: MovePlayerMessage | null = null
+  private pendingCallouts: Array<{
+    readonly message: MovePlayerMessage
+    readonly resolve: (value: PlayerCallout | null) => void
+  }> = []
 
   constructor(
     private readonly client: SocketClient,
@@ -56,6 +61,7 @@ export class SocketStrategyRealtimeAdapter implements StrategyRealtimePort {
   disconnect(): void {
     this.joined = false
     this.pendingCommit = null
+    this.resolvePendingCallouts(null)
     this.leaveStrategy(this.strategyId)
     this.unsubscribeConnect?.()
     this.unsubscribeConnect = null
@@ -68,6 +74,7 @@ export class SocketStrategyRealtimeAdapter implements StrategyRealtimePort {
     this.client.emit(SocketEvent.JoinStrategy, { strategyId }, (response) => {
       if (!response.ok) {
         this.pendingCommit = null
+        this.resolvePendingCallouts(null)
         return
       }
 
@@ -79,6 +86,12 @@ export class SocketStrategyRealtimeAdapter implements StrategyRealtimePort {
 
       if (pending) {
         this.emitCommit(pending)
+      }
+
+      const pendingCallouts = this.pendingCallouts.splice(0)
+
+      for (const request of pendingCallouts) {
+        void this.sendCalloutRequest(request.message).then(request.resolve)
       }
     })
   }
@@ -104,8 +117,57 @@ export class SocketStrategyRealtimeAdapter implements StrategyRealtimePort {
     this.emitCommit(message)
   }
 
+  requestPlayerCallout(message: MovePlayerMessage): Promise<PlayerCallout | null> {
+    if (!this.joined) {
+      return new Promise((resolve) => {
+        this.pendingCallouts.push({ message, resolve })
+      })
+    }
+
+    return this.sendCalloutRequest(message)
+  }
+
   private emitCommit(message: MovePlayerMessage): void {
     this.client.emit(SocketEvent.PlayerMoveEnd, toSocketMessage(message))
+  }
+
+  private sendCalloutRequest(message: MovePlayerMessage): Promise<PlayerCallout | null> {
+    return new Promise((resolve) => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let settled = false
+
+      const finish = (value: PlayerCallout | null): void => {
+        if (settled) {
+          return
+        }
+
+        settled = true
+
+        if (timer) {
+          clearTimeout(timer)
+        }
+
+        resolve(value)
+      }
+
+      timer = setTimeout(() => finish(null), 2000)
+
+      this.client.emit(SocketEvent.PlayerCalloutRequest, toSocketMessage(message), (response) => {
+        finish({
+          strategyId: message.strategyId,
+          stepId: message.stepId,
+          playerId: message.playerId,
+          callout: response.callout,
+          calloutMatchType: response.calloutMatchType,
+        })
+      })
+    })
+  }
+
+  private resolvePendingCallouts(value: PlayerCallout | null): void {
+    for (const request of this.pendingCallouts.splice(0)) {
+      request.resolve(value)
+    }
   }
 
   onPlayerPositionUpdated(listener: (message: PlayerPositionUpdatedMessage) => void): () => void {
@@ -118,6 +180,7 @@ export class SocketStrategyRealtimeAdapter implements StrategyRealtimePort {
           playerId: payload.playerId,
           position: new Position(payload.position.x, payload.position.y),
           callout: payload.callout,
+          calloutMatchType: payload.calloutMatchType,
           confirmed: payload.confirmed,
         })
       },

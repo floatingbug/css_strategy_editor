@@ -24,6 +24,7 @@ function createPort() {
     commitPlayerMove,
     onPlayerPositionUpdated: vi.fn(() => () => undefined),
     onPlayerMoveRejected: vi.fn(() => () => undefined),
+    requestPlayerCallout: vi.fn(async () => null),
   }
 
   return { port, movePlayer, commitPlayerMove }

@@ -58,6 +58,7 @@ export class Editor {
   private realtime: StrategyRealtimePort | null = null
   private unsubscribePositionUpdate: (() => void) | null = null
   private unsubscribePositionRejected: (() => void) | null = null
+  private destroyed = false
 
   constructor(private readonly options: EditorOptions = {}) {
     this.onPlayerPositionChange = options.onPlayerPositionChange ?? (() => undefined)
@@ -68,6 +69,8 @@ export class Editor {
     if (this.mapContainer) {
       return
     }
+
+    this.destroyed = false
 
     const mapId = this.options.mapId ?? DEFAULT_MAP_ID
 
@@ -124,6 +127,35 @@ export class Editor {
     })
     realtime.connect()
 
+    const initialPosition = this.options.initialPosition ?? null
+
+    if (initialPosition) {
+      this.onPlayerPositionChange({
+        playerId: context.playerId,
+        position: initialPosition,
+        callout: null,
+        calloutMatchType: null,
+      })
+
+      void realtime
+        .requestPlayerCallout({
+          ...context,
+          position: initialPosition,
+        })
+        .then((callout) => {
+          if (!callout || this.destroyed) {
+            return
+          }
+
+          this.onPlayerPositionChange({
+            playerId: context.playerId,
+            position: initialPosition,
+            callout: callout.callout,
+            calloutMatchType: callout.calloutMatchType,
+          })
+        })
+    }
+
     // The map container is the main stage and receives its child container.
     const mapContainer = createMapContainer(mapId, renderer.screen, playerContainer)
 
@@ -161,6 +193,7 @@ export class Editor {
 
   destroy(): void {
     // Stop rendering and realtime updates before tearing down the stage.
+    this.destroyed = true
     this.unsubscribePositionUpdate?.()
     this.unsubscribePositionUpdate = null
     this.unsubscribePositionRejected?.()

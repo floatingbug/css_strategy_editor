@@ -183,12 +183,10 @@ describe('EditorView', () => {
       playerId: 'player-1',
     })
     expect(options.mapId).toBe('de_dust2')
+    expect(options.initialPosition).toBeInstanceOf(Position)
     expect(options.initialPosition?.x).toBeCloseTo(0.25)
     expect(options.initialPosition?.y).toBeCloseTo(0.75)
     expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_dust2'))
-    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
-      i18n.global.t('editor.noCalloutDetected'),
-    )
 
     wrapper.unmount()
   })
@@ -336,6 +334,7 @@ describe('EditorView', () => {
       playerId: 'player-1',
       position: new Position(0.5, 0.5),
       callout: 'Middle',
+      calloutMatchType: 'exact',
     })
     await wrapper.vm.$nextTick()
 
@@ -357,6 +356,7 @@ describe('EditorView', () => {
       playerId: 'player-1',
       position: new Position(0.5, 0.5),
       callout: null,
+      calloutMatchType: null,
     })
     await wrapper.vm.$nextTick()
 

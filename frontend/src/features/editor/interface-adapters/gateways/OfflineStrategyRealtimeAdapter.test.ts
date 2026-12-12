@@ -25,6 +25,7 @@ describe('OfflineStrategyRealtimeAdapter', () => {
     expect(listener).toHaveBeenCalledWith({
       ...message,
       callout: null,
+      calloutMatchType: null,
       confirmed: true,
     })
   })
@@ -52,5 +53,11 @@ describe('OfflineStrategyRealtimeAdapter', () => {
     await Promise.resolve()
 
     expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('liefert offline keinen Callout', async () => {
+    const adapter = new OfflineStrategyRealtimeAdapter()
+
+    await expect(adapter.requestPlayerCallout(message)).resolves.toBeNull()
   })
 })

@@ -21,6 +21,7 @@ function message(
     playerId: 'player-1',
     position: new Position(0.4, 0.6),
     callout: null,
+    calloutMatchType: null,
     confirmed: true,
     ...overrides,
   }
@@ -37,6 +38,7 @@ describe('ApplyPlayerPositionUpdateUseCase', () => {
     expect(change?.position.x).toBeCloseTo(0.4)
     expect(change?.position.y).toBeCloseTo(0.6)
     expect(change?.callout).toBe('Middle')
+    expect(change?.calloutMatchType).toBeNull()
     expect(player.position?.x).toBeCloseTo(0.4)
     expect(player.position?.y).toBeCloseTo(0.6)
   })

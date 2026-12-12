@@ -1,4 +1,5 @@
 import type { MovePlayerMessage } from '../models/MovePlayerMessage'
+import type { PlayerCallout } from '../models/PlayerCallout'
 import type { PlayerMoveRejectedMessage } from '../models/PlayerMoveRejectedMessage'
 import type { PlayerPositionUpdatedMessage } from '../models/PlayerPositionUpdatedMessage'
 
@@ -13,6 +14,7 @@ export interface StrategyRealtimePort {
   leaveStrategy(strategyId: string): void
   movePlayer(message: MovePlayerMessage): void
   commitPlayerMove(message: MovePlayerMessage): void
+  requestPlayerCallout(message: MovePlayerMessage): Promise<PlayerCallout | null>
   onPlayerPositionUpdated(listener: (message: PlayerPositionUpdatedMessage) => void): () => void
   onPlayerMoveRejected(listener: (message: PlayerMoveRejectedMessage) => void): () => void
 }

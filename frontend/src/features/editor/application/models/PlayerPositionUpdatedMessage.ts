@@ -1,3 +1,4 @@
+import type { CalloutMatchType } from './CalloutMatchType'
 import type { MovePlayerMessage } from './MovePlayerMessage'
 
 /**
@@ -6,5 +7,6 @@ import type { MovePlayerMessage } from './MovePlayerMessage'
  */
 export interface PlayerPositionUpdatedMessage extends MovePlayerMessage {
   readonly callout: string | null
+  readonly calloutMatchType: CalloutMatchType | null
   readonly confirmed: boolean
 }

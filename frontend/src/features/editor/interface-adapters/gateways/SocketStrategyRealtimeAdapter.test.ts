@@ -14,6 +14,21 @@ function createClient(connected = false) {
     connect: vi.fn(),
     disconnect: vi.fn(),
     emit: vi.fn((event: string, ...args: unknown[]) => {
+      if (event === SocketEvent.PlayerCalloutRequest) {
+        const ack = args[args.length - 1]
+
+        if (typeof ack === 'function') {
+          ;(
+            ack as (response: {
+              callout: string | null
+              calloutMatchType: 'exact' | 'nearest' | null
+            }) => void
+          )({ callout: 'BombsiteA', calloutMatchType: 'exact' })
+        }
+
+        return
+      }
+
       if (event !== SocketEvent.JoinStrategy) {
         return
       }
@@ -150,6 +165,52 @@ describe('SocketStrategyRealtimeAdapter', () => {
     })
   })
 
+  it('fragt den Callout nach dem Beitritt per Ack ab', async () => {
+    const { client } = createClient()
+    const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
+
+    adapter.joinStrategy('strategy-1')
+
+    const result = await adapter.requestPlayerCallout(message)
+
+    expect(client.emit).toHaveBeenCalledWith(
+      SocketEvent.PlayerCalloutRequest,
+      {
+        strategyId: 'strategy-1',
+        stepId: 'step-1',
+        playerId: 'player-1',
+        position: { x: 0.2, y: 0.3 },
+      },
+      expect.any(Function),
+    )
+    expect(result).toEqual({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
+  })
+
+  it('puffert eine Callout-Anfrage bis zum Beitritt', async () => {
+    const { client } = createClient()
+    const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
+
+    const pending = adapter.requestPlayerCallout(message)
+
+    expect(client.emit).not.toHaveBeenCalled()
+
+    adapter.joinStrategy('strategy-1')
+
+    await expect(pending).resolves.toEqual({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
+  })
+
   it('übersetzt empfangene Positionsänderungen', () => {
     const { client, handlers } = createClient()
     const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
@@ -164,6 +225,7 @@ describe('SocketStrategyRealtimeAdapter', () => {
       playerId: 'player-1',
       position: { x: 0.4, y: 0.6 },
       callout: 'Middle',
+      calloutMatchType: 'nearest',
       confirmed: true,
     } as never)
 
@@ -173,6 +235,7 @@ describe('SocketStrategyRealtimeAdapter', () => {
       playerId: 'player-1',
       position: expect.any(Position),
       callout: 'Middle',
+      calloutMatchType: 'nearest',
       confirmed: true,
     })
   })

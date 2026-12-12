@@ -143,6 +143,7 @@ function createRealtime() {
         rejectedListeners.delete(listener)
       }
     }),
+    requestPlayerCallout: vi.fn(async () => null),
   }
 
   return { realtime, updatedListeners, rejectedListeners }
@@ -288,6 +289,57 @@ describe('Editor', () => {
     expect(options.applyPlayerPositionUpdateUseCase.player.position).toBe(initialPosition)
   })
 
+  it('fragt den Start-Callout nach dem Laden ab', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const requestPlayerCallout = vi.mocked(realtime.requestPlayerCallout)
+    const initialPosition = new Position(0.25, 0.75)
+    const onPlayerPositionChange = vi.fn()
+
+    requestPlayerCallout.mockResolvedValue({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
+
+    const editor = new Editor({
+      realtime,
+      strategy: {
+        strategyId: 'strategy-1',
+        stepId: 'step-1',
+        playerId: 'player-1',
+      },
+      initialPosition,
+      onPlayerPositionChange,
+    })
+
+    await editor.init(createHost())
+    await vi.waitFor(() => {
+      expect(onPlayerPositionChange).toHaveBeenCalledTimes(2)
+    })
+
+    expect(requestPlayerCallout).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      position: initialPosition,
+    })
+    expect(onPlayerPositionChange).toHaveBeenNthCalledWith(1, {
+      playerId: 'player-1',
+      position: initialPosition,
+      callout: null,
+      calloutMatchType: null,
+    })
+    expect(onPlayerPositionChange).toHaveBeenNthCalledWith(2, {
+      playerId: 'player-1',
+      position: initialPosition,
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
+  })
+
   it('lehnt unbekannte Maps ab', async () => {
     const { realtime } = createRealtime()
     const editor = new Editor({ realtime, mapId: 'de_unknown' })
@@ -337,12 +389,14 @@ describe('Editor', () => {
       playerId: 'player-1',
       position: new Position(0.4, 0.6),
       callout: null,
+      calloutMatchType: null,
       confirmed: true,
     }
     const change = {
       playerId: 'player-1',
       position: message.position,
       callout: null,
+      calloutMatchType: null,
     }
 
     controllerMock.applyPlayerPositionUpdate.mockReturnValue(change)

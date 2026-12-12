@@ -30,6 +30,7 @@ function createPort() {
     commitPlayerMove,
     onPlayerPositionUpdated: vi.fn(() => () => undefined),
     onPlayerMoveRejected: vi.fn(() => () => undefined),
+    requestPlayerCallout: vi.fn(async () => null),
   }
 
   return { port, movePlayer, commitPlayerMove }
@@ -60,6 +61,7 @@ function message(
     playerId: 'player-1',
     position: new Position(0.2, 0.3),
     callout: null,
+    calloutMatchType: null,
     confirmed: true,
     ...overrides,
   }
@@ -128,6 +130,7 @@ describe('PlayerController', () => {
       playerId: 'player-1',
       position: expect.any(Position),
       callout: 'Middle',
+      calloutMatchType: null,
     })
   })
 

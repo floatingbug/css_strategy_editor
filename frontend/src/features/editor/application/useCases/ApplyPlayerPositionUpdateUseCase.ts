@@ -35,6 +35,7 @@ export class ApplyPlayerPositionUpdateUseCase {
       playerId: this.player.id,
       position,
       callout: message.callout,
+      calloutMatchType: message.calloutMatchType,
     }
   }
 }
