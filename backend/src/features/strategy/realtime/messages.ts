@@ -1,3 +1,4 @@
+import type { CalloutMatchType } from '../../map/services/findCallout.js';
 import type { StrategyPosition } from '../types.js';
 
 export const SocketEvent = {
@@ -5,6 +6,7 @@ export const SocketEvent = {
     LeaveStrategy: 'strategy:leave',
     PlayerMove: 'player:move',
     PlayerMoveEnd: 'player:move:end',
+    PlayerCalloutRequest: 'player:callout-request',
     PlayerPositionUpdated: 'player:position-updated',
     PlayerMoveRejected: 'player:move:rejected',
 } as const;
@@ -22,7 +24,13 @@ export interface PlayerMovePayload {
 
 export interface PlayerPositionUpdatedPayload extends PlayerMovePayload {
     callout: string | null;
+    calloutMatchType: CalloutMatchType | null;
     confirmed: boolean;
+}
+
+export interface PlayerCalloutResponse {
+    callout: string | null;
+    calloutMatchType: CalloutMatchType | null;
 }
 
 export interface PlayerMoveRejectedPayload {
@@ -46,6 +54,10 @@ export interface ClientToServerEvents {
     [SocketEvent.LeaveStrategy]: (payload: StrategyRoomPayload) => void;
     [SocketEvent.PlayerMove]: (payload: PlayerMovePayload) => void;
     [SocketEvent.PlayerMoveEnd]: (payload: PlayerMovePayload) => void;
+    [SocketEvent.PlayerCalloutRequest]: (
+        payload: PlayerMovePayload,
+        ack?: (response: PlayerCalloutResponse) => void
+    ) => void;
 }
 
 export interface ServerToClientEvents {
@@ -57,6 +69,8 @@ export interface InterServerEvents {}
 
 export interface SocketData {
     userId: string;
+    strategyId?: string;
+    mapId?: string;
 }
 
 export function strategyRoom(strategyId: string): string {

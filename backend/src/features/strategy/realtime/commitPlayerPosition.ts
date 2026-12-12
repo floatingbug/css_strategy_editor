@@ -1,5 +1,6 @@
 import { AppError } from '../../../types/errors.js';
 import type { AppServer, AppSocket } from '../../../types/socket.js';
+import { findCallout } from '../../map/services/findCallout.js';
 import services from '../services/index.js';
 import type { StrategyPosition } from '../types.js';
 import { SocketEvent, strategyRoom } from './messages.js';
@@ -41,7 +42,10 @@ export default async function commitPlayerPosition(
         return;
     }
 
-    if (!socket.rooms.has(strategyRoom(payload.strategyId))) {
+    if (
+        !socket.rooms.has(strategyRoom(payload.strategyId))
+        || payload.strategyId !== socket.data.strategyId
+    ) {
         rejectPlayerMove(socket, payload, 'Not joined to strategy');
         return;
     }
@@ -54,11 +58,15 @@ export default async function commitPlayerPosition(
             playerId: payload.playerId,
             position: payload.position,
         });
+        const callout = socket.data.mapId
+            ? findCallout(socket.data.mapId, position)
+            : null;
 
         io.to(strategyRoom(payload.strategyId)).emit(SocketEvent.PlayerPositionUpdated, {
             ...payload,
             position,
-            callout: null,
+            callout: callout?.area.name ?? null,
+            calloutMatchType: callout?.matchType ?? null,
             confirmed: true,
         });
     }

@@ -1,4 +1,5 @@
 import type { AppSocket } from '../../../types/socket.js';
+import { findCallout } from '../../map/services/findCallout.js';
 import { SocketEvent, strategyRoom } from './messages.js';
 import type { PlayerMovePayload } from './messages.js';
 import rejectPlayerMove from './rejectPlayerMove.js';
@@ -16,14 +17,22 @@ export default function movePlayer(socket: AppSocket, payload: PlayerMovePayload
         return;
     }
 
-    if (!socket.rooms.has(strategyRoom(payload.strategyId))) {
+    if (
+        !socket.rooms.has(strategyRoom(payload.strategyId))
+        || payload.strategyId !== socket.data.strategyId
+    ) {
         rejectPlayerMove(socket, payload, 'Not joined to strategy');
         return;
     }
 
+    const callout = socket.data.mapId
+        ? findCallout(socket.data.mapId, payload.position)
+        : null;
+
     socket.to(strategyRoom(payload.strategyId)).emit(SocketEvent.PlayerPositionUpdated, {
         ...payload,
-        callout: null,
+        callout: callout?.area.name ?? null,
+        calloutMatchType: callout?.matchType ?? null,
         confirmed: false,
     });
 }

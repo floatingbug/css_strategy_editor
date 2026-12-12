@@ -19,13 +19,19 @@ export default async function joinStrategy(
         return;
     }
 
+    socket.data.strategyId = undefined;
+    socket.data.mapId = undefined;
+
     try {
-        await services.getStrategy({
+        const strategy = await services.getStrategy({
             strategyId,
             userId: socket.data.userId,
         });
 
         await socket.join(strategyRoom(strategyId));
+
+        socket.data.strategyId = strategy.id;
+        socket.data.mapId = strategy.mapId;
         ack?.({ ok: true });
     }
     catch (error) {

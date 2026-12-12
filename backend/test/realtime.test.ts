@@ -14,6 +14,7 @@ import type { TeamDocument } from '../src/features/team/types.js';
 import type {
     ClientToServerEvents,
     JoinStrategyResponse,
+    PlayerCalloutResponse,
     PlayerMoveRejectedPayload,
     PlayerPositionUpdatedPayload,
     ServerToClientEvents,
@@ -99,7 +100,7 @@ async function signIn(nameOrEmail: string): Promise<string> {
     return response.body.accessToken;
 }
 
-function movePayload(position = { x: 0.4, y: 0.6 }) {
+function movePayload(position = { x: 0.564389, y: 0.745694 }) {
     return {
         strategyId,
         stepId: 'step-1',
@@ -261,12 +262,14 @@ test('Realtime-Spielerpositionen', async (t: TestContext) => {
                 'player:position-updated'
             );
 
-            sender.emit('player:move', movePayload({ x: 0.3, y: 0.7 }));
+            sender.emit('player:move', movePayload());
 
             const message = await received;
 
             assert.equal(message.confirmed, false);
-            assert.deepEqual(message.position, { x: 0.3, y: 0.7 });
+            assert.deepEqual(message.position, { x: 0.564389, y: 0.745694 });
+            assert.equal(message.callout, 'BombsiteA');
+            assert.equal(message.calloutMatchType, 'exact');
             assert.equal(senderReceived, false);
 
             const document = await strategies.findOne({ _id: strategyId });
@@ -298,23 +301,65 @@ test('Realtime-Spielerpositionen', async (t: TestContext) => {
                 'player:position-updated'
             );
 
-            sender.emit('player:move:end', movePayload({ x: 0.55, y: 0.65 }));
+            sender.emit('player:move:end', movePayload());
 
             for (const update of await Promise.all([senderUpdate, receiverUpdate])) {
                 assert.equal(update.confirmed, true);
-                assert.deepEqual(update.position, { x: 0.55, y: 0.65 });
+                assert.deepEqual(update.position, { x: 0.564389, y: 0.745694 });
+                assert.equal(update.callout, 'BombsiteA');
+                assert.equal(update.calloutMatchType, 'exact');
             }
 
             const document = await strategies.findOne({ _id: strategyId });
 
             assert.deepEqual(
                 document!.steps[0]!.playerPositions[0]!.position,
-                { x: 0.55, y: 0.65 }
+                { x: 0.564389, y: 0.745694 }
             );
             assert.equal(document!.version, 2);
         }
         finally {
             close(sender, receiver);
+        }
+    });
+
+    await t.test('liefert den Callout für die Startposition per Ack', async () => {
+        const socket = await connect(aliceToken);
+
+        try {
+            assert.deepEqual(await join(socket), { ok: true });
+
+            const response = await new Promise<PlayerCalloutResponse>((resolve) => {
+                socket.emit('player:callout-request', movePayload(), resolve);
+            });
+
+            assert.equal(response.callout, 'BombsiteA');
+            assert.equal(response.calloutMatchType, 'exact');
+        }
+        finally {
+            close(socket);
+        }
+    });
+
+    await t.test('liefert außerhalb der Kartensilhouette keinen Callout', async () => {
+        const socket = await connect(aliceToken);
+
+        try {
+            assert.deepEqual(await join(socket), { ok: true });
+
+            const response = await new Promise<PlayerCalloutResponse>((resolve) => {
+                socket.emit(
+                    'player:callout-request',
+                    movePayload({ x: 0.001, y: 0.001 }),
+                    resolve
+                );
+            });
+
+            assert.equal(response.callout, null);
+            assert.equal(response.calloutMatchType, null);
+        }
+        finally {
+            close(socket);
         }
     });
 
