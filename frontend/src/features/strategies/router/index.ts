@@ -12,5 +12,11 @@ export default {
       component: () => import('../ui/views/StrategiesView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: 'new',
+      name: 'strategy-create',
+      component: () => import('../ui/views/CreateStrategyView.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 } satisfies RouteRecordRaw

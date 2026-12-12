@@ -200,10 +200,39 @@
       "notFound": "Strategie wurde nicht gefunden.",
       "rateLimit": "Zu viele Anfragen. Bitte versuche es später erneut.",
       "network": "Der Server ist nicht erreichbar.",
-      "generic": "Etwas ist schiefgelaufen."
+      "generic": "Etwas ist schiefgelaufen.",
+      "invalidInput": "Bitte prüfe deine Eingaben.",
+      "conflict": "Die Strategie wurde inzwischen geändert."
     },
     "notices": {
-      "deleted": "Strategie gelöscht."
+      "deleted": "Strategie gelöscht.",
+      "created": "Strategie erstellt."
+    },
+    "create": "Neue Strategie"
+  },
+  "maps": {
+    "de_mirage": "Mirage",
+    "de_dust2": "Dust II",
+    "de_inferno": "Inferno"
+  },
+  "strategyCreate": {
+    "title": "Neue Strategie",
+    "subtitle": "Lege Name, Map, Team und Seite fest. Spieler und Steps folgen im Editor.",
+    "name": "Name",
+    "map": "Map",
+    "team": "Team",
+    "side": "Seite",
+    "sideT": "Terroristen (T)",
+    "sideCT": "Counter-Terroristen (CT)",
+    "submit": "Strategie erstellen",
+    "cancel": "Abbrechen",
+    "loadingTeams": "Teams werden geladen …",
+    "noTeams": "Du bist noch in keinem Team. Erstelle zuerst ein Team, um eine Strategie anzulegen.",
+    "noTeamsOption": "Kein Team verfügbar",
+    "goToTeams": "Zu den Teams",
+    "errors": {
+      "requiredName": "Bitte gib einen Namen ein.",
+      "requiredTeam": "Bitte wähle ein Team aus."
     }
   }
 }

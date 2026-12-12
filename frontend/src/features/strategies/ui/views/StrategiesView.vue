@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { Button } from '@/shared/components'
 
 import { useStrategyStore } from '../../store/strategyStore'
 
 const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const store = useStrategyStore()
 const confirmingDeleteId = shallowRef<string | null>(null)
@@ -19,7 +20,13 @@ const MAP_LABELS: Record<string, string> = {
 }
 
 const errorMessage = computed(() => (store.errorKey ? t(store.errorKey) : ''))
-const noticeMessage = computed(() => (store.noticeKey ? t(store.noticeKey) : ''))
+const noticeMessage = computed(() => {
+  if (route.query.created === '1') {
+    return t('strategies.notices.created')
+  }
+
+  return store.noticeKey ? t(store.noticeKey) : ''
+})
 
 onMounted(() => {
   void store.loadStrategies()
@@ -42,6 +49,10 @@ function formatDate(value: string): string {
   }).format(date)
 }
 
+function onCreate(): void {
+  void router.push({ name: 'strategy-create' })
+}
+
 function onOpen(): void {
   void router.push({ name: 'editor' })
 }
@@ -60,8 +71,12 @@ function onDelete(strategyId: string): void {
 <template>
   <section class="strategies-view">
     <header class="strategies-header">
-      <h1>{{ t('strategies.title') }}</h1>
-      <p class="muted">{{ t('strategies.subtitle') }}</p>
+      <div>
+        <h1>{{ t('strategies.title') }}</h1>
+        <p class="muted">{{ t('strategies.subtitle') }}</p>
+      </div>
+
+      <Button :label="t('strategies.create')" data-testid="create-strategy" @click="onCreate" />
     </header>
 
     <p v-if="errorMessage" class="feedback feedback--error" role="alert">{{ errorMessage }}</p>
@@ -126,6 +141,14 @@ function onDelete(strategyId: string): void {
 }
 
 .strategies-header {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.strategies-header > div {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -200,6 +223,11 @@ function onDelete(strategyId: string): void {
 }
 
 @media (max-width: 720px) {
+  .strategies-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .strategy-card {
     flex-direction: column;
     align-items: stretch;

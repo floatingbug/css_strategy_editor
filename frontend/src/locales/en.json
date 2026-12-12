@@ -200,10 +200,39 @@
       "notFound": "Strategy was not found.",
       "rateLimit": "Too many requests. Please try again later.",
       "network": "The server is not reachable.",
-      "generic": "Something went wrong."
+      "generic": "Something went wrong.",
+      "invalidInput": "Please check your input.",
+      "conflict": "The strategy was changed in the meantime."
     },
     "notices": {
-      "deleted": "Strategy deleted."
+      "deleted": "Strategy deleted.",
+      "created": "Strategy created."
+    },
+    "create": "New strategy"
+  },
+  "maps": {
+    "de_mirage": "Mirage",
+    "de_dust2": "Dust II",
+    "de_inferno": "Inferno"
+  },
+  "strategyCreate": {
+    "title": "New strategy",
+    "subtitle": "Set name, map, team and side. Players and steps follow in the editor.",
+    "name": "Name",
+    "map": "Map",
+    "team": "Team",
+    "side": "Side",
+    "sideT": "Terrorists (T)",
+    "sideCT": "Counter-Terrorists (CT)",
+    "submit": "Create strategy",
+    "cancel": "Cancel",
+    "loadingTeams": "Loading teams …",
+    "noTeams": "You are not in any team yet. Create a team first to create a strategy.",
+    "noTeamsOption": "No team available",
+    "goToTeams": "Go to teams",
+    "errors": {
+      "requiredName": "Please enter a name.",
+      "requiredTeam": "Please select a team."
     }
   }
 }

@@ -9,6 +9,7 @@ import * as strategyService from '../../services/strategyService'
 import StrategiesView from './StrategiesView.vue'
 
 const push = vi.hoisted(() => vi.fn())
+const route = vi.hoisted(() => ({ query: {} as Record<string, string> }))
 
 vi.mock('vue-router', async () => {
   const actual = await vi.importActual<typeof import('vue-router')>('vue-router')
@@ -16,6 +17,7 @@ vi.mock('vue-router', async () => {
   return {
     ...actual,
     useRouter: () => ({ push }),
+    useRoute: () => route,
   }
 })
 
@@ -41,6 +43,7 @@ function mountView() {
 describe('StrategiesView', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    route.query = {}
     vi.mocked(strategyService.listStrategies).mockResolvedValue([])
   })
 
@@ -65,6 +68,30 @@ describe('StrategiesView', () => {
     expect(wrapper.text()).toContain('Mirage A Execute')
     expect(wrapper.text()).toContain('Mirage')
     expect(wrapper.text()).toContain('Version 1')
+
+    wrapper.unmount()
+  })
+
+  it('navigiert zur Create-View', async () => {
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="create-strategy"]').trigger('click')
+
+    expect(push).toHaveBeenCalledWith({ name: 'strategy-create' })
+
+    wrapper.unmount()
+  })
+
+  it('zeigt nach dem Anlegen eine Erfolgsmeldung', async () => {
+    route.query = { created: '1' }
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(i18n.global.t('strategies.notices.created'))
 
     wrapper.unmount()
   })

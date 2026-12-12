@@ -2,12 +2,27 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { ApiError } from '@/shared/api/apiFetch'
-import type { StrategySummary } from '@/shared/api/types'
+import type { Strategy, StrategyCreateRequest, StrategySummary } from '@/shared/api/types'
 
 import * as strategyService from '../services/strategyService'
 import { useStrategyStore } from './strategyStore'
 
 vi.mock('../services/strategyService')
+
+function fullStrategy(overrides: Partial<Strategy> = {}): Strategy {
+  return {
+    id: 'strategy-1',
+    name: 'Mirage A Execute',
+    mapId: 'de_mirage',
+    team: { id: 'team-1', side: 'T', players: [] },
+    bots: [],
+    steps: [],
+    createdAt: '2026-12-12T10:00:00.000Z',
+    updatedAt: '2026-12-12T10:00:00.000Z',
+    version: 1,
+    ...overrides,
+  }
+}
 
 function strategy(overrides: Partial<StrategySummary> = {}): StrategySummary {
   return {
@@ -58,6 +73,43 @@ describe('strategyStore', () => {
     expect(store.strategies).toHaveLength(1)
     expect(store.strategies[0]?.id).toBe('strategy-2')
     expect(store.noticeKey).toBe('strategies.notices.deleted')
+  })
+
+  it('erstellt eine Strategie', async () => {
+    const input: StrategyCreateRequest = {
+      name: 'Neue Strategie',
+      mapId: 'de_mirage',
+      team: { id: 'team-1', side: 'T', players: [] },
+      bots: [],
+      steps: [],
+    }
+    vi.mocked(strategyService.createStrategy).mockResolvedValue(
+      fullStrategy({ name: 'Neue Strategie' }),
+    )
+
+    const store = useStrategyStore()
+    const result = await store.createStrategy(input)
+
+    expect(strategyService.createStrategy).toHaveBeenCalledWith(input)
+    expect(result?.name).toBe('Neue Strategie')
+    expect(store.noticeKey).toBe('strategies.notices.created')
+    expect(store.saving).toBe(false)
+  })
+
+  it('mappt Fehler beim Erstellen', async () => {
+    vi.mocked(strategyService.createStrategy).mockRejectedValue(new ApiError('invalid', 400, {}))
+
+    const store = useStrategyStore()
+    const result = await store.createStrategy({
+      name: '',
+      mapId: 'de_mirage',
+      team: { id: 'team-1', side: 'T', players: [] },
+      bots: [],
+      steps: [],
+    })
+
+    expect(result).toBeNull()
+    expect(store.errorKey).toBe('strategies.errors.invalidInput')
   })
 
   it('mappt Fehler beim Löschen', async () => {

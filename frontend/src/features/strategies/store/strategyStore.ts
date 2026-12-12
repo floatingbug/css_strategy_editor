@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 
-import type { StrategySummary } from '@/shared/api/types'
+import type { Strategy, StrategyCreateRequest, StrategySummary } from '@/shared/api/types'
 
 import { getStrategyErrorKey } from '../services/strategyErrors'
 import * as strategyService from '../services/strategyService'
@@ -38,6 +38,23 @@ export const useStrategyStore = defineStore('strategy', {
         this.errorKey = getStrategyErrorKey(error)
       } finally {
         this.loading = false
+      }
+    },
+
+    async createStrategy(input: StrategyCreateRequest): Promise<Strategy | null> {
+      this.saving = true
+      this.clearFeedback()
+
+      try {
+        const strategy = await strategyService.createStrategy(input)
+
+        this.noticeKey = 'strategies.notices.created'
+        return strategy
+      } catch (error) {
+        this.errorKey = getStrategyErrorKey(error)
+        return null
+      } finally {
+        this.saving = false
       }
     },
 
