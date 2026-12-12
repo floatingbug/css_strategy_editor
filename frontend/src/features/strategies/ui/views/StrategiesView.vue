@@ -53,8 +53,11 @@ function onCreate(): void {
   void router.push({ name: 'strategy-create' })
 }
 
-function onOpen(): void {
-  void router.push({ name: 'editor' })
+function onOpen(strategyId: string): void {
+  void router.push({
+    name: 'editor',
+    query: { strategyId },
+  })
 }
 
 function onDelete(strategyId: string): void {
@@ -106,7 +109,11 @@ function onDelete(strategyId: string): void {
         </div>
 
         <div class="strategy-card__actions">
-          <Button :label="t('strategies.open')" data-testid="open-strategy" @click="onOpen" />
+          <Button
+            :label="t('strategies.open')"
+            data-testid="open-strategy"
+            @click="onOpen(strategy.id)"
+          />
           <Button
             severity="danger"
             :label="

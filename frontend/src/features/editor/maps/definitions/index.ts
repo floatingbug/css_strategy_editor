@@ -9,6 +9,8 @@ export const mapDefinitions = {
   de_inferno: inferno,
 } satisfies Record<string, MapDefinition>
 
+export const DEFAULT_MAP_ID = 'de_mirage'
+
 export type SupportedMapId = keyof typeof mapDefinitions
 
 export function getMapDefinition(mapId: string): MapDefinition | null {

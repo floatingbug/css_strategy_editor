@@ -16,8 +16,7 @@ import { OfflineStrategyRealtimeAdapter } from '../interface-adapters/gateways/O
 import { SocketStrategyRealtimeAdapter } from '../interface-adapters/gateways/SocketStrategyRealtimeAdapter'
 import { SocketClient } from '../interface-adapters/socketio/SocketClient'
 import { SocketConnection } from '../interface-adapters/socketio/SocketConnection'
-import { getMapDefinition } from '../maps/definitions'
-import { mirage } from '../maps/definitions/mirage'
+import { getMapDefinition, DEFAULT_MAP_ID } from '../maps/definitions'
 import { createMapContainer } from './pixi/containers/createMapContainer'
 import type { MapContainer } from './pixi/containers/MapContainer'
 import { PlayerContainer } from './pixi/containers/PlayerContainer'
@@ -70,7 +69,7 @@ export class Editor {
       return
     }
 
-    const mapId = this.options.mapId ?? mirage.id
+    const mapId = this.options.mapId ?? DEFAULT_MAP_ID
 
     if (!getMapDefinition(mapId)) {
       throw new Error(`Unsupported map: ${mapId}`)

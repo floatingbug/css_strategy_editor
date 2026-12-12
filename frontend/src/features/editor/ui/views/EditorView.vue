@@ -9,7 +9,7 @@ import { useStrategyStore } from '@/features/strategies/store/strategyStore'
 import type { PlayerMoveContext } from '../../application/models/MovePlayerMessage'
 import { Position } from '../../domain/valueObjects/Position'
 import { Editor } from '../../editor/Editor'
-import { getMapDefinition } from '../../maps/definitions'
+import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
 
 const { t } = useI18n()
@@ -22,6 +22,7 @@ const loadingStrategy = shallowRef(false)
 const strategyErrorKey = shallowRef<string | null>(null)
 const unsupportedMapId = shallowRef<string | null>(null)
 const noStrategyPlayer = shallowRef(false)
+const activeMapId = shallowRef(DEFAULT_MAP_ID)
 
 const strategyError = computed(() => {
   if (unsupportedMapId.value) {
@@ -29,6 +30,20 @@ const strategyError = computed(() => {
   }
 
   return strategyErrorKey.value ? t(strategyErrorKey.value) : ''
+})
+
+const mapName = computed(() => {
+  const mapId = activeMapId.value
+  const definition = getMapDefinition(mapId)
+
+  if (!definition) {
+    return ''
+  }
+
+  const key = `maps.${mapId}`
+  const label = t(key)
+
+  return label === key ? definition.name : label
 })
 
 let editor: Editor | null = null
@@ -97,8 +112,11 @@ onMounted(async () => {
 
     if (!getMapDefinition(strategy.mapId)) {
       unsupportedMapId.value = strategy.mapId
+      activeMapId.value = strategy.mapId
       return
     }
+
+    activeMapId.value = strategy.mapId
   }
 
   const derived = strategy ? deriveStrategyContext(strategy) : { initialPosition: null }
@@ -156,6 +174,10 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="editor-view">
+    <h1 v-if="mapName && !loadingStrategy && !strategyError" class="editor-view__map-name">
+      {{ mapName }}
+    </h1>
+
     <div class="map-canvas">
       <div
         ref="host"
@@ -207,6 +229,11 @@ onBeforeUnmount(() => {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background-color: var(--color-bg-muted);
+}
+
+.editor-view__map-name {
+  margin: 0;
+  font-size: var(--font-size-xl);
 }
 
 .map-canvas__surface {

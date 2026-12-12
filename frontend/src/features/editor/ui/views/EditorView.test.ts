@@ -152,13 +152,13 @@ describe('EditorView', () => {
 
     await flushPromises()
 
-    expect(wrapper.find('h1').exists()).toBe(false)
     expect(wrapper.find('.editor-view__header').exists()).toBe(false)
     expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe(
       i18n.global.t('editor.mapAreaLabel'),
     )
     expect(editorMock.Editor.instances).toHaveLength(1)
     expect(editorMock.Editor.instances[0]!.options.strategy).toBeUndefined()
+    expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_mirage'))
     expect(editorMock.init).toHaveBeenCalledTimes(1)
     expect(editorMock.init).toHaveBeenCalledWith(wrapper.get('.map-canvas__surface').element)
 
@@ -185,6 +185,7 @@ describe('EditorView', () => {
     expect(options.mapId).toBe('de_dust2')
     expect(options.initialPosition?.x).toBeCloseTo(0.25)
     expect(options.initialPosition?.y).toBeCloseTo(0.75)
+    expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_dust2'))
     expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
       i18n.global.t('editor.noCalloutDetected'),
     )
@@ -201,6 +202,7 @@ describe('EditorView', () => {
     await flushPromises()
 
     expect(editorMock.Editor.instances).toHaveLength(0)
+    expect(wrapper.find('.editor-view__map-name').exists()).toBe(false)
     expect(wrapper.text()).toContain(
       i18n.global.t('editor.unsupportedMap', { mapId: 'de_unknown' }),
     )
@@ -217,6 +219,7 @@ describe('EditorView', () => {
     await flushPromises()
 
     expect(editorMock.Editor.instances).toHaveLength(0)
+    expect(wrapper.find('.editor-view__map-name').exists()).toBe(false)
     expect(wrapper.text()).toContain(i18n.global.t('strategies.errors.notFound'))
 
     wrapper.unmount()
@@ -240,6 +243,7 @@ describe('EditorView', () => {
 
     expect(options.mapId).toBe('de_inferno')
     expect(options.strategy).toBeUndefined()
+    expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_inferno'))
     expect(wrapper.text()).toContain(i18n.global.t('editor.noStrategyPlayer'))
 
     wrapper.unmount()

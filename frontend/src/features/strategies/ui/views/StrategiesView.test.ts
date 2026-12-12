@@ -96,7 +96,7 @@ describe('StrategiesView', () => {
     wrapper.unmount()
   })
 
-  it('öffnet den Editor', async () => {
+  it('öffnet den Editor mit der Strategie-ID', async () => {
     vi.mocked(strategyService.listStrategies).mockResolvedValue([strategy()])
 
     const wrapper = mountView()
@@ -105,7 +105,29 @@ describe('StrategiesView', () => {
 
     await wrapper.get('[data-testid="open-strategy"]').trigger('click')
 
-    expect(push).toHaveBeenCalledWith({ name: 'editor' })
+    expect(push).toHaveBeenCalledWith({
+      name: 'editor',
+      query: { strategyId: 'strategy-1' },
+    })
+
+    wrapper.unmount()
+  })
+
+  it('übergibt bei Dust II die Dust-II-Strategie-ID', async () => {
+    vi.mocked(strategyService.listStrategies).mockResolvedValue([
+      strategy({ id: 'strategy-dust2', mapId: 'de_dust2' }),
+    ])
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="open-strategy"]').trigger('click')
+
+    expect(push).toHaveBeenCalledWith({
+      name: 'editor',
+      query: { strategyId: 'strategy-dust2' },
+    })
 
     wrapper.unmount()
   })
