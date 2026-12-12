@@ -5,6 +5,28 @@ Spieler sollen eine Counter-Strike-Map aus der Vogelperspektive öffnen, bis zu 
 
 **Zentrale Produktentscheidung:** Jeder Schritt speichert einen vollständigen, unabhängigen Karten-Zustand. Ein Schritt ist keine bloße Textnotiz und keine Ansammlung von Änderungen, die erst aus allen vorherigen Schritten zusammengesetzt werden muss.
 
+## Aktueller Stand
+
+Bereits umgesetzt:
+
+- Authentifizierung, Account- und Team-Verwaltung
+- Strategien anlegen, auflisten, öffnen und löschen
+- Editor mit drei Karten (`de_mirage`, `de_dust2`, `de_inferno`)
+- Editor lädt die `mapId`, den ersten Schritt, den ersten Team-Spieler und die vorhandene Position aus der Strategie
+- genau ein Spieler pro Editor-Ansicht
+- Echtzeit-Synchronisation der Spielerposition über Socket.IO
+- Vorschau während des Draggings ohne Persistenz
+- persistierter Commit beim Loslassen mit Bestätigung an alle Clients
+
+Noch nicht umgesetzt:
+
+- Laufwege
+- mehrere Spieler gleichzeitig im Editor
+- Zoom und Pan
+- Schrittauswahl und Schritt-Duplizierung im Editor
+- Abspielen einer Strategie
+- serverseitige Callout-Erkennung
+
 ## Technische Leitplanken
 
 ### Daten- und Koordinatenregeln

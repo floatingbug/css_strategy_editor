@@ -8,10 +8,16 @@ Der Editor wird mit einer Strategie geöffnet:
 /editor?strategyId=<id>
 ```
 
-Beim Laden werden die `mapId` der Strategie, der erste Schritt nach `order` und
-der erste Spieler aus `strategy.team.players` verwendet. Eine vorhandene
-Position aus `step.playerPositions` wird direkt übernommen. Ohne Strategie-ID
-startet der Editor als lokale Mirage-Demo ohne Echtzeit-Anbindung.
+Der „Öffnen“-Button der Strategie-Liste übergibt die `strategyId`. Beim Laden
+werden die `mapId` der Strategie, der erste Schritt nach `order` und der erste
+Spieler aus `strategy.team.players` verwendet. Eine vorhandene Position aus
+`step.playerPositions` wird direkt übernommen. Der Kartenname der geladenen Map
+wird oberhalb der Karte angezeigt.
+
+Hat die Strategie noch keinen Schritt oder Spieler, wird die Karte trotzdem
+geladen, aber ohne Echtzeit-Kontext. Eine unbekannte `mapId` führt zu einer
+Fehlermeldung. Ohne Strategie-ID startet der Editor als lokale Mirage-Demo ohne
+Echtzeit-Anbindung.
 
 ## Regeln für die Übertragung von Spielerbewegungen
 
@@ -58,8 +64,9 @@ Kommunikation liegt vollständig im Adapter.
 1. Der Socket-Handler prüft Authentifizierung und Room-Mitgliedschaft.
 2. `player:move` validiert die Position und broadcastet sie an die anderen
    Clients im Room.
-3. `player:move:end` ruft den serverseitigen Use Case auf, der die Position in
-   `Step.playerPositions` schreibt und die Strategie persistiert.
+3. `player:move:end` ruft den serverseitigen Service `commitPlayerPosition`
+   auf, der die Position in `Step.playerPositions` schreibt und die Strategie
+   persistiert.
 4. Danach wird die bestätigte Position an alle Clients im Room gesendet.
 5. Bei ungültigen Nachrichten oder Versionskonflikten erhält der Sender
    `player:move:rejected` mit der aktuellen verbindlichen Position.

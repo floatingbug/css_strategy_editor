@@ -1,32 +1,143 @@
-<mxfile>
-  <diagram id="PHzxkhuvhEIS1gBPPZ1m" name="Page-1">
-    <mxGraphModel adaptiveColors="auto"><root>
-<mxCell id="0"/>
-<mxCell id="1" parent="0"/>
-<mxCell id="laneA" value="Client A" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=14;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="320" height="560" as="geometry"/></mxCell>
-<mxCell id="laneS" value="Server" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=14;" vertex="1" parent="1"><mxGeometry x="320" y="0" width="320" height="560" as="geometry"/></mxCell>
-<mxCell id="laneC" value="Alle Clients" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=14;" vertex="1" parent="1"><mxGeometry x="640" y="0" width="320" height="560" as="geometry"/></mxCell>
-<mxCell id="a1" value="1. PlayerContainer&lt;br&gt;Spieler wird mit der Maus bewegt" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA"><mxGeometry x="60" y="60" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="a2" value="2. PlayerController&lt;br&gt;übergibt neue Position&lt;br&gt;an den Use Case" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA"><mxGeometry x="60" y="180" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="a3" value="3. MovePlayerUseCase&lt;br&gt;veranlasst das Senden&lt;br&gt;über einen Port" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA"><mxGeometry x="60" y="300" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="a4" value="4. SocketAdapter&lt;br&gt;sendet Nachricht&lt;br&gt;per Socket.IO" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA"><mxGeometry x="60" y="420" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="s5" value="5. Socket-Handler&lt;br&gt;empfängt Nachricht und ruft&lt;br&gt;serverseitigen MovePlayerUseCase auf" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS"><mxGeometry x="60" y="60" width="200" height="100" as="geometry"/></mxCell>
-<mxCell id="s6" value="6. Domain / MongoDB&lt;br&gt;aktualisiert Step.playerPositions&lt;br&gt;und persistiert die Änderung" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS"><mxGeometry x="60" y="190" width="200" height="100" as="geometry"/></mxCell>
-<mxCell id="s7" value="7. Socket.IO&lt;br&gt;sendet bestätigte&lt;br&gt;Positionsänderung an alle Clients" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS"><mxGeometry x="60" y="320" width="200" height="100" as="geometry"/></mxCell>
-<mxCell id="c8" value="8. SocketAdapter&lt;br&gt;empfängt Positionsänderung" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC"><mxGeometry x="60" y="60" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="c9" value="9. PlayerController&lt;br&gt;verarbeitet Daten und ruft&lt;br&gt;clientseitigen MovePlayerUseCase auf" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC"><mxGeometry x="60" y="180" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="c10" value="10. MovePlayerUseCase&lt;br&gt;aktualisiert lokalen&lt;br&gt;Strategie-Zustand" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC"><mxGeometry x="60" y="300" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="c11" value="11. PlayerContainer&lt;br&gt;aktualisiert PixiJS-Position" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC"><mxGeometry x="60" y="420" width="200" height="90" as="geometry"/></mxCell>
-<mxCell id="eA1" style="labelBackgroundColor=default;defaultLabelBackgroundColor=page;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="a1" target="a2" parent="laneA"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="105" /><mxPoint x="276" y="225" /></Array></mxGeometry></mxCell>
-<mxCell id="eA2" style="labelBackgroundColor=default;defaultLabelBackgroundColor=page;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="a2" target="a3" parent="laneA"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="225" /><mxPoint x="276" y="345" /></Array></mxGeometry></mxCell>
-<mxCell id="eA3" value="PlayerMovePort" style="dashed=1;labelBackgroundColor=#ffffff;labelPlacement=auto;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="a3" target="a4" parent="laneA"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="345" /><mxPoint x="276" y="465" /></Array></mxGeometry></mxCell>
-<mxCell id="eS1" style="labelBackgroundColor=default;defaultLabelBackgroundColor=page;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="s5" target="s6" parent="laneS"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="110" /><mxPoint x="276" y="240" /></Array></mxGeometry></mxCell>
-<mxCell id="eS2" style="labelBackgroundColor=default;defaultLabelBackgroundColor=page;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="s6" target="s7" parent="laneS"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="240" /><mxPoint x="276" y="370" /></Array></mxGeometry></mxCell>
-<mxCell id="eC1" style="labelBackgroundColor=default;defaultLabelBackgroundColor=page;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="c8" target="c9" parent="laneC"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="105" /><mxPoint x="276" y="225" /></Array></mxGeometry></mxCell>
-<mxCell id="eC2" style="labelBackgroundColor=default;defaultLabelBackgroundColor=page;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="c9" target="c10" parent="laneC"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="225" /><mxPoint x="276" y="345" /></Array></mxGeometry></mxCell>
-<mxCell id="eC3" style="labelBackgroundColor=default;defaultLabelBackgroundColor=page;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="c10" target="c11" parent="laneC"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="276" y="345" /><mxPoint x="276" y="465" /></Array></mxGeometry></mxCell>
-<mxCell id="eAS" value="Socket.IO emit" style="dashed=1;labelBackgroundColor=#ffffff;labelPlacement=auto;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="a4" target="s5" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="320" y="465" /><mxPoint x="320" y="110" /></Array></mxGeometry></mxCell>
-<mxCell id="eSC" value="Broadcast" style="dashed=1;labelBackgroundColor=#ffffff;labelPlacement=auto;edgeStyle=orthogonalEdgeStyle;rounded=0;libavoidRouting=1;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" source="s7" target="c8" parent="1"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="640" y="370" /><mxPoint x="640" y="105" /></Array></mxGeometry></mxCell>
-</root></mxGraphModel>
+<mxfile host="app.diagrams.net">
+  <diagram id="player-move-architecture" name="Player-Move-Architektur">
+    <mxGraphModel dx="1600" dy="1000" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1400" pageHeight="1000" math="0" shadow="0" adaptiveColors="auto">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="laneA" value="Client A – Sender" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="380" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="laneS" value="Server" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="380" y="0" width="420" height="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="laneC" value="Andere / alle Clients" style="swimlane;startSize=30;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="800" y="0" width="600" height="1000" as="geometry" />
+        </mxCell>
+
+        <mxCell id="a1" value="1. PlayerContainer&lt;br&gt;Drag / Pointerup" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="50" width="260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="2. PlayerController&lt;br&gt;previewMove / commitMove&lt;br&gt;normalisiert + clamp 0..1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="150" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="3. MovePlayerUseCase&lt;br&gt;preview: 25 Hz&lt;br&gt;commit: sofort" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="260" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" value="4. StrategyRealtimePort&lt;br&gt;movePlayer / commitPlayerMove" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="370" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a5" value="5. SocketStrategyRealtimeAdapter&lt;br&gt;player:move / player:move:end" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="480" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a6" value="Optimistischer Marker&lt;br&gt;nur Darstellung,&lt;br&gt;nicht bestätigt" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="620" width="260" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="a7" value="Store-/Callout-Update&lt;br&gt;nur bei confirmed: true" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="750" width="260" height="80" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s1" value="socketAuth (JWT)&lt;br&gt;strategy:join → Room + Zugriff prüfen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="50" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="Handler player:move&lt;br&gt;Position validieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="160" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="socket.to(room)&lt;br&gt;player:position-updated&lt;br&gt;confirmed: false" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="270" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="Handler player:move:end&lt;br&gt;Position validieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="380" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" value="services.commitPlayerPosition&lt;br&gt;Step.playerPositions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="490" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" value="MongoDB&lt;br&gt;versioniertes replaceStrategy" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="600" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s7" value="io.to(room)&lt;br&gt;player:position-updated&lt;br&gt;confirmed: true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="710" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="sErr" value="player:move:rejected&lt;br&gt;aktuelle Serverposition" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="840" width="320" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c1" value="SocketStrategyRealtimeAdapter&lt;br&gt;empfängt player:position-updated" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC">
+          <mxGeometry x="50" y="160" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" value="PlayerController&lt;br&gt;applyPlayerPositionUpdate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC">
+          <mxGeometry x="50" y="270" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="ApplyPlayerPositionUpdateUseCase&lt;br&gt;lokal anwenden" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC">
+          <mxGeometry x="50" y="380" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="lokaler Player /&lt;br&gt;Strategie-Zustand" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC">
+          <mxGeometry x="50" y="490" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="PlayerContainer&lt;br&gt;PixiJS-Position aktualisieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC">
+          <mxGeometry x="50" y="600" width="300" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="nMove" value="&lt;b&gt;Client → Server&lt;/b&gt;&lt;br&gt;PlayerMoveMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneC">
+          <mxGeometry x="50" y="20" width="400" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="nUpdated" value="&lt;b&gt;Server → Clients&lt;/b&gt;&lt;br&gt;PlayerPositionUpdatedMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;callout: string | null&lt;br&gt;confirmed: boolean&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneC">
+          <mxGeometry x="50" y="750" width="400" height="150" as="geometry" />
+        </mxCell>
+
+        <mxCell id="eA1" edge="1" parent="1" source="a1" target="a2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eA2" edge="1" parent="1" source="a2" target="a3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eA3" edge="1" parent="1" source="a3" target="a4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eA4" edge="1" parent="1" source="a4" target="a5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ePreview" edge="1" parent="1" source="a5" target="s2" value="player:move (Vorschau)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;" >
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCommit" edge="1" parent="1" source="a5" target="s4" value="player:move:end (Commit)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;" >
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eS1" edge="1" parent="1" source="s2" target="s3" value="gültig" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eS2" edge="1" parent="1" source="s2" target="sErr" value="ungültig" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eS3" edge="1" parent="1" source="s4" target="s5" value="gültig" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eS4" edge="1" parent="1" source="s4" target="sErr" value="ungültig / Konflikt" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eS5" edge="1" parent="1" source="s5" target="s6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eS6" edge="1" parent="1" source="s6" target="s7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ePreviewBroadcast" edge="1" parent="1" source="s3" target="c1" value="andere Clients" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCommitBroadcast" edge="1" parent="1" source="s7" target="c1" value="alle Clients" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;labelBackgroundColor=#ffffff;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eC1" edge="1" parent="1" source="c1" target="c2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eC2" edge="1" parent="1" source="c2" target="c3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eC3" edge="1" parent="1" source="c3" target="c4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eC4" edge="1" parent="1" source="c4" target="c5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
   </diagram>
 </mxfile>
