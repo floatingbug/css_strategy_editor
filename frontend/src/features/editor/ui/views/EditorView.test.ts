@@ -4,7 +4,6 @@ import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
 
-import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Step } from '../../domain/entities/strategy/Step'
 import { Team } from '../../domain/entities/strategy/Team'
@@ -48,17 +47,13 @@ const editorMock = vi.hoisted(() => {
     readonly destroy = destroy
 
     readonly options: {
-      playerMoveContext?: PlayerMoveContext
-      mapId?: string
-      initialPosition?: Position | null
+      strategy?: Strategy
       onPlayerPositionChange?: (change: PlayerPositionChange) => void
     }
 
     constructor(
       options: {
-        playerMoveContext?: PlayerMoveContext
-        mapId?: string
-        initialPosition?: Position | null
+        strategy?: Strategy
         onPlayerPositionChange?: (change: PlayerPositionChange) => void
       } = {},
     ) {
@@ -70,7 +65,10 @@ const editorMock = vi.hoisted(() => {
   return { Editor, init, resize, destroy }
 })
 
-vi.mock('../../canvas/Editor', () => ({ Editor: editorMock.Editor }))
+vi.mock('../../canvas/Editor', () => ({
+  Editor: editorMock.Editor,
+  OFFLINE_PLAYER_ID: 'player-1',
+}))
 
 import EditorView from './EditorView.vue'
 
@@ -154,7 +152,7 @@ describe('EditorView', () => {
       i18n.global.t('editor.mapAreaLabel'),
     )
     expect(editorMock.Editor.instances).toHaveLength(1)
-    expect(editorMock.Editor.instances[0]!.options.playerMoveContext).toBeUndefined()
+    expect(editorMock.Editor.instances[0]!.options.strategy).toBeUndefined()
     expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_mirage'))
     expect(editorMock.init).toHaveBeenCalledTimes(1)
     expect(editorMock.init).toHaveBeenCalledWith(wrapper.get('.map-canvas__surface').element)
@@ -162,10 +160,12 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('lädt die Strategie und verwendet Map, ersten Schritt und ersten Spieler', async () => {
+  it('lädt die Strategie und übergibt sie an den Editor', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+
     strategyControllerMock.loadStrategy.mockResolvedValue({
-      strategy: strategyEntity(),
+      strategy,
       errorKey: null,
     })
 
@@ -177,16 +177,10 @@ describe('EditorView', () => {
 
     const options = editorMock.Editor.instances[0]!.options
 
-    expect(options.playerMoveContext).toEqual({
-      strategyId: 'strategy-1',
-      stepId: 'step-1',
-      playerId: 'player-1',
-    })
-    expect(options.mapId).toBe('de_dust2')
-    expect(options.initialPosition).toBeInstanceOf(Position)
-    expect(options.initialPosition?.x).toBeCloseTo(0.25)
-    expect(options.initialPosition?.y).toBeCloseTo(0.75)
+    expect(options.strategy).toBe(strategy)
     expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_dust2'))
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain('Entry')
+    expect(wrapper.get('[data-testid="callout-status-player-2"]').text()).toContain('Support')
 
     wrapper.unmount()
   })
@@ -229,14 +223,16 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('startet ohne Realtime-Kontext, wenn Schritt oder Spieler fehlen', async () => {
+  it('zeigt einen Hinweis, wenn Schritt oder Spieler fehlen', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity({
+      mapId: 'de_inferno',
+      steps: [],
+      players: [],
+    })
+
     strategyControllerMock.loadStrategy.mockResolvedValue({
-      strategy: strategyEntity({
-        mapId: 'de_inferno',
-        steps: [],
-        players: [],
-      }),
+      strategy,
       errorKey: null,
     })
 
@@ -246,8 +242,7 @@ describe('EditorView', () => {
 
     const options = editorMock.Editor.instances[0]!.options
 
-    expect(options.mapId).toBe('de_inferno')
-    expect(options.playerMoveContext).toBeUndefined()
+    expect(options.strategy).toBe(strategy)
     expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_inferno'))
     expect(wrapper.text()).toContain(i18n.global.t('editor.noStrategyPlayer'))
 
@@ -330,7 +325,13 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('zeigt den erkannten Callout-Namen an', async () => {
+  it('zeigt Callouts pro Spieler an', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+
     const wrapper = mountView()
 
     await flushPromises()
@@ -343,16 +344,31 @@ describe('EditorView', () => {
       callout: 'Middle',
       calloutMatchType: 'exact',
     })
+    options.onPlayerPositionChange?.({
+      playerId: 'player-2',
+      position: new Position(0.6, 0.4),
+      callout: 'BombsiteA',
+      calloutMatchType: 'nearest',
+    })
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain(
       i18n.global.t('editor.calloutDetected', { name: 'Middle' }),
+    )
+    expect(wrapper.get('[data-testid="callout-status-player-2"]').text()).toContain(
+      i18n.global.t('editor.nearestCalloutDetected', { name: 'BombsiteA' }),
     )
 
     wrapper.unmount()
   })
 
   it('zeigt an, wenn kein Callout erkannt wurde', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+
     const wrapper = mountView()
 
     await flushPromises()
@@ -367,7 +383,7 @@ describe('EditorView', () => {
     })
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain(
       i18n.global.t('editor.noCalloutDetected'),
     )
 

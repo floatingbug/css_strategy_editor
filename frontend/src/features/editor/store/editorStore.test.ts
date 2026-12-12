@@ -6,9 +6,13 @@ import i18n from '@/app/i18n'
 import { Position } from '../domain/valueObjects/Position'
 import { useEditorStore } from './editorStore'
 
-function change(callout: string | null, calloutMatchType: 'exact' | 'nearest' | null = 'exact') {
+function change(
+  playerId: string,
+  callout: string | null,
+  calloutMatchType: 'exact' | 'nearest' | null = 'exact',
+) {
   return {
-    playerId: 'player-1',
+    playerId,
     position: new Position(0.5, 0.5),
     callout,
     calloutMatchType,
@@ -20,42 +24,53 @@ describe('editorStore', () => {
     setActivePinia(createPinia())
   })
 
-  it('startet ohne platzierten Spieler', () => {
+  it('startet ohne Callouts', () => {
     const store = useEditorStore()
 
-    expect(store.hasPlayer).toBe(false)
-    expect(store.calloutName).toBeNull()
-    expect(store.calloutStatus).toBe(i18n.global.t('editor.noPlayerPlaced'))
+    expect(store.calloutsByPlayerId).toEqual({})
+    expect(store.calloutStatusFor('player-1')).toBe(i18n.global.t('editor.noPlayerPlaced'))
   })
 
-  it('speichert den Callout aus der Positionsänderung', () => {
+  it('speichert Callouts pro Spieler', () => {
     const store = useEditorStore()
 
-    store.applyPlayerPositionChange(change('Middle'))
+    store.applyPlayerPositionChange(change('player-1', 'Middle'))
+    store.applyPlayerPositionChange(change('player-2', 'BombsiteA'))
 
-    expect(store.hasPlayer).toBe(true)
-    expect(store.calloutName).toBe('Middle')
-    expect(store.calloutStatus).toBe(i18n.global.t('editor.calloutDetected', { name: 'Middle' }))
+    expect(store.calloutsByPlayerId['player-1']).toEqual({
+      callout: 'Middle',
+      calloutMatchType: 'exact',
+    })
+    expect(store.calloutsByPlayerId['player-2']).toEqual({
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
+    expect(store.calloutStatusFor('player-1')).toBe(
+      i18n.global.t('editor.calloutDetected', { name: 'Middle' }),
+    )
+    expect(store.calloutStatusFor('player-2')).toBe(
+      i18n.global.t('editor.calloutDetected', { name: 'BombsiteA' }),
+    )
   })
 
   it('behält den platzierten Spieler, wenn kein Callout geliefert wurde', () => {
     const store = useEditorStore()
 
-    store.applyPlayerPositionChange(change(null))
+    store.applyPlayerPositionChange(change('player-1', null, null))
 
-    expect(store.hasPlayer).toBe(true)
-    expect(store.calloutName).toBeNull()
-    expect(store.calloutMatchType).toBeNull()
-    expect(store.calloutStatus).toBe(i18n.global.t('editor.noCalloutDetected'))
+    expect(store.calloutsByPlayerId['player-1']).toEqual({
+      callout: null,
+      calloutMatchType: null,
+    })
+    expect(store.calloutStatusFor('player-1')).toBe(i18n.global.t('editor.noCalloutDetected'))
   })
 
   it('unterscheidet den nächstgelegenen Callout', () => {
     const store = useEditorStore()
 
-    store.applyPlayerPositionChange(change('Middle', 'nearest'))
+    store.applyPlayerPositionChange(change('player-1', 'Middle', 'nearest'))
 
-    expect(store.calloutMatchType).toBe('nearest')
-    expect(store.calloutStatus).toBe(
+    expect(store.calloutStatusFor('player-1')).toBe(
       i18n.global.t('editor.nearestCalloutDetected', { name: 'Middle' }),
     )
   })

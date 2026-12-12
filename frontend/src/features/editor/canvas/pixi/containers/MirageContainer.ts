@@ -2,10 +2,10 @@ import type { Rectangle } from 'pixi.js'
 
 import { mirage } from '../../../maps/definitions/mirage'
 import { MapContainer } from './MapContainer'
-import type { PlayerContainer } from './PlayerContainer'
+import type { PlayersContainer } from './PlayersContainer'
 
 export class MirageContainer extends MapContainer {
-  constructor(screen: Rectangle, playerContainer: PlayerContainer) {
-    super(mirage, screen, playerContainer)
+  constructor(screen: Rectangle, playersContainer: PlayersContainer) {
+    super(mirage, screen, playersContainer)
   }
 }

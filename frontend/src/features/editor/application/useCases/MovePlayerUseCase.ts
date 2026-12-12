@@ -1,37 +1,37 @@
 import type { Position } from '../../domain/valueObjects/Position'
 import type { MovePlayerMessage } from '../models/MovePlayerMessage'
-import type { PlayerMoveContext } from '../models/PlayerMoveContext'
 import type { StrategyRealtimePort } from '../ports/StrategyRealtimePort'
 
 const PREVIEW_INTERVAL_MS = 40
 
 /**
- * Sendet Positionsänderungen über den Realtime-Port. Der Use Case verändert
- * bewusst keinen lokalen Spielerzustand; das übernimmt
- * `ApplyPlayerPositionUpdateUseCase` anhand der Server-Nachricht.
+ * Sendet Positionsänderungen über den Realtime-Port. Eine Instanz wird von
+ * allen Spielern geteilt; die Drosselung wird pro `playerId` verwaltet.
  */
 export class MovePlayerUseCase {
-  private lastPreviewAt = Number.NEGATIVE_INFINITY
+  private readonly lastPreviewAtByPlayerId = new Map<string, number>()
 
   constructor(
     private readonly port: StrategyRealtimePort,
-    private readonly context: PlayerMoveContext,
+    private readonly strategyId: string,
+    private readonly stepId: string,
     private readonly now: () => number = () => Date.now(),
   ) {}
 
   /**
    * Sendet eine gedrosselte Vorschau. Gibt `false` zurück, wenn die
-   * Mindestzeit seit der letzten Vorschau noch nicht erreicht ist.
+   * Mindestzeit für diesen Spieler noch nicht erreicht ist.
    */
-  preview(position: Position): boolean {
+  preview(playerId: string, position: Position): boolean {
     const current = this.now()
+    const lastPreviewAt = this.lastPreviewAtByPlayerId.get(playerId) ?? Number.NEGATIVE_INFINITY
 
-    if (current - this.lastPreviewAt < PREVIEW_INTERVAL_MS) {
+    if (current - lastPreviewAt < PREVIEW_INTERVAL_MS) {
       return false
     }
 
-    this.lastPreviewAt = current
-    this.port.movePlayer(this.toMessage(position))
+    this.lastPreviewAtByPlayerId.set(playerId, current)
+    this.port.movePlayer(this.toMessage(playerId, position))
 
     return true
   }
@@ -39,16 +39,16 @@ export class MovePlayerUseCase {
   /**
    * Sendet die finale Position immer sofort.
    */
-  commit(position: Position): void {
-    this.lastPreviewAt = this.now()
-    this.port.commitPlayerMove(this.toMessage(position))
+  commit(playerId: string, position: Position): void {
+    this.lastPreviewAtByPlayerId.set(playerId, this.now())
+    this.port.commitPlayerMove(this.toMessage(playerId, position))
   }
 
-  private toMessage(position: Position): MovePlayerMessage {
+  private toMessage(playerId: string, position: Position): MovePlayerMessage {
     return {
-      strategyId: this.context.strategyId,
-      stepId: this.context.stepId,
-      playerId: this.context.playerId,
+      strategyId: this.strategyId,
+      stepId: this.stepId,
+      playerId,
       position,
     }
   }

@@ -5,12 +5,16 @@ import type { PlayerPositionChange } from '../../application/models/PlayerPositi
 import type { PlayerPositionUpdatedMessage } from '../../application/models/PlayerPositionUpdatedMessage'
 import type { ApplyPlayerPositionUpdateUseCase } from '../../application/useCases/ApplyPlayerPositionUpdateUseCase'
 import type { MovePlayerUseCase } from '../../application/useCases/MovePlayerUseCase'
+import type { RequestPlayerCalloutUseCase } from '../../application/useCases/RequestPlayerCalloutUseCase'
+import type { Player } from '../../domain/entities/player/Player'
 import { Position } from '../../domain/valueObjects/Position'
 import type { MapViewport } from '../../canvas/pixi/MapViewport'
 
 export interface PlayerControllerOptions {
+  readonly player: Player
   readonly movePlayerUseCase: MovePlayerUseCase
   readonly applyPlayerPositionUpdateUseCase: ApplyPlayerPositionUpdateUseCase
+  readonly requestPlayerCalloutUseCase: RequestPlayerCalloutUseCase
   readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
 }
 
@@ -20,16 +24,20 @@ function clamp01(value: number): number {
 
 /**
  * Interface-Adapter für genau einen Spieler. Er rechnet Pixi-Punkte in
- * normalisierte Positionen um, sendet Vorschau und Commit über den Use Case
- * und übernimmt Server-Nachrichten in den lokalen Zustand.
+ * normalisierte Positionen um, sendet Vorschau und Commit über die geteilten
+ * Use Cases und übernimmt Server-Nachrichten für seinen Spieler.
  */
 export class PlayerController {
   private position: Position | null
   private confirmedPosition: Position | null
 
   constructor(private readonly options: PlayerControllerOptions) {
-    this.position = options.applyPlayerPositionUpdateUseCase.player.position
+    this.position = options.player.position
     this.confirmedPosition = this.position
+  }
+
+  get playerId(): string {
+    return this.options.player.id
   }
 
   /**
@@ -39,7 +47,7 @@ export class PlayerController {
   previewMove(point: Point, viewport: MapViewport): Position {
     const position = this.toNormalized(point, viewport)
 
-    this.options.movePlayerUseCase.preview(position)
+    this.options.movePlayerUseCase.preview(this.playerId, position)
 
     return position
   }
@@ -49,11 +57,14 @@ export class PlayerController {
    * Server-Bestätigung aktualisiert.
    */
   commitMove(point: Point, viewport: MapViewport): void {
-    this.options.movePlayerUseCase.commit(this.toNormalized(point, viewport))
+    this.options.movePlayerUseCase.commit(this.playerId, this.toNormalized(point, viewport))
   }
 
   applyPlayerPositionUpdate(message: PlayerPositionUpdatedMessage): PlayerPositionChange | null {
-    const change = this.options.applyPlayerPositionUpdateUseCase.execute(message)
+    const change = this.options.applyPlayerPositionUpdateUseCase.execute(
+      this.options.player,
+      message,
+    )
 
     if (!change) {
       return null
@@ -65,11 +76,12 @@ export class PlayerController {
       this.confirmedPosition = change.position
       this.options.onPlayerPositionChange?.(change)
     }
+
     return change
   }
 
   applyPlayerMoveRejected(message: PlayerMoveRejectedMessage): Position | null {
-    if (!this.options.applyPlayerPositionUpdateUseCase.matches(message)) {
+    if (!this.options.applyPlayerPositionUpdateUseCase.matches(this.playerId, message)) {
       return this.position
     }
 
@@ -79,6 +91,40 @@ export class PlayerController {
     this.confirmedPosition = next
 
     return next
+  }
+
+  emitInitialPosition(): void {
+    if (!this.position) {
+      return
+    }
+
+    this.options.onPlayerPositionChange?.({
+      playerId: this.playerId,
+      position: this.position,
+      callout: null,
+      calloutMatchType: null,
+    })
+  }
+
+  async requestInitialCallout(): Promise<void> {
+    const position = this.position
+
+    if (!position) {
+      return
+    }
+
+    const callout = await this.options.requestPlayerCalloutUseCase.execute(this.playerId, position)
+
+    if (!callout || this.position !== position) {
+      return
+    }
+
+    this.options.onPlayerPositionChange?.({
+      playerId: this.playerId,
+      position,
+      callout: callout.callout,
+      calloutMatchType: callout.calloutMatchType,
+    })
   }
 
   getPosition(): Position | null {

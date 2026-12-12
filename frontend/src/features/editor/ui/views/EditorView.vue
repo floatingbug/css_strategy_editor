@@ -3,11 +3,9 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
-import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type { Strategy } from '../../domain/entities/strategy/Strategy'
-import type { Position } from '../../domain/valueObjects/Position'
-import { Editor } from '../../canvas/Editor'
+import { Editor, OFFLINE_PLAYER_ID } from '../../canvas/Editor'
 import { StrategyController } from '../../interface-adapters/controllers/StrategyController'
 import { StrategyApiGateway } from '../../interface-adapters/gateways/StrategyApiGateway'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
@@ -23,6 +21,7 @@ const strategyErrorKey = shallowRef<string | null>(null)
 const unsupportedMapId = shallowRef<string | null>(null)
 const noStrategyPlayer = shallowRef(false)
 const activeMapId = shallowRef(DEFAULT_MAP_ID)
+const loadedStrategy = shallowRef<Strategy | null>(null)
 const strategyController = new StrategyController(
   new StrategyApiGateway(),
   new CreateStrategyEntityUseCase(),
@@ -54,38 +53,10 @@ let editor: Editor | null = null
 let resizeObserver: ResizeObserver | null = null
 let disposed = false
 
-interface DerivedPlayerContext {
-  playerMoveContext?: PlayerMoveContext
-  initialPosition: Position | null
-}
-
 function readStrategyId(): string | null {
   const value = route.query.strategyId
 
   return typeof value === 'string' && value ? value : null
-}
-
-function derivePlayerContextFromStrategy(strategy: Strategy): DerivedPlayerContext {
-  const step = [...strategy.steps].sort((first, second) => first.order - second.order)[0]
-  const teamPlayer = strategy.team.players[0]
-
-  if (!step || !teamPlayer) {
-    return { initialPosition: null }
-  }
-
-  const playerMoveContext: PlayerMoveContext = {
-    strategyId: strategy.id,
-    stepId: step.id,
-    playerId: teamPlayer.id,
-  }
-  const playerPosition = step.playerPositions.find(
-    (entry) => entry.playerId === teamPlayer.id,
-  )?.position
-
-  return {
-    playerMoveContext,
-    initialPosition: playerPosition ?? null,
-  }
 }
 
 onMounted(async () => {
@@ -115,6 +86,7 @@ onMounted(async () => {
     }
 
     strategy = result.strategy
+    loadedStrategy.value = strategy
 
     if (!getMapDefinition(strategy.mapId)) {
       unsupportedMapId.value = strategy.mapId
@@ -125,16 +97,11 @@ onMounted(async () => {
     activeMapId.value = strategy.mapId
   }
 
-  const derivedPlayerContext = strategy
-    ? derivePlayerContextFromStrategy(strategy)
-    : { initialPosition: null }
-
-  noStrategyPlayer.value = Boolean(strategy) && !derivedPlayerContext.playerMoveContext
+  noStrategyPlayer.value =
+    strategy !== null && (strategy.team.players.length === 0 || strategy.steps.length === 0)
 
   const instance = new Editor({
-    playerMoveContext: derivedPlayerContext.playerMoveContext,
-    mapId: strategy?.mapId,
-    initialPosition: derivedPlayerContext.initialPosition,
+    strategy: strategy ?? undefined,
     onPlayerPositionChange: editorStore.applyPlayerPositionChange,
   })
 
@@ -200,12 +167,24 @@ onBeforeUnmount(() => {
       {{ t('editor.noStrategyPlayer') }}
     </p>
 
+    <ul v-if="loadedStrategy && !loadingStrategy && !strategyError" class="editor-view__callouts">
+      <li
+        v-for="player in loadedStrategy.team.players"
+        :key="player.id"
+        class="editor-view__callout"
+        :data-testid="`callout-status-${player.id}`"
+      >
+        <span class="editor-view__player-name">{{ player.name }}</span>
+        <span>{{ editorStore.calloutStatusFor(player.id) }}</span>
+      </li>
+    </ul>
+
     <p
-      v-if="!loadingStrategy && !strategyError"
+      v-else-if="!loadingStrategy && !strategyError"
       class="editor-view__callout"
       data-testid="callout-status"
     >
-      {{ editorStore.calloutStatus }}
+      {{ editorStore.calloutStatusFor(OFFLINE_PLAYER_ID) }}
     </p>
   </section>
 </template>
@@ -253,9 +232,25 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.editor-view__callouts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .editor-view__callout {
+  display: flex;
+  gap: var(--space-sm);
   margin: 0;
   font-weight: 600;
+}
+
+.editor-view__player-name {
+  min-width: 8rem;
+  color: var(--color-text-muted);
 }
 
 .editor-view__notice {

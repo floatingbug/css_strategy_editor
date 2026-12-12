@@ -2,14 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { Position } from '../../domain/valueObjects/Position'
 import type { StrategyRealtimePort } from '../ports/StrategyRealtimePort'
-import type { PlayerMoveContext } from '../models/PlayerMoveContext'
 import { MovePlayerUseCase } from './MovePlayerUseCase'
-
-const context: PlayerMoveContext = {
-  strategyId: 'strategy-1',
-  stepId: 'step-1',
-  playerId: 'player-1',
-}
 
 function createPort() {
   const movePlayer = vi.fn()
@@ -31,12 +24,12 @@ function createPort() {
 }
 
 describe('MovePlayerUseCase', () => {
-  it('sendet eine Vorschau mit Kontext über den Port', () => {
+  it('sendet eine Vorschau mit Strategie-, Schritt- und Spieler-ID', () => {
     const { port, movePlayer } = createPort()
-    const useCase = new MovePlayerUseCase(port, context)
+    const useCase = new MovePlayerUseCase(port, 'strategy-1', 'step-1')
     const position = new Position(0.2, 0.3)
 
-    expect(useCase.preview(position)).toBe(true)
+    expect(useCase.preview('player-1', position)).toBe(true)
     expect(movePlayer).toHaveBeenCalledWith({
       strategyId: 'strategy-1',
       stepId: 'step-1',
@@ -45,29 +38,31 @@ describe('MovePlayerUseCase', () => {
     })
   })
 
-  it('drosselt Vorschauen auf eine feste Frequenz', () => {
+  it('drosselt Vorschauen pro Spieler', () => {
     const { port, movePlayer } = createPort()
     let now = 1000
-    const useCase = new MovePlayerUseCase(port, context, () => now)
+    const useCase = new MovePlayerUseCase(port, 'strategy-1', 'step-1', () => now)
 
-    expect(useCase.preview(new Position(0.2, 0.3))).toBe(true)
-
-    now += 20
-    expect(useCase.preview(new Position(0.3, 0.4))).toBe(false)
-    expect(movePlayer).toHaveBeenCalledTimes(1)
+    expect(useCase.preview('player-1', new Position(0.2, 0.3))).toBe(true)
+    expect(useCase.preview('player-2', new Position(0.2, 0.3))).toBe(true)
 
     now += 20
-    expect(useCase.preview(new Position(0.4, 0.5))).toBe(true)
+    expect(useCase.preview('player-1', new Position(0.3, 0.4))).toBe(false)
+    expect(useCase.preview('player-2', new Position(0.3, 0.4))).toBe(false)
     expect(movePlayer).toHaveBeenCalledTimes(2)
+
+    now += 20
+    expect(useCase.preview('player-1', new Position(0.4, 0.5))).toBe(true)
+    expect(movePlayer).toHaveBeenCalledTimes(3)
   })
 
   it('sendet den Commit immer sofort', () => {
     const { port, commitPlayerMove } = createPort()
-    const useCase = new MovePlayerUseCase(port, context)
+    const useCase = new MovePlayerUseCase(port, 'strategy-1', 'step-1')
     const position = new Position(0.7, 0.8)
 
-    useCase.preview(new Position(0.2, 0.3))
-    useCase.commit(position)
+    useCase.preview('player-1', new Position(0.2, 0.3))
+    useCase.commit('player-1', position)
 
     expect(commitPlayerMove).toHaveBeenCalledWith({
       strategyId: 'strategy-1',

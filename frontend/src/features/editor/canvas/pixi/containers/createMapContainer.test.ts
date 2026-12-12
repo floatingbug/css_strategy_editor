@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Rectangle } from 'pixi.js'
 
-import type { PlayerContainer } from './PlayerContainer'
+import type { PlayersContainer } from './PlayersContainer'
 
 const containerMock = vi.hoisted(() => {
   class MirageContainer {
@@ -9,7 +9,7 @@ const containerMock = vi.hoisted(() => {
 
     constructor(
       readonly screen: unknown,
-      readonly playerContainer: unknown,
+      readonly playersContainer: unknown,
     ) {
       MirageContainer.instances.push(this)
     }
@@ -20,7 +20,7 @@ const containerMock = vi.hoisted(() => {
 
     constructor(
       readonly screen: unknown,
-      readonly playerContainer: unknown,
+      readonly playersContainer: unknown,
     ) {
       Dust2Container.instances.push(this)
     }
@@ -31,7 +31,7 @@ const containerMock = vi.hoisted(() => {
 
     constructor(
       readonly screen: unknown,
-      readonly playerContainer: unknown,
+      readonly playersContainer: unknown,
     ) {
       InfernoContainer.instances.push(this)
     }
@@ -47,7 +47,7 @@ vi.mock('./InfernoContainer', () => ({ InfernoContainer: containerMock.InfernoCo
 import { createMapContainer } from './createMapContainer'
 
 const screen = {} as Rectangle
-const playerContainer = {} as PlayerContainer
+const playersContainer = {} as PlayersContainer
 
 describe('createMapContainer', () => {
   beforeEach(() => {
@@ -61,15 +61,15 @@ describe('createMapContainer', () => {
     ['de_dust2', containerMock.Dust2Container],
     ['de_inferno', containerMock.InfernoContainer],
   ])('erzeugt für %s den passenden Container', (mapId, Container) => {
-    const result = createMapContainer(mapId, screen, playerContainer)
+    const result = createMapContainer(mapId, screen, playersContainer)
     const instance = Container.instances[0]
 
     expect(result).toBe(instance)
     expect(instance?.screen).toBe(screen)
-    expect(instance?.playerContainer).toBe(playerContainer)
+    expect(instance?.playersContainer).toBe(playersContainer)
   })
 
   it('liefert für unbekannte Maps null', () => {
-    expect(createMapContainer('de_unknown', screen, playerContainer)).toBeNull()
+    expect(createMapContainer('de_unknown', screen, playersContainer)).toBeNull()
   })
 })

@@ -2,15 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { Player } from '../../domain/entities/player/Player'
 import { Position } from '../../domain/valueObjects/Position'
-import type { PlayerMoveContext } from '../models/PlayerMoveContext'
 import type { PlayerPositionUpdatedMessage } from '../models/PlayerPositionUpdatedMessage'
 import { ApplyPlayerPositionUpdateUseCase } from './ApplyPlayerPositionUpdateUseCase'
-
-const context: PlayerMoveContext = {
-  strategyId: 'strategy-1',
-  stepId: 'step-1',
-  playerId: 'player-1',
-}
 
 function message(
   overrides: Partial<PlayerPositionUpdatedMessage> = {},
@@ -28,11 +21,12 @@ function message(
 }
 
 describe('ApplyPlayerPositionUpdateUseCase', () => {
+  const useCase = new ApplyPlayerPositionUpdateUseCase('strategy-1', 'step-1')
+
   it('übernimmt eine bestätigte Position in den lokalen Spieler', () => {
     const player = new Player('player-1', 'de_test')
-    const useCase = new ApplyPlayerPositionUpdateUseCase(player, context)
 
-    const change = useCase.execute(message({ callout: 'Middle' }))
+    const change = useCase.execute(player, message({ callout: 'Middle' }))
 
     expect(change).not.toBeNull()
     expect(change?.position.x).toBeCloseTo(0.4)
@@ -45,9 +39,8 @@ describe('ApplyPlayerPositionUpdateUseCase', () => {
 
   it('übernimmt auch vorläufige Positionen', () => {
     const player = new Player('player-1', 'de_test')
-    const useCase = new ApplyPlayerPositionUpdateUseCase(player, context)
 
-    const change = useCase.execute(message({ confirmed: false }))
+    const change = useCase.execute(player, message({ confirmed: false }))
 
     expect(change?.position.x).toBeCloseTo(0.4)
     expect(player.position?.x).toBeCloseTo(0.4)
@@ -55,11 +48,15 @@ describe('ApplyPlayerPositionUpdateUseCase', () => {
 
   it('ignoriert Nachrichten für andere Spieler, Schritte oder Strategien', () => {
     const player = new Player('player-1', 'de_test')
-    const useCase = new ApplyPlayerPositionUpdateUseCase(player, context)
 
-    expect(useCase.execute(message({ playerId: 'player-2' }))).toBeNull()
-    expect(useCase.execute(message({ stepId: 'step-2' }))).toBeNull()
-    expect(useCase.execute(message({ strategyId: 'strategy-2' }))).toBeNull()
+    expect(useCase.execute(player, message({ playerId: 'player-2' }))).toBeNull()
+    expect(useCase.execute(player, message({ stepId: 'step-2' }))).toBeNull()
+    expect(useCase.execute(player, message({ strategyId: 'strategy-2' }))).toBeNull()
     expect(player.position).toBeNull()
+  })
+
+  it('prüft den Kontext für Ablehnungen', () => {
+    expect(useCase.matches('player-1', message())).toBe(true)
+    expect(useCase.matches('player-2', message())).toBe(false)
   })
 })

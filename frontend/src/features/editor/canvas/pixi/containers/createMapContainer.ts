@@ -5,11 +5,11 @@ import { Dust2Container } from './Dust2Container'
 import { InfernoContainer } from './InfernoContainer'
 import type { MapContainer } from './MapContainer'
 import { MirageContainer } from './MirageContainer'
-import type { PlayerContainer } from './PlayerContainer'
+import type { PlayersContainer } from './PlayersContainer'
 
 type MapContainerConstructor = new (
   screen: Rectangle,
-  playerContainer: PlayerContainer,
+  playersContainer: PlayersContainer,
 ) => MapContainer
 
 const mapContainerConstructors: Record<SupportedMapId, MapContainerConstructor> = {
@@ -25,10 +25,10 @@ const mapContainerConstructors: Record<SupportedMapId, MapContainerConstructor> 
 export function createMapContainer(
   mapId: string,
   screen: Rectangle,
-  playerContainer: PlayerContainer,
+  playersContainer: PlayersContainer,
 ): MapContainer | null {
   const Constructor: MapContainerConstructor | undefined =
     mapContainerConstructors[mapId as SupportedMapId]
 
-  return Constructor ? new Constructor(screen, playerContainer) : null
+  return Constructor ? new Constructor(screen, playersContainer) : null
 }

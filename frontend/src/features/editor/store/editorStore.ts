@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import i18n from '@/app/i18n'
@@ -6,45 +6,53 @@ import i18n from '@/app/i18n'
 import type { CalloutMatchType } from '../application/models/CalloutMatchType'
 import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
 
+interface PlayerCalloutState {
+  readonly callout: string | null
+  readonly calloutMatchType: CalloutMatchType | null
+}
+
 /**
- * Präsentationszustand der Kartenfläche. Der Store kennt nur das Ergebnis der
- * Positionsänderung und keine Pixi- oder DOM-Details.
+ * Präsentationszustand der Kartenfläche. Der Store hält die Callouts pro
+ * Spieler und kennt keine Pixi- oder DOM-Details.
  */
 export const useEditorStore = defineStore('editor', () => {
-  const hasPlayer = ref(false)
-  const calloutName = ref<string | null>(null)
-  const calloutMatchType = ref<CalloutMatchType | null>(null)
+  const calloutsByPlayerId = ref<Record<string, PlayerCalloutState>>({})
 
-  const calloutStatus = computed(() => {
-    if (!hasPlayer.value) {
+  function applyPlayerPositionChange({
+    playerId,
+    callout,
+    calloutMatchType,
+  }: PlayerPositionChange): void {
+    calloutsByPlayerId.value = {
+      ...calloutsByPlayerId.value,
+      [playerId]: {
+        callout,
+        calloutMatchType: callout ? calloutMatchType : null,
+      },
+    }
+  }
+
+  function calloutStatusFor(playerId: string): string {
+    const entry = calloutsByPlayerId.value[playerId]
+
+    if (!entry) {
       return i18n.global.t('editor.noPlayerPlaced')
     }
 
-    if (!calloutName.value) {
+    if (!entry.callout) {
       return i18n.global.t('editor.noCalloutDetected')
     }
 
-    if (calloutMatchType.value === 'nearest') {
-      return i18n.global.t('editor.nearestCalloutDetected', { name: calloutName.value })
+    if (entry.calloutMatchType === 'nearest') {
+      return i18n.global.t('editor.nearestCalloutDetected', { name: entry.callout })
     }
 
-    return i18n.global.t('editor.calloutDetected', { name: calloutName.value })
-  })
-
-  function applyPlayerPositionChange({
-    callout,
-    calloutMatchType: matchType,
-  }: PlayerPositionChange): void {
-    hasPlayer.value = true
-    calloutName.value = callout
-    calloutMatchType.value = callout ? matchType : null
+    return i18n.global.t('editor.calloutDetected', { name: entry.callout })
   }
 
   return {
-    hasPlayer,
-    calloutName,
-    calloutMatchType,
-    calloutStatus,
+    calloutsByPlayerId,
     applyPlayerPositionChange,
+    calloutStatusFor,
   }
 })

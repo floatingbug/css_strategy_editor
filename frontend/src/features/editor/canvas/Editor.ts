@@ -4,14 +4,15 @@ import type { Renderer } from 'pixi.js'
 import { getAccessToken, refreshAccessToken } from '@/shared/api/authSession'
 import { baseUrl } from '@/shared/api/baseUrl'
 
-import type { PlayerMoveContext } from '../application/models/PlayerMoveContext'
 import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
 import { ApplyPlayerPositionUpdateUseCase } from '../application/useCases/ApplyPlayerPositionUpdateUseCase'
 import { MovePlayerUseCase } from '../application/useCases/MovePlayerUseCase'
+import { RequestPlayerCalloutUseCase } from '../application/useCases/RequestPlayerCalloutUseCase'
+import type { Strategy } from '../domain/entities/strategy/Strategy'
+import type { Step } from '../domain/entities/strategy/Step'
 import { Player } from '../domain/entities/player/Player'
 import type { Position } from '../domain/valueObjects/Position'
-import { PlayerController } from '../interface-adapters/controllers/PlayerController'
 import { OfflineStrategyRealtimeAdapter } from '../interface-adapters/gateways/OfflineStrategyRealtimeAdapter'
 import { SocketStrategyRealtimeAdapter } from '../interface-adapters/gateways/SocketStrategyRealtimeAdapter'
 import { SocketClient } from '../interface-adapters/socketio/SocketClient'
@@ -19,18 +20,18 @@ import { SocketConnection } from '../interface-adapters/socketio/SocketConnectio
 import { getMapDefinition, DEFAULT_MAP_ID } from '../maps/definitions'
 import { createMapContainer } from './pixi/containers/createMapContainer'
 import type { MapContainer } from './pixi/containers/MapContainer'
-import { PlayerContainer } from './pixi/containers/PlayerContainer'
+import { PlayersContainer } from './pixi/containers/PlayersContainer'
 
 export type { PlayerPositionChange }
 
-const PLAYER_ID = 'player-1'
+export const OFFLINE_PLAYER_ID = 'player-1'
 const OFFLINE_STRATEGY_ID = 'offline'
 const OFFLINE_STEP_ID = 'offline'
 const BACKGROUND_COLOR = 0x0b1220
 const MIN_SIZE = 1
 
 export interface EditorOptions {
-  readonly playerMoveContext?: PlayerMoveContext
+  readonly strategy?: Strategy
   readonly mapId?: string
   readonly initialPosition?: Position | null
   readonly realtime?: StrategyRealtimePort
@@ -48,7 +49,7 @@ function measure(host: HTMLElement): { width: number; height: number } {
 
 /**
  * Composition root for the map canvas: creates the renderer, the map container,
- * the realtime port and the player controller, and owns their lifecycle.
+ * the realtime port and all player controllers, and owns their lifecycle.
  */
 export class Editor {
   private readonly onPlayerPositionChange: (change: PlayerPositionChange) => void
@@ -72,7 +73,8 @@ export class Editor {
 
     this.destroyed = false
 
-    const mapId = this.options.mapId ?? DEFAULT_MAP_ID
+    const strategy = this.options.strategy
+    const mapId = strategy?.mapId ?? this.options.mapId ?? DEFAULT_MAP_ID
 
     if (!getMapDefinition(mapId)) {
       throw new Error(`Unsupported map: ${mapId}`)
@@ -94,77 +96,53 @@ export class Editor {
     host.appendChild(renderer.canvas)
     this.renderer = renderer
 
-    const playerMoveContext = this.options.playerMoveContext ?? {
-      strategyId: OFFLINE_STRATEGY_ID,
-      stepId: OFFLINE_STEP_ID,
-      playerId: PLAYER_ID,
-    }
+    const strategyId = strategy?.id ?? OFFLINE_STRATEGY_ID
+    const step = strategy ? this.findFirstStep(strategy) : null
+    const stepId = step?.id ?? OFFLINE_STEP_ID
+    const players = strategy
+      ? this.createStrategyPlayers(strategy, step, mapId)
+      : [new Player(OFFLINE_PLAYER_ID, mapId, this.options.initialPosition ?? null)]
+    const realtime = this.options.realtime ?? this.createRealtime(strategy)
 
-    // Build the player, the use cases and the realtime port.
-    const player = new Player(
-      playerMoveContext.playerId,
-      mapId,
-      this.options.initialPosition ?? null,
-    )
-    const realtime = this.options.realtime ?? this.createRealtime(playerMoveContext)
-    const movePlayerUseCase = new MovePlayerUseCase(realtime, playerMoveContext)
+    // Shared use cases for all players.
+    const movePlayerUseCase = new MovePlayerUseCase(realtime, strategyId, stepId)
     const applyPlayerPositionUpdateUseCase = new ApplyPlayerPositionUpdateUseCase(
-      player,
-      playerMoveContext,
+      strategyId,
+      stepId,
     )
-    const playerController = new PlayerController({
+    const requestPlayerCalloutUseCase = new RequestPlayerCalloutUseCase(
+      realtime,
+      strategyId,
+      stepId,
+    )
+
+    // The players container creates one controller and one Pixi container per player.
+    const playersContainer = new PlayersContainer({
+      players,
       movePlayerUseCase,
       applyPlayerPositionUpdateUseCase,
-      onPlayerPositionChange: this.onPlayerPositionChange,
+      requestPlayerCalloutUseCase,
+      onPlayerPositionChange: (change) => {
+        if (!this.destroyed) {
+          this.onPlayerPositionChange(change)
+        }
+      },
     })
-
-    // Create every child container in the composition root.
-    const playerContainer = new PlayerContainer(playerController)
 
     this.realtime = realtime
     this.unsubscribePositionUpdate = realtime.onPlayerPositionUpdated((message) => {
-      const change = playerController.applyPlayerPositionUpdate(message)
-
-      if (change) {
-        playerContainer.showPosition(change.position)
-      }
+      playersContainer.applyPositionUpdate(message)
     })
     this.unsubscribePositionRejected = realtime.onPlayerMoveRejected((message) => {
-      playerContainer.showPosition(playerController.applyPlayerMoveRejected(message))
+      playersContainer.applyMoveRejected(message)
     })
     realtime.connect()
 
-    const initialPosition = this.options.initialPosition ?? null
+    playersContainer.emitInitialPositions()
+    playersContainer.requestInitialCallouts()
 
-    if (initialPosition) {
-      this.onPlayerPositionChange({
-        playerId: playerMoveContext.playerId,
-        position: initialPosition,
-        callout: null,
-        calloutMatchType: null,
-      })
-
-      void realtime
-        .requestPlayerCallout({
-          ...playerMoveContext,
-          position: initialPosition,
-        })
-        .then((callout) => {
-          if (!callout || this.destroyed) {
-            return
-          }
-
-          this.onPlayerPositionChange({
-            playerId: playerMoveContext.playerId,
-            position: initialPosition,
-            callout: callout.callout,
-            calloutMatchType: callout.calloutMatchType,
-          })
-        })
-    }
-
-    // The map container is the main stage and receives its child container.
-    const mapContainer = createMapContainer(mapId, renderer.screen, playerContainer)
+    // The map container is the main stage and receives the players container.
+    const mapContainer = createMapContainer(mapId, renderer.screen, playersContainer)
 
     if (!mapContainer) {
       throw new Error(`Unsupported map: ${mapId}`)
@@ -216,8 +194,25 @@ export class Editor {
     this.renderer = null
   }
 
-  private createRealtime(playerMoveContext: PlayerMoveContext): StrategyRealtimePort {
-    if (!this.options.playerMoveContext) {
+  private findFirstStep(strategy: Strategy): Step | null {
+    return [...strategy.steps].sort((first, second) => first.order - second.order)[0] ?? null
+  }
+
+  private createStrategyPlayers(strategy: Strategy, step: Step | null, mapId: string): Player[] {
+    if (!step) {
+      return []
+    }
+
+    return strategy.team.players.map((teamPlayer) => {
+      const position =
+        step.playerPositions.find((entry) => entry.playerId === teamPlayer.id)?.position ?? null
+
+      return new Player(teamPlayer.id, mapId, position)
+    })
+  }
+
+  private createRealtime(strategy?: Strategy): StrategyRealtimePort {
+    if (!strategy) {
       return new OfflineStrategyRealtimeAdapter()
     }
 
@@ -229,6 +224,6 @@ export class Editor {
     })
     const client = new SocketClient(connection)
 
-    return new SocketStrategyRealtimeAdapter(client, playerMoveContext.strategyId)
+    return new SocketStrategyRealtimeAdapter(client, strategy.id)
   }
 }

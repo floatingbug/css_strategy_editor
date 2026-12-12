@@ -1,26 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Point } from 'pixi.js'
 
-import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
+import type { MovePlayerMessage } from '../../application/models/MovePlayerMessage'
+import type { PlayerCallout } from '../../application/models/PlayerCallout'
 import type { PlayerPositionUpdatedMessage } from '../../application/models/PlayerPositionUpdatedMessage'
 import type { StrategyRealtimePort } from '../../application/ports/StrategyRealtimePort'
 import { ApplyPlayerPositionUpdateUseCase } from '../../application/useCases/ApplyPlayerPositionUpdateUseCase'
 import { MovePlayerUseCase } from '../../application/useCases/MovePlayerUseCase'
+import { RequestPlayerCalloutUseCase } from '../../application/useCases/RequestPlayerCalloutUseCase'
 import { Player } from '../../domain/entities/player/Player'
 import { Position } from '../../domain/valueObjects/Position'
 import { MapViewport } from '../../canvas/pixi/MapViewport'
 import { PlayerController } from './PlayerController'
 
 const viewport = new MapViewport(800, 450, 2048, 2048)
-const context: PlayerMoveContext = {
-  strategyId: 'strategy-1',
-  stepId: 'step-1',
-  playerId: 'player-1',
-}
 
 function createPort() {
   const movePlayer = vi.fn()
   const commitPlayerMove = vi.fn()
+  const requestPlayerCallout = vi.fn(
+    async (_message: MovePlayerMessage): Promise<PlayerCallout | null> => null,
+  )
   const port: StrategyRealtimePort = {
     connect: vi.fn(),
     disconnect: vi.fn(),
@@ -30,26 +30,35 @@ function createPort() {
     commitPlayerMove,
     onPlayerPositionUpdated: vi.fn(() => () => undefined),
     onPlayerMoveRejected: vi.fn(() => () => undefined),
-    requestPlayerCallout: vi.fn(async () => null),
+    requestPlayerCallout,
   }
 
-  return { port, movePlayer, commitPlayerMove }
+  return { port, movePlayer, commitPlayerMove, requestPlayerCallout }
 }
 
 function createController(initialPosition: Position | null = new Position(0.5, 0.5)) {
-  const { port, movePlayer, commitPlayerMove } = createPort()
+  const { port, movePlayer, commitPlayerMove, requestPlayerCallout } = createPort()
   const player = new Player('player-1', 'de_test', initialPosition)
-  const applyUseCase = new ApplyPlayerPositionUpdateUseCase(player, context)
+  const applyUseCase = new ApplyPlayerPositionUpdateUseCase('strategy-1', 'step-1')
   let now = 0
-  const moveUseCase = new MovePlayerUseCase(port, context, () => (now += 100))
+  const moveUseCase = new MovePlayerUseCase(port, 'strategy-1', 'step-1', () => (now += 100))
+  const requestCalloutUseCase = new RequestPlayerCalloutUseCase(port, 'strategy-1', 'step-1')
   const onPlayerPositionChange = vi.fn()
   const controller = new PlayerController({
+    player,
     movePlayerUseCase: moveUseCase,
     applyPlayerPositionUpdateUseCase: applyUseCase,
+    requestPlayerCalloutUseCase: requestCalloutUseCase,
     onPlayerPositionChange,
   })
 
-  return { controller, movePlayer, commitPlayerMove, onPlayerPositionChange }
+  return {
+    controller,
+    movePlayer,
+    commitPlayerMove,
+    requestPlayerCallout,
+    onPlayerPositionChange,
+  }
 }
 
 function message(
@@ -141,6 +150,46 @@ describe('PlayerController', () => {
 
     expect(controller.getPosition()?.x).toBeCloseTo(0.2)
     expect(onPlayerPositionChange).not.toHaveBeenCalled()
+  })
+
+  it('meldet die Startposition ohne Callout', () => {
+    const { controller, onPlayerPositionChange } = createController()
+
+    controller.emitInitialPosition()
+
+    expect(onPlayerPositionChange).toHaveBeenCalledWith({
+      playerId: 'player-1',
+      position: expect.any(Position),
+      callout: null,
+      calloutMatchType: null,
+    })
+  })
+
+  it('fragt den Start-Callout über den Port ab', async () => {
+    const { controller, requestPlayerCallout, onPlayerPositionChange } = createController()
+
+    requestPlayerCallout.mockResolvedValue({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
+
+    await controller.requestInitialCallout()
+
+    expect(requestPlayerCallout).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      position: expect.any(Position),
+    })
+    expect(onPlayerPositionChange).toHaveBeenCalledWith({
+      playerId: 'player-1',
+      position: expect.any(Position),
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
   })
 
   it('springt bei einer Ablehnung auf die gelieferte Position zurück', () => {

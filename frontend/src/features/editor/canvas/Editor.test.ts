@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Position } from '../domain/valueObjects/Position'
 import type { PlayerPositionUpdatedMessage } from '../application/models/PlayerPositionUpdatedMessage'
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
+import { Strategy } from '../domain/entities/strategy/Strategy'
+import { Step } from '../domain/entities/strategy/Step'
+import { Team } from '../domain/entities/strategy/Team'
+import { TeamPlayer } from '../domain/entities/strategy/TeamPlayer'
+import { PlayerPosition } from '../domain/valueObjects/PlayerPosition'
+import { Position } from '../domain/valueObjects/Position'
 
 const pixiMock = vi.hoisted(() => {
   const autoDetectRenderer = vi.fn()
@@ -40,17 +45,17 @@ const mapMock = vi.hoisted(() => {
   const instances: Array<{
     mapId: string
     screen: unknown
-    playerContainer: unknown
+    playersContainer: unknown
     ready: Promise<void>
     resize: typeof resize
     destroy: typeof destroy
   }> = []
 
-  const createMapContainer = vi.fn((mapId: string, screen: unknown, playerContainer: unknown) => {
+  const createMapContainer = vi.fn((mapId: string, screen: unknown, playersContainer: unknown) => {
     const instance = {
       mapId,
       screen,
-      playerContainer,
+      playersContainer,
       ready: Promise.resolve(),
       resize,
       destroy,
@@ -64,42 +69,34 @@ const mapMock = vi.hoisted(() => {
   return { createMapContainer, instances, resize, destroy }
 })
 
-const playerContainerMock = vi.hoisted(() => {
-  const showPosition = vi.fn()
+const playersContainerMock = vi.hoisted(() => {
+  const applyPositionUpdate = vi.fn()
+  const applyMoveRejected = vi.fn()
+  const emitInitialPositions = vi.fn()
+  const requestInitialCallouts = vi.fn()
 
-  class PlayerContainer {
-    static instances: PlayerContainer[] = []
-
-    readonly playerController: unknown
-    readonly showPosition = showPosition
-
-    constructor(playerController: unknown) {
-      this.playerController = playerController
-      PlayerContainer.instances.push(this)
-    }
-  }
-
-  return { PlayerContainer, showPosition }
-})
-
-const controllerMock = vi.hoisted(() => {
-  const applyPlayerPositionUpdate = vi.fn()
-  const applyPlayerMoveRejected = vi.fn()
-
-  class PlayerController {
-    static instances: PlayerController[] = []
+  class PlayersContainer {
+    static instances: PlayersContainer[] = []
 
     readonly options: unknown
-    readonly applyPlayerPositionUpdate = applyPlayerPositionUpdate
-    readonly applyPlayerMoveRejected = applyPlayerMoveRejected
+    readonly applyPositionUpdate = applyPositionUpdate
+    readonly applyMoveRejected = applyMoveRejected
+    readonly emitInitialPositions = emitInitialPositions
+    readonly requestInitialCallouts = requestInitialCallouts
 
     constructor(options: unknown) {
       this.options = options
-      PlayerController.instances.push(this)
+      PlayersContainer.instances.push(this)
     }
   }
 
-  return { PlayerController, applyPlayerPositionUpdate, applyPlayerMoveRejected }
+  return {
+    PlayersContainer,
+    applyPositionUpdate,
+    applyMoveRejected,
+    emitInitialPositions,
+    requestInitialCallouts,
+  }
 })
 
 vi.mock('pixi.js', () => ({
@@ -109,11 +106,8 @@ vi.mock('pixi.js', () => ({
 vi.mock('./pixi/containers/createMapContainer', () => ({
   createMapContainer: mapMock.createMapContainer,
 }))
-vi.mock('./pixi/containers/PlayerContainer', () => ({
-  PlayerContainer: playerContainerMock.PlayerContainer,
-}))
-vi.mock('../interface-adapters/controllers/PlayerController', () => ({
-  PlayerController: controllerMock.PlayerController,
+vi.mock('./pixi/containers/PlayersContainer', () => ({
+  PlayersContainer: playersContainerMock.PlayersContainer,
 }))
 
 import { Editor } from './Editor'
@@ -177,16 +171,42 @@ function mockRenderer(width = 800, height = 450) {
   return { renderer, screen, canvas }
 }
 
+function strategyEntity({
+  mapId = 'de_dust2',
+  steps = [
+    new Step('step-1', 'Setup', 1, [
+      new PlayerPosition('player-1', new Position(0.25, 0.75)),
+      new PlayerPosition('player-2', new Position(0.8, 0.2)),
+    ]),
+  ],
+  players = [new TeamPlayer('player-1', 'Entry'), new TeamPlayer('player-2', 'Support')],
+}: {
+  mapId?: string
+  steps?: Step[]
+  players?: TeamPlayer[]
+} = {}): Strategy {
+  return new Strategy(
+    'strategy-1',
+    'Dust2 Execute',
+    mapId,
+    new Team('team-1', 'T', players),
+    [],
+    steps,
+    '2026-12-12T10:00:00.000Z',
+    '2026-12-12T10:00:00.000Z',
+    1,
+  )
+}
+
 describe('Editor', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     pixiMock.Ticker.instances = []
     mapMock.instances.length = 0
-    playerContainerMock.PlayerContainer.instances = []
-    controllerMock.PlayerController.instances = []
+    playersContainerMock.PlayersContainer.instances = []
   })
 
-  it('erstellt Renderer, Map-Container, Player-Container und Controller', async () => {
+  it('erstellt Renderer, Map-Container, Players-Container und Offline-Spieler', async () => {
     const host = createHost()
     const { renderer, canvas } = mockRenderer()
     const onPlayerPositionChange = vi.fn()
@@ -196,8 +216,11 @@ describe('Editor', () => {
     await editor.init(host)
 
     const mapContainer = mapMock.instances[0]
-    const playerContainer = playerContainerMock.PlayerContainer.instances[0]
-    const controller = controllerMock.PlayerController.instances[0]
+    const playersContainer = playersContainerMock.PlayersContainer.instances[0]
+    const options = playersContainer?.options as {
+      players: Array<{ id: string; position: Position | null }>
+      onPlayerPositionChange: (change: unknown) => void
+    }
 
     expect(pixiMock.autoDetectRenderer).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -211,23 +234,63 @@ describe('Editor', () => {
     expect(host.contains(canvas)).toBe(true)
     expect(canvas.style.display).toBe('block')
     expect(mapContainer?.screen).toBe(renderer.screen)
-    expect(mapContainer?.playerContainer).toBe(playerContainer)
-    expect(playerContainer?.playerController).toBe(controller)
-    expect(controller?.options).toEqual(
-      expect.objectContaining({
-        onPlayerPositionChange,
-        movePlayerUseCase: expect.anything(),
-        applyPlayerPositionUpdateUseCase: expect.anything(),
-      }),
-    )
+    expect(mapContainer?.playersContainer).toBe(playersContainer)
+    expect(options.players).toHaveLength(1)
+    expect(options.players[0]?.id).toBe('player-1')
+    expect(options.players[0]?.position).toBeNull()
     expect(mapMock.createMapContainer).toHaveBeenCalledWith(
       'de_mirage',
       renderer.screen,
-      playerContainer,
+      playersContainer,
     )
     expect(realtime.connect).toHaveBeenCalledTimes(1)
+    expect(playersContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
+    expect(playersContainerMock.requestInitialCallouts).toHaveBeenCalledTimes(1)
     expect(mapMock.resize).toHaveBeenCalledTimes(1)
     expect(pixiMock.tickerStart).toHaveBeenCalledTimes(1)
+
+    options.onPlayerPositionChange({ playerId: 'player-1' })
+    expect(onPlayerPositionChange).toHaveBeenCalledWith({ playerId: 'player-1' })
+  })
+
+  it('erzeugt alle Team-Spieler aus der Strategy', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const strategy = strategyEntity()
+    const editor = new Editor({ strategy, realtime })
+
+    await editor.init(createHost())
+
+    const options = playersContainerMock.PlayersContainer.instances[0]!.options as {
+      players: Array<{ id: string; position: Position | null }>
+    }
+
+    expect(options.players).toHaveLength(2)
+    expect(options.players[0]?.id).toBe('player-1')
+    expect(options.players[0]?.position?.x).toBeCloseTo(0.25)
+    expect(options.players[0]?.position?.y).toBeCloseTo(0.75)
+    expect(options.players[1]?.id).toBe('player-2')
+    expect(options.players[1]?.position?.x).toBeCloseTo(0.8)
+    expect(options.players[1]?.position?.y).toBeCloseTo(0.2)
+    expect(mapMock.createMapContainer).toHaveBeenCalledWith(
+      'de_dust2',
+      expect.anything(),
+      expect.anything(),
+    )
+  })
+
+  it('erzeugt keine Spieler, wenn kein Step vorhanden ist', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const editor = new Editor({ strategy: strategyEntity({ steps: [] }), realtime })
+
+    await editor.init(createHost())
+
+    const options = playersContainerMock.PlayersContainer.instances[0]!.options as {
+      players: unknown[]
+    }
+
+    expect(options.players).toEqual([])
   })
 
   it('rendert den Map-Container bei jedem Ticker-Tick', async () => {
@@ -255,8 +318,7 @@ describe('Editor', () => {
 
     expect(pixiMock.autoDetectRenderer).toHaveBeenCalledTimes(1)
     expect(mapMock.instances).toHaveLength(1)
-    expect(playerContainerMock.PlayerContainer.instances).toHaveLength(1)
-    expect(controllerMock.PlayerController.instances).toHaveLength(1)
+    expect(playersContainerMock.PlayersContainer.instances).toHaveLength(1)
   })
 
   it('verwendet die übergebene Map', async () => {
@@ -272,72 +334,6 @@ describe('Editor', () => {
       expect.anything(),
     )
     expect(mapMock.instances[0]?.mapId).toBe('de_dust2')
-  })
-
-  it('übernimmt die Startposition in den Spieler', async () => {
-    mockRenderer()
-    const { realtime } = createRealtime()
-    const initialPosition = new Position(0.25, 0.75)
-    const editor = new Editor({ realtime, initialPosition })
-
-    await editor.init(createHost())
-
-    const options = controllerMock.PlayerController.instances[0]!.options as {
-      applyPlayerPositionUpdateUseCase: { player: { position: Position | null } }
-    }
-
-    expect(options.applyPlayerPositionUpdateUseCase.player.position).toBe(initialPosition)
-  })
-
-  it('fragt den Start-Callout nach dem Laden ab', async () => {
-    mockRenderer()
-    const { realtime } = createRealtime()
-    const requestPlayerCallout = vi.mocked(realtime.requestPlayerCallout)
-    const initialPosition = new Position(0.25, 0.75)
-    const onPlayerPositionChange = vi.fn()
-
-    requestPlayerCallout.mockResolvedValue({
-      strategyId: 'strategy-1',
-      stepId: 'step-1',
-      playerId: 'player-1',
-      callout: 'BombsiteA',
-      calloutMatchType: 'exact',
-    })
-
-    const editor = new Editor({
-      realtime,
-      playerMoveContext: {
-        strategyId: 'strategy-1',
-        stepId: 'step-1',
-        playerId: 'player-1',
-      },
-      initialPosition,
-      onPlayerPositionChange,
-    })
-
-    await editor.init(createHost())
-    await vi.waitFor(() => {
-      expect(onPlayerPositionChange).toHaveBeenCalledTimes(2)
-    })
-
-    expect(requestPlayerCallout).toHaveBeenCalledWith({
-      strategyId: 'strategy-1',
-      stepId: 'step-1',
-      playerId: 'player-1',
-      position: initialPosition,
-    })
-    expect(onPlayerPositionChange).toHaveBeenNthCalledWith(1, {
-      playerId: 'player-1',
-      position: initialPosition,
-      callout: null,
-      calloutMatchType: null,
-    })
-    expect(onPlayerPositionChange).toHaveBeenNthCalledWith(2, {
-      playerId: 'player-1',
-      position: initialPosition,
-      callout: 'BombsiteA',
-      calloutMatchType: 'exact',
-    })
   })
 
   it('lehnt unbekannte Maps ab', async () => {
@@ -375,14 +371,13 @@ describe('Editor', () => {
     expect(renderer.resize).toHaveBeenCalledWith(1, 1)
   })
 
-  it('leitet Server-Nachrichten an Controller und Container weiter', async () => {
+  it('leitet Server-Nachrichten an den PlayersContainer weiter', async () => {
     mockRenderer()
     const { realtime, updatedListeners, rejectedListeners } = createRealtime()
     const editor = new Editor({ realtime })
 
     await editor.init(createHost())
 
-    const playerContainer = playerContainerMock.PlayerContainer.instances[0]!
     const message: PlayerPositionUpdatedMessage = {
       strategyId: 'strategy-1',
       stepId: 'step-1',
@@ -392,31 +387,18 @@ describe('Editor', () => {
       calloutMatchType: null,
       confirmed: true,
     }
-    const change = {
-      playerId: 'player-1',
-      position: message.position,
-      callout: null,
-      calloutMatchType: null,
-    }
-
-    controllerMock.applyPlayerPositionUpdate.mockReturnValue(change)
 
     for (const listener of updatedListeners) {
       listener(message)
     }
 
-    expect(controllerMock.applyPlayerPositionUpdate).toHaveBeenCalledWith(message)
-    expect(playerContainer.showPosition).toHaveBeenCalledWith(change.position)
-
-    const fallback = new Position(0.1, 0.2)
-
-    controllerMock.applyPlayerMoveRejected.mockReturnValue(fallback)
+    expect(playersContainerMock.applyPositionUpdate).toHaveBeenCalledWith(message)
 
     for (const listener of rejectedListeners) {
       listener()
     }
 
-    expect(playerContainer.showPosition).toHaveBeenCalledWith(fallback)
+    expect(playersContainerMock.applyMoveRejected).toHaveBeenCalledTimes(1)
 
     editor.destroy()
   })
@@ -443,5 +425,23 @@ describe('Editor', () => {
     ].map((fn) => fn.mock.invocationCallOrder[0]!)
 
     expect(order).toEqual([...order].sort((first, second) => first - second))
+  })
+
+  it('ignoriert Spieleränderungen nach dem Destroy', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const onPlayerPositionChange = vi.fn()
+    const editor = new Editor({ realtime, onPlayerPositionChange })
+
+    await editor.init(createHost())
+    editor.destroy()
+
+    const options = playersContainerMock.PlayersContainer.instances[0]!.options as {
+      onPlayerPositionChange: (change: unknown) => void
+    }
+
+    options.onPlayerPositionChange({ playerId: 'player-1' })
+
+    expect(onPlayerPositionChange).not.toHaveBeenCalled()
   })
 })

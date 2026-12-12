@@ -5,34 +5,34 @@ import type { PlayerPositionChange } from '../models/PlayerPositionChange'
 import type { PlayerPositionUpdatedMessage } from '../models/PlayerPositionUpdatedMessage'
 
 /**
- * Übernimmt eine Server-Nachricht in den lokalen Spielerzustand. Nachrichten
- * für andere Strategien, Schritte oder Spieler werden ignoriert.
+ * Übernimmt Server-Nachrichten in den lokalen Zustand des jeweiligen Spielers.
+ * Nachrichten für andere Strategien, Schritte oder Spieler werden ignoriert.
  */
 export class ApplyPlayerPositionUpdateUseCase {
   constructor(
-    readonly player: Player,
-    private readonly context: PlayerMoveContext,
+    private readonly strategyId: string,
+    private readonly stepId: string,
   ) {}
 
-  matches(message: PlayerMoveContext): boolean {
+  matches(playerId: string, message: PlayerMoveContext): boolean {
     return (
-      message.strategyId === this.context.strategyId &&
-      message.stepId === this.context.stepId &&
-      message.playerId === this.player.id
+      message.strategyId === this.strategyId &&
+      message.stepId === this.stepId &&
+      message.playerId === playerId
     )
   }
 
-  execute(message: PlayerPositionUpdatedMessage): PlayerPositionChange | null {
-    if (!this.matches(message)) {
+  execute(player: Player, message: PlayerPositionUpdatedMessage): PlayerPositionChange | null {
+    if (!this.matches(player.id, message)) {
       return null
     }
 
     const position = new Position(message.position.x, message.position.y)
 
-    this.player.moveTo(position)
+    player.moveTo(position)
 
     return {
-      playerId: this.player.id,
+      playerId: player.id,
       position,
       callout: message.callout,
       calloutMatchType: message.calloutMatchType,

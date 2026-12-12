@@ -3,11 +3,11 @@ import type { DestroyOptions, FederatedPointerEvent, Rectangle } from 'pixi.js'
 
 import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import { MapViewport } from '../MapViewport'
-import type { PlayerContainer } from './PlayerContainer'
+import type { PlayersContainer } from './PlayersContainer'
 
 /**
- * Hauptbühne einer Map. Sie lädt das Radar und hält den Player-Container.
- * Der Player-Container wird vom Editor hereingereicht.
+ * Hauptbühne einer Map. Sie lädt das Radar und hält den Players-Container.
+ * Der Players-Container wird vom Editor hereingereicht.
  */
 export abstract class MapContainer extends Container {
   readonly definition: MapDefinition
@@ -20,7 +20,7 @@ export abstract class MapContainer extends Container {
   protected constructor(
     definition: MapDefinition,
     private readonly screen: Rectangle,
-    private readonly playerContainer: PlayerContainer,
+    private readonly playersContainer: PlayersContainer,
   ) {
     super()
 
@@ -32,12 +32,12 @@ export abstract class MapContainer extends Container {
       definition.height,
     )
 
-    this.addChild(this.radar, this.playerContainer)
+    this.addChild(this.radar, this.playersContainer)
     this.hitArea = screen
     this.eventMode = 'static'
     this.on('pointerdown', this.onPointerDown)
 
-    this.playerContainer.layout(this.mapViewport)
+    this.playersContainer.layout(this.mapViewport)
     this.ready = this.loadRadar()
   }
 
@@ -62,7 +62,7 @@ export abstract class MapContainer extends Container {
 
     this.disposed = true
     this.off('pointerdown', this.onPointerDown)
-    this.playerContainer.destroy()
+    this.playersContainer.destroy()
     this.radar.destroy()
     this.unloadTexture()
     super.destroy({ children: false })
@@ -71,16 +71,16 @@ export abstract class MapContainer extends Container {
   private relayout(): void {
     this.radar.position.set(this.mapViewport.offsetX, this.mapViewport.offsetY)
     this.radar.setSize(this.mapViewport.displayWidth, this.mapViewport.displayHeight)
-    this.playerContainer.layout(this.mapViewport)
+    this.playersContainer.layout(this.mapViewport)
   }
 
   private readonly onPointerDown = (event: FederatedPointerEvent): void => {
-    if (event.button !== 0 || this.playerContainer.isPlaced) {
+    if (event.button !== 0 || !this.playersContainer.hasUnplacedPlayer) {
       return
     }
 
     event.stopPropagation()
-    this.playerContainer.placeAt(event.global)
+    this.playersContainer.placeAt(event.global)
   }
 
   private async loadRadar(): Promise<void> {
