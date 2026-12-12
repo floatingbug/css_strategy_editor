@@ -1,12 +1,10 @@
-import type { Position } from '../../domain/valueObjects/Position'
+import type { MovePlayerMessage } from './MovePlayerMessage'
 
 /**
- * Nachricht vom Server: nur die bestätigte Änderung von Position und Callout.
+ * Nachricht vom Server: bestätigte oder vorläufige Änderung von Position und
+ * Callout.
  */
-export interface PlayerPositionUpdatedMessage {
-  readonly strategyId: string
-  readonly stepId: string
-  readonly playerId: string
-  readonly position: Position
+export interface PlayerPositionUpdatedMessage extends MovePlayerMessage {
   readonly callout: string | null
+  readonly confirmed: boolean
 }

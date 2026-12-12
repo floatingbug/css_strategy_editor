@@ -1,50 +1,98 @@
 import { Point } from 'pixi.js'
 
+import type { PlayerMoveRejectedMessage } from '../../application/models/PlayerMoveRejectedMessage'
 import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
-import type { UpdatePlayerPositionUseCase } from '../../application/useCases/UpdatePlayerPositionUseCase'
-import type { Position } from '../../domain/valueObjects/Position'
+import type { PlayerPositionUpdatedMessage } from '../../application/models/PlayerPositionUpdatedMessage'
+import type { ApplyPlayerPositionUpdateUseCase } from '../../application/useCases/ApplyPlayerPositionUpdateUseCase'
+import type { MovePlayerUseCase } from '../../application/useCases/MovePlayerUseCase'
+import { Position } from '../../domain/valueObjects/Position'
 import type { MapViewport } from '../../editor/pixi/MapViewport'
 
 export interface PlayerControllerOptions {
-  readonly updatePlayerPositionUseCase: UpdatePlayerPositionUseCase
-  readonly onPlayerPositionChange: (change: PlayerPositionChange) => void
+  readonly movePlayerUseCase: MovePlayerUseCase
+  readonly applyPlayerPositionUpdateUseCase: ApplyPlayerPositionUpdateUseCase
+  readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value))
 }
 
 /**
- * Interface-Adapter für genau einen Spieler. Er nimmt Pixi-Punkte entgegen,
- * ruft den Use Case auf und gibt die neue Position wieder als Pixi-Point
- * zurück. Der Callout kommt später vom Server.
+ * Interface-Adapter für genau einen Spieler. Er rechnet Pixi-Punkte in
+ * normalisierte Positionen um, sendet Vorschau und Commit über den Use Case
+ * und übernimmt Server-Nachrichten in den lokalen Zustand.
  */
 export class PlayerController {
-  private readonly options: PlayerControllerOptions
-  private position: Position | null = null
+  private position: Position | null
+  private confirmedPosition: Position | null
 
-  constructor(options: PlayerControllerOptions) {
-    this.options = options
+  constructor(private readonly options: PlayerControllerOptions) {
+    this.position = options.applyPlayerPositionUpdateUseCase.player.position
+    this.confirmedPosition = this.position
   }
 
-  movePlayer(point: Point, viewport: MapViewport): Point | null {
-    const player = this.options.updatePlayerPositionUseCase.execute(
-      viewport.screenToNormalized(point),
-    )
+  /**
+   * Sendet eine gedrosselte Vorschau und liefert die normalisierte Position
+   * für die optimistische Darstellung.
+   */
+  previewMove(point: Point, viewport: MapViewport): Position {
+    const position = this.toNormalized(point, viewport)
 
-    if (!player.position) {
+    this.options.movePlayerUseCase.preview(position)
+
+    return position
+  }
+
+  /**
+   * Sendet die finale Position. Der lokale Zustand wird erst durch die
+   * Server-Bestätigung aktualisiert.
+   */
+  commitMove(point: Point, viewport: MapViewport): void {
+    this.options.movePlayerUseCase.commit(this.toNormalized(point, viewport))
+  }
+
+  applyPlayerPositionUpdate(message: PlayerPositionUpdatedMessage): PlayerPositionChange | null {
+    const change = this.options.applyPlayerPositionUpdateUseCase.execute(message)
+
+    if (!change) {
       return null
     }
 
-    this.position = player.position
-    this.options.onPlayerPositionChange({
-      playerId: player.id,
-      position: player.position,
-      callout: null,
-    })
+    this.position = change.position
 
-    const screen = viewport.normalizedToScreen(player.position)
+    if (message.confirmed) {
+      this.confirmedPosition = change.position
+      this.options.onPlayerPositionChange?.(change)
+    }
 
-    return new Point(screen.x, screen.y)
+    return change
+  }
+
+  applyPlayerMoveRejected(message: PlayerMoveRejectedMessage): Position | null {
+    if (!this.options.applyPlayerPositionUpdateUseCase.matches(message)) {
+      return this.position
+    }
+
+    const next = message.position ?? this.confirmedPosition
+
+    this.position = next
+    this.confirmedPosition = next
+
+    return next
   }
 
   getPosition(): Position | null {
     return this.position
+  }
+
+  getConfirmedPosition(): Position | null {
+    return this.confirmedPosition
+  }
+
+  private toNormalized(point: Point, viewport: MapViewport): Position {
+    const normalized = viewport.screenToNormalized(point)
+
+    return new Position(clamp01(normalized.x), clamp01(normalized.y))
   }
 }

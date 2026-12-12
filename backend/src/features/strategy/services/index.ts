@@ -1,3 +1,4 @@
+import commitPlayerPosition from './commitPlayerPosition.js';
 import createStrategy from './createStrategy.js';
 import deleteStrategy from './deleteStrategy.js';
 import getStrategy from './getStrategy.js';
@@ -7,6 +8,7 @@ import updatePlayerPosition from './updatePlayerPosition.js';
 import updateStrategy from './updateStrategy.js';
 
 export default {
+    commitPlayerPosition,
     createStrategy,
     deleteStrategy,
     getStrategy,

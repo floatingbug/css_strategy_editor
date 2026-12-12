@@ -1,22 +1,41 @@
 import { autoDetectRenderer, Ticker } from 'pixi.js'
 import type { Renderer } from 'pixi.js'
 
+import { getAccessToken, refreshAccessToken } from '@/shared/api/authSession'
+import { baseUrl } from '@/shared/api/baseUrl'
+
+import type { PlayerMoveContext } from '../application/models/MovePlayerMessage'
 import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
-import { UpdatePlayerPositionUseCase } from '../application/useCases/UpdatePlayerPositionUseCase'
+import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
+import { ApplyPlayerPositionUpdateUseCase } from '../application/useCases/ApplyPlayerPositionUpdateUseCase'
+import { MovePlayerUseCase } from '../application/useCases/MovePlayerUseCase'
 import { Player } from '../domain/entities/player/Player'
+import type { Position } from '../domain/valueObjects/Position'
 import { PlayerController } from '../interface-adapters/controllers/PlayerController'
+import { OfflineStrategyRealtimeAdapter } from '../interface-adapters/gateways/OfflineStrategyRealtimeAdapter'
+import { SocketStrategyRealtimeAdapter } from '../interface-adapters/gateways/SocketStrategyRealtimeAdapter'
+import { SocketClient } from '../interface-adapters/socketio/SocketClient'
+import { SocketConnection } from '../interface-adapters/socketio/SocketConnection'
+import { getMapDefinition } from '../maps/definitions'
 import { mirage } from '../maps/definitions/mirage'
+import { createMapContainer } from './pixi/containers/createMapContainer'
 import type { MapContainer } from './pixi/containers/MapContainer'
-import { MirageContainer } from './pixi/containers/MirageContainer'
 import { PlayerContainer } from './pixi/containers/PlayerContainer'
 
 export type { PlayerPositionChange }
 
 const PLAYER_ID = 'player-1'
+const OFFLINE_STRATEGY_ID = 'offline'
+const OFFLINE_STEP_ID = 'offline'
 const BACKGROUND_COLOR = 0x0b1220
 const MIN_SIZE = 1
 
 export interface EditorOptions {
+  readonly strategy?: PlayerMoveContext
+  readonly mapId?: string
+  readonly initialPosition?: Position | null
+  readonly realtime?: StrategyRealtimePort
+  readonly socketUrl?: string
   readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
 }
 
@@ -29,16 +48,19 @@ function measure(host: HTMLElement): { width: number; height: number } {
 }
 
 /**
- * Composition root for the map canvas: creates the renderer, the map container
- * and the player controller, and owns their lifecycle.
+ * Composition root for the map canvas: creates the renderer, the map container,
+ * the realtime port and the player controller, and owns their lifecycle.
  */
 export class Editor {
   private readonly onPlayerPositionChange: (change: PlayerPositionChange) => void
   private renderer: Renderer | null = null
   private ticker: Ticker | null = null
   private mapContainer: MapContainer | null = null
+  private realtime: StrategyRealtimePort | null = null
+  private unsubscribePositionUpdate: (() => void) | null = null
+  private unsubscribePositionRejected: (() => void) | null = null
 
-  constructor(options: EditorOptions = {}) {
+  constructor(private readonly options: EditorOptions = {}) {
     this.onPlayerPositionChange = options.onPlayerPositionChange ?? (() => undefined)
   }
 
@@ -46,6 +68,12 @@ export class Editor {
     // Guard against double initialization.
     if (this.mapContainer) {
       return
+    }
+
+    const mapId = this.options.mapId ?? mirage.id
+
+    if (!getMapDefinition(mapId)) {
+      throw new Error(`Unsupported map: ${mapId}`)
     }
 
     // Create the renderer at the host element's size.
@@ -64,21 +92,45 @@ export class Editor {
     host.appendChild(renderer.canvas)
     this.renderer = renderer
 
-    // Build the player and the use case.
-    const player = new Player(PLAYER_ID, mirage.id)
-    const updatePlayerPositionUseCase = new UpdatePlayerPositionUseCase(player)
+    const context = this.options.strategy ?? {
+      strategyId: OFFLINE_STRATEGY_ID,
+      stepId: OFFLINE_STEP_ID,
+      playerId: PLAYER_ID,
+    }
 
-    // Wire the use case into the controller. The callout comes from the server.
+    // Build the player, the use cases and the realtime port.
+    const player = new Player(context.playerId, mapId, this.options.initialPosition ?? null)
+    const realtime = this.options.realtime ?? this.createRealtime(context)
+    const movePlayerUseCase = new MovePlayerUseCase(realtime, context)
+    const applyPlayerPositionUpdateUseCase = new ApplyPlayerPositionUpdateUseCase(player, context)
     const playerController = new PlayerController({
-      updatePlayerPositionUseCase,
+      movePlayerUseCase,
+      applyPlayerPositionUpdateUseCase,
       onPlayerPositionChange: this.onPlayerPositionChange,
     })
 
     // Create every child container in the composition root.
     const playerContainer = new PlayerContainer(playerController)
 
+    this.realtime = realtime
+    this.unsubscribePositionUpdate = realtime.onPlayerPositionUpdated((message) => {
+      const change = playerController.applyPlayerPositionUpdate(message)
+
+      if (change) {
+        playerContainer.showPosition(change.position)
+      }
+    })
+    this.unsubscribePositionRejected = realtime.onPlayerMoveRejected((message) => {
+      playerContainer.showPosition(playerController.applyPlayerMoveRejected(message))
+    })
+    realtime.connect()
+
     // The map container is the main stage and receives its child container.
-    const mapContainer = new MirageContainer(renderer.screen, playerContainer)
+    const mapContainer = createMapContainer(mapId, renderer.screen, playerContainer)
+
+    if (!mapContainer) {
+      throw new Error(`Unsupported map: ${mapId}`)
+    }
 
     this.mapContainer = mapContainer
 
@@ -109,7 +161,13 @@ export class Editor {
   }
 
   destroy(): void {
-    // Stop rendering before tearing down the stage and the renderer.
+    // Stop rendering and realtime updates before tearing down the stage.
+    this.unsubscribePositionUpdate?.()
+    this.unsubscribePositionUpdate = null
+    this.unsubscribePositionRejected?.()
+    this.unsubscribePositionRejected = null
+    this.realtime?.disconnect()
+    this.realtime = null
     this.ticker?.stop()
     this.ticker?.destroy()
     this.ticker = null
@@ -117,5 +175,21 @@ export class Editor {
     this.mapContainer = null
     this.renderer?.destroy({ removeView: true })
     this.renderer = null
+  }
+
+  private createRealtime(context: PlayerMoveContext): StrategyRealtimePort {
+    if (!this.options.strategy) {
+      return new OfflineStrategyRealtimeAdapter()
+    }
+
+    const url = this.options.socketUrl ?? import.meta.env.VITE_SOCKET_URL ?? baseUrl
+    const connection = new SocketConnection({
+      url,
+      getToken: getAccessToken,
+      refreshToken: refreshAccessToken,
+    })
+    const client = new SocketClient(connection)
+
+    return new SocketStrategyRealtimeAdapter(client, context.strategyId)
   }
 }

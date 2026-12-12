@@ -1,6 +1,70 @@
 # Player-Position
 
+## Editor-Kontext
+
+Der Editor wird mit einer Strategie geöffnet:
+
+```text
+/editor?strategyId=<id>
+```
+
+Beim Laden werden die `mapId` der Strategie, der erste Schritt nach `order` und
+der erste Spieler aus `strategy.team.players` verwendet. Eine vorhandene
+Position aus `step.playerPositions` wird direkt übernommen. Ohne Strategie-ID
+startet der Editor als lokale Mirage-Demo ohne Echtzeit-Anbindung.
+
 ## Regeln für die Übertragung von Spielerbewegungen
-- Während des Ziehens Positionsänderungen in begrenzter Frequenz übertragen (z. B. 20–30 Mal pro Sekunde).
-- Nach dem Loslassen die endgültige Position verbindlich speichern.
-- Die Änderungen erst nach erfolgreicher Verarbeitung durch den Server als bestätigt betrachten.
+
+- Während des Ziehens Positionsänderungen in begrenzter Frequenz übertragen
+  (ca. 25 Mal pro Sekunde, Mindestabstand 40 ms).
+- Zwischenstände werden nur an die anderen Clients im Strategie-Room gesendet
+  und nicht in MongoDB gespeichert.
+- Nach dem Loslassen die endgültige Position verbindlich speichern und an alle
+  Clients im Room bestätigen.
+- Die Änderungen erst nach erfolgreicher Verarbeitung durch den Server als
+  bestätigt betrachten. Der lokale Client darf den Marker während des Ziehens
+  optimistisch darstellen, übernimmt den fachlichen Zustand aber aus der
+  Server-Nachricht.
+- Positionen werden auf dem Client auf `0..1` begrenzt; die verbindliche
+  Prüfung bleibt beim Server.
+
+## Socket-Events
+
+| Richtung | Event | Bedeutung |
+|---|---|---|
+| Client → Server | `strategy:join` | Strategie-Room betreten, Zugriff wird geprüft |
+| Client → Server | `strategy:leave` | Strategie-Room verlassen |
+| Client → Server | `player:move` | Vorläufige Position, keine Persistenz |
+| Client → Server | `player:move:end` | Finale Position, wird persistiert |
+| Server → Room | `player:position-updated` | Position mit `confirmed: true/false` |
+| Server → Sender | `player:move:rejected` | Ablehnung inkl. aktueller Serverposition |
+
+## Client-Ablauf
+
+1. `PlayerContainer` erkennt die Mausbewegung.
+2. `PlayerController` normalisiert und begrenzt die Position.
+3. `MovePlayerUseCase` sendet gedrosselt über den `StrategyRealtimePort`.
+4. `SocketStrategyRealtimeAdapter` überträgt die Nachricht per Socket.IO.
+5. Empfangene `player:position-updated`-Nachrichten laufen über den Port
+   zurück zum `PlayerController`.
+6. `ApplyPlayerPositionUpdateUseCase` aktualisiert den lokalen Spieler.
+7. `PlayerContainer` setzt die PixiJS-Position.
+
+Der `PlayerController` kennt weder Socket.IO noch den Server. Die technische
+Kommunikation liegt vollständig im Adapter.
+
+## Server-Ablauf
+
+1. Der Socket-Handler prüft Authentifizierung und Room-Mitgliedschaft.
+2. `player:move` validiert die Position und broadcastet sie an die anderen
+   Clients im Room.
+3. `player:move:end` ruft den serverseitigen Use Case auf, der die Position in
+   `Step.playerPositions` schreibt und die Strategie persistiert.
+4. Danach wird die bestätigte Position an alle Clients im Room gesendet.
+5. Bei ungültigen Nachrichten oder Versionskonflikten erhält der Sender
+   `player:move:rejected` mit der aktuellen verbindlichen Position.
+
+## Callout
+
+Der Server berechnet derzeit keinen Callout. Die Echtzeit-Nachrichten enthalten
+deshalb `callout: null`. Die Callout-Ermittlung bleibt ein separater Schritt.

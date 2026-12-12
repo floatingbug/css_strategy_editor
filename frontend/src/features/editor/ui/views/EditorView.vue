@@ -1,18 +1,73 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 
+import type { Strategy } from '@/shared/api/types'
+import { useStrategyStore } from '@/features/strategies/store/strategyStore'
+
+import type { PlayerMoveContext } from '../../application/models/MovePlayerMessage'
+import { Position } from '../../domain/valueObjects/Position'
 import { Editor } from '../../editor/Editor'
+import { getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
 
 const { t } = useI18n()
+const route = useRoute()
 const editorStore = useEditorStore()
+const strategyStore = useStrategyStore()
 const host = useTemplateRef<HTMLDivElement>('host')
 const renderFailed = shallowRef(false)
+const loadingStrategy = shallowRef(false)
+const strategyErrorKey = shallowRef<string | null>(null)
+const unsupportedMapId = shallowRef<string | null>(null)
+const noStrategyPlayer = shallowRef(false)
+
+const strategyError = computed(() => {
+  if (unsupportedMapId.value) {
+    return t('editor.unsupportedMap', { mapId: unsupportedMapId.value })
+  }
+
+  return strategyErrorKey.value ? t(strategyErrorKey.value) : ''
+})
 
 let editor: Editor | null = null
 let resizeObserver: ResizeObserver | null = null
 let disposed = false
+
+interface DerivedStrategyContext {
+  context?: PlayerMoveContext
+  initialPosition: Position | null
+}
+
+function readStrategyId(): string | null {
+  const value = route.query.strategyId
+
+  return typeof value === 'string' && value ? value : null
+}
+
+function deriveStrategyContext(strategy: Strategy): DerivedStrategyContext {
+  const step = [...strategy.steps].sort((first, second) => first.order - second.order)[0]
+  const teamPlayer = strategy.team.players[0]
+
+  if (!step || !teamPlayer) {
+    return { initialPosition: null }
+  }
+
+  const context: PlayerMoveContext = {
+    strategyId: strategy.id,
+    stepId: step.id,
+    playerId: teamPlayer.id,
+  }
+  const playerPosition = step.playerPositions.find(
+    (entry) => entry.playerId === teamPlayer.id,
+  )?.position
+
+  return {
+    context,
+    initialPosition: playerPosition ? new Position(playerPosition.x, playerPosition.y) : null,
+  }
+}
 
 onMounted(async () => {
   const element = host.value
@@ -21,7 +76,39 @@ onMounted(async () => {
     return
   }
 
+  const strategyId = readStrategyId()
+  let strategy: Strategy | null = null
+
+  if (strategyId) {
+    loadingStrategy.value = true
+
+    strategy = await strategyStore.loadStrategy(strategyId)
+
+    loadingStrategy.value = false
+
+    if (disposed) {
+      return
+    }
+
+    if (!strategy) {
+      strategyErrorKey.value = strategyStore.currentErrorKey ?? 'editor.strategyLoadFailed'
+      return
+    }
+
+    if (!getMapDefinition(strategy.mapId)) {
+      unsupportedMapId.value = strategy.mapId
+      return
+    }
+  }
+
+  const derived = strategy ? deriveStrategyContext(strategy) : { initialPosition: null }
+
+  noStrategyPlayer.value = Boolean(strategy) && !derived.context
+
   const instance = new Editor({
+    strategy: derived.context,
+    mapId: strategy?.mapId,
+    initialPosition: derived.initialPosition,
     onPlayerPositionChange: editorStore.applyPlayerPositionChange,
   })
 
@@ -39,6 +126,15 @@ onMounted(async () => {
   }
 
   editor = instance
+
+  if (derived.context && derived.initialPosition) {
+    editorStore.applyPlayerPositionChange({
+      playerId: derived.context.playerId,
+      position: derived.initialPosition,
+      callout: null,
+    })
+  }
+
   resizeObserver = new ResizeObserver(([entry]) => {
     if (!entry) {
       return
@@ -67,12 +163,28 @@ onBeforeUnmount(() => {
         role="img"
         :aria-label="t('editor.mapAreaLabel')"
       />
+      <p v-if="loadingStrategy" class="map-canvas__fallback" role="status">
+        {{ t('editor.loadingStrategy') }}
+      </p>
+      <p v-else-if="strategyError" class="map-canvas__fallback" role="alert">
+        {{ strategyError }}
+      </p>
       <p v-if="renderFailed" class="map-canvas__fallback" role="alert">
         {{ t('editor.canvasError') }}
       </p>
     </div>
 
-    <p class="editor-view__callout" data-testid="callout-status">{{ editorStore.calloutStatus }}</p>
+    <p v-if="noStrategyPlayer" class="editor-view__notice" role="status">
+      {{ t('editor.noStrategyPlayer') }}
+    </p>
+
+    <p
+      v-if="!loadingStrategy && !strategyError"
+      class="editor-view__callout"
+      data-testid="callout-status"
+    >
+      {{ editorStore.calloutStatus }}
+    </p>
   </section>
 </template>
 
@@ -117,6 +229,12 @@ onBeforeUnmount(() => {
 .editor-view__callout {
   margin: 0;
   font-weight: 600;
+}
+
+.editor-view__notice {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
 @media (max-width: 480px) {

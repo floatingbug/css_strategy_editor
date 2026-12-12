@@ -10,10 +10,10 @@
         <mxCell id="s2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="2. Position normalisieren (0..1)" vertex="1">
           <mxGeometry height="60" width="200" x="28.67" y="102" as="geometry" />
         </mxCell>
-        <mxCell id="s3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="3. socket.emit(&#39;player:move&#39;)&lt;br&gt;MovePlayerMessage" vertex="1">
+        <mxCell id="s3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="3. socket.emit(&#39;player:move&#39;)&lt;br&gt;Vorschau (ohne DB)" vertex="1">
           <mxGeometry height="70" width="200" x="28.67" y="192" as="geometry" />
         </mxCell>
-        <mxCell id="s4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="socket.on(&#39;player:move&#39;)" vertex="1">
+        <mxCell id="s4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="socket.on(&#39;player:move&#39; | &#39;player:move:end&#39;)" vertex="1">
           <mxGeometry height="60" width="200" x="28.67" y="292" as="geometry" />
         </mxCell>
         <mxCell id="s5" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" value="4. Änderung gültig?" vertex="1">
@@ -22,13 +22,13 @@
         <mxCell id="err" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="player:move:rejected" vertex="1">
           <mxGeometry height="60" width="180" x="12" y="554" as="geometry" />
         </mxCell>
-        <mxCell id="s6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="Strategie-Schritt aktualisieren" vertex="1">
+        <mxCell id="s6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="player:move:end&lt;br&gt;finale Position aktualisieren" vertex="1">
           <mxGeometry height="60" width="200" x="222" y="554" as="geometry" />
         </mxCell>
         <mxCell id="s7" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;" value="5. Änderung in MongoDB speichern" vertex="1">
           <mxGeometry height="70" width="200" x="222" y="644" as="geometry" />
         </mxCell>
-        <mxCell id="s8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="6. io.to(&#39;strategy:&lt;id&gt;&#39;)&lt;br&gt;.emit(&#39;player:position-updated&#39;)" vertex="1">
+        <mxCell id="s8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="6. io.to(&#39;strategy:&lt;id&gt;&#39;)&lt;br&gt;.emit(&#39;player:position-updated&#39;)&lt;br&gt;confirmed: true" vertex="1">
           <mxGeometry height="70" width="200" x="222" y="744" as="geometry" />
         </mxCell>
         <mxCell id="s9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="socket.on(&#39;player:position-updated&#39;)" vertex="1">
@@ -110,7 +110,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="moveMessage" parent="1" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" value="&lt;b&gt;Client → Server&lt;/b&gt;&lt;br&gt;MovePlayerMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;}" vertex="1">
+        <mxCell id="moveMessage" parent="1" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" value="&lt;b&gt;Client → Server&lt;/b&gt;&lt;br&gt;player:move (Vorschau)&lt;br&gt;player:move:end (final)&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;}" vertex="1">
           <mxGeometry height="170" width="300" x="502" y="12" as="geometry" />
         </mxCell>
         <mxCell id="eMsg" edge="1" parent="1" source="moveMessage" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;fontSize=10;labelBackgroundColor=default;defaultLabelBackgroundColor=page;labelPlacement=auto;" target="s3" value="payload">

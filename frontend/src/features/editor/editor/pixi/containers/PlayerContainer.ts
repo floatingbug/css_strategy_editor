@@ -2,6 +2,7 @@ import { Container, Graphics, Point } from 'pixi.js'
 import type { DestroyOptions, FederatedPointerEvent } from 'pixi.js'
 
 import type { PlayerController } from '../../../interface-adapters/controllers/PlayerController'
+import type { Position } from '../../../domain/valueObjects/Position'
 import type { MapViewport } from '../MapViewport'
 
 const OUTER_COLOR = 0x0b1220
@@ -10,12 +11,13 @@ const RADIUS = 10
 
 /**
  * Draggbarer Spieler-Marker. Der Container hält den PlayerController und
- * übersetzt die Pixi-Events in movePlayer-Aufrufe.
+ * übersetzt die Pixi-Events in Vorschau-, Commit- und Darstellungsaufrufe.
  */
 export class PlayerContainer extends Container {
   private readonly marker = new Graphics()
   private viewport: MapViewport | null = null
   private dragging = false
+  private lastTarget: Point | null = null
   private readonly dragOffset = new Point()
 
   constructor(private readonly playerController: PlayerController) {
@@ -46,11 +48,10 @@ export class PlayerContainer extends Container {
       return
     }
 
-    const next = this.playerController.movePlayer(point, this.viewport)
+    const position = this.playerController.previewMove(point, this.viewport)
 
-    if (next) {
-      this.applyPosition(next)
-    }
+    this.applyNormalized(position)
+    this.playerController.commitMove(point, this.viewport)
   }
 
   layout(viewport: MapViewport): void {
@@ -78,6 +79,29 @@ export class PlayerContainer extends Container {
     super.destroy({ children: false })
   }
 
+  /**
+   * Setzt den Marker auf die vom Server gelieferte Position. `null` blendet
+   * ihn aus, etwa wenn noch keine verbindliche Position existiert.
+   */
+  showPosition(position: Position | null): void {
+    if (!this.viewport || !position) {
+      this.visible = false
+      return
+    }
+
+    this.applyNormalized(position)
+  }
+
+  private applyNormalized(position: Position): void {
+    if (!this.viewport) {
+      return
+    }
+
+    const screen = this.viewport.normalizedToScreen(position)
+
+    this.applyPosition(new Point(screen.x, screen.y))
+  }
+
   private applyPosition(point: Point): void {
     this.position.set(point.x, point.y)
     this.visible = true
@@ -99,6 +123,7 @@ export class PlayerContainer extends Container {
     const localPointer = this.toParentLocal(event)
 
     this.dragOffset.set(this.position.x - localPointer.x, this.position.y - localPointer.y)
+    this.lastTarget = null
   }
 
   private readonly onPointerMove = (event: FederatedPointerEvent): void => {
@@ -108,15 +133,18 @@ export class PlayerContainer extends Container {
 
     const localPointer = this.toParentLocal(event)
     const target = new Point(localPointer.x + this.dragOffset.x, localPointer.y + this.dragOffset.y)
-    const next = this.playerController.movePlayer(target, this.viewport)
 
-    if (next) {
-      this.applyPosition(next)
-    }
+    this.lastTarget = target
+    this.applyNormalized(this.playerController.previewMove(target, this.viewport))
   }
 
   private readonly onPointerUp = (): void => {
+    if (this.dragging && this.lastTarget && this.viewport) {
+      this.playerController.commitMove(this.lastTarget, this.viewport)
+    }
+
     this.dragging = false
+    this.lastTarget = null
     this.cursor = 'pointer'
   }
 }

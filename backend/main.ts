@@ -1,3 +1,4 @@
+import { createServer } from 'node:http';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -11,6 +12,7 @@ import userRoutes from './src/features/user/index.js';
 import accountRoutes from './src/features/account/index.js';
 import strategyRoutes from './src/features/strategy/index.js';
 import teamRoutes from './src/features/team/index.js';
+import createSocketServer from './src/realtime/SocketServer.js';
 
 async function start(): Promise<void> {
     await connect();
@@ -52,7 +54,11 @@ async function start(): Promise<void> {
 
     app.use(errorMiddleware);
 
-    app.listen(config.port, () => {
+    const httpServer = createServer(app);
+
+    createSocketServer(httpServer);
+
+    httpServer.listen(config.port, () => {
         console.log(`Server running on port ${config.port}`);
     });
 }

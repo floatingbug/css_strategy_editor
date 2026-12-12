@@ -3,9 +3,29 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
+import type { Strategy } from '@/shared/api/types'
 
+import type { PlayerMoveContext } from '../../application/models/MovePlayerMessage'
 import { Position } from '../../domain/valueObjects/Position'
 import type { PlayerPositionChange } from '../../editor/Editor'
+
+const routeMock = vi.hoisted(() => ({
+  query: {} as Record<string, string>,
+}))
+
+const strategyStoreMock = vi.hoisted(() => ({
+  currentErrorKey: null as string | null,
+  currentLoading: false,
+  loadStrategy: vi.fn(),
+}))
+
+vi.mock('vue-router', () => ({
+  useRoute: () => routeMock,
+}))
+
+vi.mock('@/features/strategies/store/strategyStore', () => ({
+  useStrategyStore: () => strategyStoreMock,
+}))
 
 const editorMock = vi.hoisted(() => {
   const init = vi.fn()
@@ -20,11 +40,17 @@ const editorMock = vi.hoisted(() => {
     readonly destroy = destroy
 
     readonly options: {
+      strategy?: PlayerMoveContext
+      mapId?: string
+      initialPosition?: Position | null
       onPlayerPositionChange?: (change: PlayerPositionChange) => void
     }
 
     constructor(
       options: {
+        strategy?: PlayerMoveContext
+        mapId?: string
+        initialPosition?: Position | null
         onPlayerPositionChange?: (change: PlayerPositionChange) => void
       } = {},
     ) {
@@ -67,9 +93,51 @@ function mountView() {
   })
 }
 
+function strategy(overrides: Partial<Strategy> = {}): Strategy {
+  return {
+    id: 'strategy-1',
+    name: 'Dust2 Execute',
+    mapId: 'de_dust2',
+    team: {
+      id: 'team-1',
+      side: 'T',
+      players: [
+        { id: 'player-1', name: 'Entry' },
+        { id: 'player-2', name: 'Support' },
+      ],
+    },
+    bots: [],
+    steps: [
+      {
+        id: 'step-2',
+        name: 'Execute',
+        order: 2,
+        playerPositions: [{ playerId: 'player-2', position: { x: 0.8, y: 0.2 } }],
+        botPositions: [],
+      },
+      {
+        id: 'step-1',
+        name: 'Setup',
+        order: 1,
+        playerPositions: [{ playerId: 'player-1', position: { x: 0.25, y: 0.75 } }],
+        botPositions: [],
+      },
+    ],
+    createdAt: '2026-12-12T10:00:00.000Z',
+    updatedAt: '2026-12-12T10:00:00.000Z',
+    version: 1,
+    ...overrides,
+  }
+}
+
 describe('EditorView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    routeMock.query = {}
+    strategyStoreMock.loadStrategy.mockReset()
+    strategyStoreMock.loadStrategy.mockResolvedValue(null)
+    strategyStoreMock.currentErrorKey = null
+    strategyStoreMock.currentLoading = false
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
@@ -90,8 +158,89 @@ describe('EditorView', () => {
       i18n.global.t('editor.mapAreaLabel'),
     )
     expect(editorMock.Editor.instances).toHaveLength(1)
+    expect(editorMock.Editor.instances[0]!.options.strategy).toBeUndefined()
     expect(editorMock.init).toHaveBeenCalledTimes(1)
     expect(editorMock.init).toHaveBeenCalledWith(wrapper.get('.map-canvas__surface').element)
+
+    wrapper.unmount()
+  })
+
+  it('lädt die Strategie und verwendet Map, ersten Schritt und ersten Spieler', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyStoreMock.loadStrategy.mockResolvedValue(strategy())
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    expect(strategyStoreMock.loadStrategy).toHaveBeenCalledWith('strategy-1')
+
+    const options = editorMock.Editor.instances[0]!.options
+
+    expect(options.strategy).toEqual({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+    })
+    expect(options.mapId).toBe('de_dust2')
+    expect(options.initialPosition?.x).toBeCloseTo(0.25)
+    expect(options.initialPosition?.y).toBeCloseTo(0.75)
+    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
+      i18n.global.t('editor.noCalloutDetected'),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Fehler bei unbekannter Map und startet den Editor nicht', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyStoreMock.loadStrategy.mockResolvedValue(strategy({ mapId: 'de_unknown' }))
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    expect(editorMock.Editor.instances).toHaveLength(0)
+    expect(wrapper.text()).toContain(
+      i18n.global.t('editor.unsupportedMap', { mapId: 'de_unknown' }),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Fehler beim Laden der Strategie und startet den Editor nicht', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyStoreMock.currentErrorKey = 'strategies.errors.notFound'
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    expect(editorMock.Editor.instances).toHaveLength(0)
+    expect(wrapper.text()).toContain(i18n.global.t('strategies.errors.notFound'))
+
+    wrapper.unmount()
+  })
+
+  it('startet ohne Realtime-Kontext, wenn Schritt oder Spieler fehlen', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyStoreMock.loadStrategy.mockResolvedValue(
+      strategy({
+        mapId: 'de_inferno',
+        steps: [],
+        team: { id: 'team-1', side: 'T', players: [] },
+      }),
+    )
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+
+    expect(options.mapId).toBe('de_inferno')
+    expect(options.strategy).toBeUndefined()
+    expect(wrapper.text()).toContain(i18n.global.t('editor.noStrategyPlayer'))
 
     wrapper.unmount()
   })
