@@ -1,5 +1,6 @@
 import type { Position } from '../../domain/valueObjects/Position'
-import type { MovePlayerMessage, PlayerMoveContext } from '../models/MovePlayerMessage'
+import type { MovePlayerMessage } from '../models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../models/PlayerMoveContext'
 import type { StrategyRealtimePort } from '../ports/StrategyRealtimePort'
 
 const PREVIEW_INTERVAL_MS = 40

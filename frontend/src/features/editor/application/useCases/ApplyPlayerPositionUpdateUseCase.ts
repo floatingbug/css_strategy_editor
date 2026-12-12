@@ -1,6 +1,6 @@
 import type { Player } from '../../domain/entities/player/Player'
 import { Position } from '../../domain/valueObjects/Position'
-import type { PlayerMoveContext } from '../models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../models/PlayerMoveContext'
 import type { PlayerPositionChange } from '../models/PlayerPositionChange'
 import type { PlayerPositionUpdatedMessage } from '../models/PlayerPositionUpdatedMessage'
 

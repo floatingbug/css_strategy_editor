@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { Position } from '../../domain/valueObjects/Position'
 import type { StrategyRealtimePort } from '../ports/StrategyRealtimePort'
-import type { PlayerMoveContext } from '../models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../models/PlayerMoveContext'
 import { MovePlayerUseCase } from './MovePlayerUseCase'
 
 const context: PlayerMoveContext = {

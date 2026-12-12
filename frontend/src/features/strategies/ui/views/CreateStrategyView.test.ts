@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
-import type { Strategy, Team } from '@/shared/api/types'
+import type { Strategy as StrategyDto, Team } from '@/shared/api/types'
 
 import * as strategyService from '../../services/strategyService'
 import * as teamService from '@/features/teams/services/teamService'
@@ -47,7 +47,7 @@ function team(): Team {
   }
 }
 
-function strategy(): Strategy {
+function strategyDto(): StrategyDto {
   return {
     id: 'strategy-1',
     name: 'Mirage A Execute',
@@ -74,7 +74,7 @@ describe('CreateStrategyView', () => {
   })
 
   it('erstellt eine Strategie mit Name, Map, Team und Seite', async () => {
-    vi.mocked(strategyService.createStrategy).mockResolvedValue(strategy())
+    vi.mocked(strategyService.createStrategy).mockResolvedValue(strategyDto())
 
     const wrapper = mountView()
 

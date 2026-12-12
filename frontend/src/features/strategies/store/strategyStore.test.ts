@@ -2,14 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import { ApiError } from '@/shared/api/apiFetch'
-import type { Strategy, StrategyCreateRequest, StrategySummary } from '@/shared/api/types'
+import type {
+  Strategy as StrategyDto,
+  StrategyCreateRequest,
+  StrategySummary,
+} from '@/shared/api/types'
 
 import * as strategyService from '../services/strategyService'
 import { useStrategyStore } from './strategyStore'
 
 vi.mock('../services/strategyService')
 
-function fullStrategy(overrides: Partial<Strategy> = {}): Strategy {
+function fullStrategy(overrides: Partial<StrategyDto> = {}): StrategyDto {
   return {
     id: 'strategy-1',
     name: 'Mirage A Execute',
@@ -62,30 +66,30 @@ describe('strategyStore', () => {
   })
 
   it('lädt eine einzelne Strategie', async () => {
-    const loaded = fullStrategy({ mapId: 'de_dust2' })
+    const loadedStrategyDto = fullStrategy({ mapId: 'de_dust2' })
 
-    vi.mocked(strategyService.getStrategy).mockResolvedValue(loaded)
+    vi.mocked(strategyService.getStrategy).mockResolvedValue(loadedStrategyDto)
 
     const store = useStrategyStore()
-    const result = await store.loadStrategy('strategy-1')
+    const result = await store.loadStrategyDto('strategy-1')
 
     expect(strategyService.getStrategy).toHaveBeenCalledWith('strategy-1')
-    expect(result).toEqual(loaded)
-    expect(store.currentStrategy).toEqual(loaded)
-    expect(store.currentErrorKey).toBeNull()
-    expect(store.currentLoading).toBe(false)
+    expect(result).toEqual(loadedStrategyDto)
+    expect(store.currentStrategyDto).toEqual(loadedStrategyDto)
+    expect(store.currentStrategyErrorKey).toBeNull()
+    expect(store.currentStrategyLoading).toBe(false)
   })
 
   it('mappt Fehler beim Laden einer einzelnen Strategie', async () => {
     vi.mocked(strategyService.getStrategy).mockRejectedValue(new ApiError('missing', 404, {}))
 
     const store = useStrategyStore()
-    const result = await store.loadStrategy('strategy-1')
+    const result = await store.loadStrategyDto('strategy-1')
 
     expect(result).toBeNull()
-    expect(store.currentStrategy).toBeNull()
-    expect(store.currentErrorKey).toBe('strategies.errors.notFound')
-    expect(store.currentLoading).toBe(false)
+    expect(store.currentStrategyDto).toBeNull()
+    expect(store.currentStrategyErrorKey).toBe('strategies.errors.notFound')
+    expect(store.currentStrategyLoading).toBe(false)
   })
 
   it('löscht eine Strategie und entfernt sie aus der Liste', async () => {

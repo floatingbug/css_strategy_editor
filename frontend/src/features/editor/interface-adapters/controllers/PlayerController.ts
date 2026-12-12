@@ -6,7 +6,7 @@ import type { PlayerPositionUpdatedMessage } from '../../application/models/Play
 import type { ApplyPlayerPositionUpdateUseCase } from '../../application/useCases/ApplyPlayerPositionUpdateUseCase'
 import type { MovePlayerUseCase } from '../../application/useCases/MovePlayerUseCase'
 import { Position } from '../../domain/valueObjects/Position'
-import type { MapViewport } from '../../editor/pixi/MapViewport'
+import type { MapViewport } from '../../canvas/pixi/MapViewport'
 
 export interface PlayerControllerOptions {
   readonly movePlayerUseCase: MovePlayerUseCase

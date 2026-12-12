@@ -59,7 +59,7 @@ async function onSubmit(): Promise<void> {
     return
   }
 
-  const strategy = await strategyStore.createStrategy({
+  const strategyDto = await strategyStore.createStrategy({
     name,
     mapId: form.mapId,
     team: {
@@ -71,7 +71,7 @@ async function onSubmit(): Promise<void> {
     steps: [],
   })
 
-  if (strategy) {
+  if (strategyDto) {
     await router.replace({ name: 'strategies', query: { created: '1' } })
   }
 }

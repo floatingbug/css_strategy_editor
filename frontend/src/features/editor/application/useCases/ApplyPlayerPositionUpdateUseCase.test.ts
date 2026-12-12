@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { Player } from '../../domain/entities/player/Player'
 import { Position } from '../../domain/valueObjects/Position'
-import type { PlayerMoveContext } from '../models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../models/PlayerMoveContext'
 import type { PlayerPositionUpdatedMessage } from '../models/PlayerPositionUpdatedMessage'
 import { ApplyPlayerPositionUpdateUseCase } from './ApplyPlayerPositionUpdateUseCase'
 

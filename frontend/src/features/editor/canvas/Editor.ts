@@ -4,7 +4,7 @@ import type { Renderer } from 'pixi.js'
 import { getAccessToken, refreshAccessToken } from '@/shared/api/authSession'
 import { baseUrl } from '@/shared/api/baseUrl'
 
-import type { PlayerMoveContext } from '../application/models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../application/models/PlayerMoveContext'
 import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
 import { ApplyPlayerPositionUpdateUseCase } from '../application/useCases/ApplyPlayerPositionUpdateUseCase'
@@ -30,7 +30,7 @@ const BACKGROUND_COLOR = 0x0b1220
 const MIN_SIZE = 1
 
 export interface EditorOptions {
-  readonly strategy?: PlayerMoveContext
+  readonly playerMoveContext?: PlayerMoveContext
   readonly mapId?: string
   readonly initialPosition?: Position | null
   readonly realtime?: StrategyRealtimePort
@@ -94,17 +94,24 @@ export class Editor {
     host.appendChild(renderer.canvas)
     this.renderer = renderer
 
-    const context = this.options.strategy ?? {
+    const playerMoveContext = this.options.playerMoveContext ?? {
       strategyId: OFFLINE_STRATEGY_ID,
       stepId: OFFLINE_STEP_ID,
       playerId: PLAYER_ID,
     }
 
     // Build the player, the use cases and the realtime port.
-    const player = new Player(context.playerId, mapId, this.options.initialPosition ?? null)
-    const realtime = this.options.realtime ?? this.createRealtime(context)
-    const movePlayerUseCase = new MovePlayerUseCase(realtime, context)
-    const applyPlayerPositionUpdateUseCase = new ApplyPlayerPositionUpdateUseCase(player, context)
+    const player = new Player(
+      playerMoveContext.playerId,
+      mapId,
+      this.options.initialPosition ?? null,
+    )
+    const realtime = this.options.realtime ?? this.createRealtime(playerMoveContext)
+    const movePlayerUseCase = new MovePlayerUseCase(realtime, playerMoveContext)
+    const applyPlayerPositionUpdateUseCase = new ApplyPlayerPositionUpdateUseCase(
+      player,
+      playerMoveContext,
+    )
     const playerController = new PlayerController({
       movePlayerUseCase,
       applyPlayerPositionUpdateUseCase,
@@ -131,7 +138,7 @@ export class Editor {
 
     if (initialPosition) {
       this.onPlayerPositionChange({
-        playerId: context.playerId,
+        playerId: playerMoveContext.playerId,
         position: initialPosition,
         callout: null,
         calloutMatchType: null,
@@ -139,7 +146,7 @@ export class Editor {
 
       void realtime
         .requestPlayerCallout({
-          ...context,
+          ...playerMoveContext,
           position: initialPosition,
         })
         .then((callout) => {
@@ -148,7 +155,7 @@ export class Editor {
           }
 
           this.onPlayerPositionChange({
-            playerId: context.playerId,
+            playerId: playerMoveContext.playerId,
             position: initialPosition,
             callout: callout.callout,
             calloutMatchType: callout.calloutMatchType,
@@ -209,8 +216,8 @@ export class Editor {
     this.renderer = null
   }
 
-  private createRealtime(context: PlayerMoveContext): StrategyRealtimePort {
-    if (!this.options.strategy) {
+  private createRealtime(playerMoveContext: PlayerMoveContext): StrategyRealtimePort {
+    if (!this.options.playerMoveContext) {
       return new OfflineStrategyRealtimeAdapter()
     }
 
@@ -222,6 +229,6 @@ export class Editor {
     })
     const client = new SocketClient(connection)
 
-    return new SocketStrategyRealtimeAdapter(client, context.strategyId)
+    return new SocketStrategyRealtimeAdapter(client, playerMoveContext.strategyId)
   }
 }

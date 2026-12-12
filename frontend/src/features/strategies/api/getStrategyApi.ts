@@ -1,6 +1,6 @@
 import { apiFetch } from '@/shared/api/apiFetch'
-import type { Strategy } from '@/shared/api/types'
+import type { Strategy as StrategyDto } from '@/shared/api/types'
 
-export function getStrategyApi(strategyId: string): Promise<Strategy> {
-  return apiFetch<Strategy>(`/strategies/${encodeURIComponent(strategyId)}`)
+export function getStrategyApi(strategyId: string): Promise<StrategyDto> {
+  return apiFetch<StrategyDto>(`/strategies/${encodeURIComponent(strategyId)}`)
 }

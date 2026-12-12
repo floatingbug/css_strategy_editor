@@ -3,20 +3,20 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
-import type { Strategy } from '@/shared/api/types'
+import type { Strategy as StrategyDto } from '@/shared/api/types'
 
-import type { PlayerMoveContext } from '../../application/models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
 import { Position } from '../../domain/valueObjects/Position'
-import type { PlayerPositionChange } from '../../editor/Editor'
+import type { PlayerPositionChange } from '../../canvas/Editor'
 
 const routeMock = vi.hoisted(() => ({
   query: {} as Record<string, string>,
 }))
 
 const strategyStoreMock = vi.hoisted(() => ({
-  currentErrorKey: null as string | null,
-  currentLoading: false,
-  loadStrategy: vi.fn(),
+  currentStrategyErrorKey: null as string | null,
+  currentStrategyLoading: false,
+  loadStrategyDto: vi.fn(),
 }))
 
 vi.mock('vue-router', () => ({
@@ -40,7 +40,7 @@ const editorMock = vi.hoisted(() => {
     readonly destroy = destroy
 
     readonly options: {
-      strategy?: PlayerMoveContext
+      playerMoveContext?: PlayerMoveContext
       mapId?: string
       initialPosition?: Position | null
       onPlayerPositionChange?: (change: PlayerPositionChange) => void
@@ -48,7 +48,7 @@ const editorMock = vi.hoisted(() => {
 
     constructor(
       options: {
-        strategy?: PlayerMoveContext
+        playerMoveContext?: PlayerMoveContext
         mapId?: string
         initialPosition?: Position | null
         onPlayerPositionChange?: (change: PlayerPositionChange) => void
@@ -62,7 +62,7 @@ const editorMock = vi.hoisted(() => {
   return { Editor, init, resize, destroy }
 })
 
-vi.mock('../../editor/Editor', () => ({ Editor: editorMock.Editor }))
+vi.mock('../../canvas/Editor', () => ({ Editor: editorMock.Editor }))
 
 import EditorView from './EditorView.vue'
 
@@ -93,7 +93,7 @@ function mountView() {
   })
 }
 
-function strategy(overrides: Partial<Strategy> = {}): Strategy {
+function strategyDto(overrides: Partial<StrategyDto> = {}): StrategyDto {
   return {
     id: 'strategy-1',
     name: 'Dust2 Execute',
@@ -134,10 +134,10 @@ describe('EditorView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     routeMock.query = {}
-    strategyStoreMock.loadStrategy.mockReset()
-    strategyStoreMock.loadStrategy.mockResolvedValue(null)
-    strategyStoreMock.currentErrorKey = null
-    strategyStoreMock.currentLoading = false
+    strategyStoreMock.loadStrategyDto.mockReset()
+    strategyStoreMock.loadStrategyDto.mockResolvedValue(null)
+    strategyStoreMock.currentStrategyErrorKey = null
+    strategyStoreMock.currentStrategyLoading = false
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
@@ -157,7 +157,7 @@ describe('EditorView', () => {
       i18n.global.t('editor.mapAreaLabel'),
     )
     expect(editorMock.Editor.instances).toHaveLength(1)
-    expect(editorMock.Editor.instances[0]!.options.strategy).toBeUndefined()
+    expect(editorMock.Editor.instances[0]!.options.playerMoveContext).toBeUndefined()
     expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_mirage'))
     expect(editorMock.init).toHaveBeenCalledTimes(1)
     expect(editorMock.init).toHaveBeenCalledWith(wrapper.get('.map-canvas__surface').element)
@@ -167,17 +167,17 @@ describe('EditorView', () => {
 
   it('lädt die Strategie und verwendet Map, ersten Schritt und ersten Spieler', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.loadStrategy.mockResolvedValue(strategy())
+    strategyStoreMock.loadStrategyDto.mockResolvedValue(strategyDto())
 
     const wrapper = mountView()
 
     await flushPromises()
 
-    expect(strategyStoreMock.loadStrategy).toHaveBeenCalledWith('strategy-1')
+    expect(strategyStoreMock.loadStrategyDto).toHaveBeenCalledWith('strategy-1')
 
     const options = editorMock.Editor.instances[0]!.options
 
-    expect(options.strategy).toEqual({
+    expect(options.playerMoveContext).toEqual({
       strategyId: 'strategy-1',
       stepId: 'step-1',
       playerId: 'player-1',
@@ -193,7 +193,7 @@ describe('EditorView', () => {
 
   it('zeigt einen Fehler bei unbekannter Map und startet den Editor nicht', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.loadStrategy.mockResolvedValue(strategy({ mapId: 'de_unknown' }))
+    strategyStoreMock.loadStrategyDto.mockResolvedValue(strategyDto({ mapId: 'de_unknown' }))
 
     const wrapper = mountView()
 
@@ -210,7 +210,7 @@ describe('EditorView', () => {
 
   it('zeigt einen Fehler beim Laden der Strategie und startet den Editor nicht', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.currentErrorKey = 'strategies.errors.notFound'
+    strategyStoreMock.currentStrategyErrorKey = 'strategies.errors.notFound'
 
     const wrapper = mountView()
 
@@ -225,8 +225,8 @@ describe('EditorView', () => {
 
   it('startet ohne Realtime-Kontext, wenn Schritt oder Spieler fehlen', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
-    strategyStoreMock.loadStrategy.mockResolvedValue(
-      strategy({
+    strategyStoreMock.loadStrategyDto.mockResolvedValue(
+      strategyDto({
         mapId: 'de_inferno',
         steps: [],
         team: { id: 'team-1', side: 'T', players: [] },
@@ -240,7 +240,7 @@ describe('EditorView', () => {
     const options = editorMock.Editor.instances[0]!.options
 
     expect(options.mapId).toBe('de_inferno')
-    expect(options.strategy).toBeUndefined()
+    expect(options.playerMoveContext).toBeUndefined()
     expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_inferno'))
     expect(wrapper.text()).toContain(i18n.global.t('editor.noStrategyPlayer'))
 

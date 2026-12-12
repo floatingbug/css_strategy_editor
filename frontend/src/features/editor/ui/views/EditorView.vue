@@ -5,10 +5,10 @@ import { useRoute } from 'vue-router'
 
 import { useStrategyStore } from '@/features/strategies/store/strategyStore'
 
-import type { PlayerMoveContext } from '../../application/models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
 import type { Strategy } from '../../domain/entities/strategy/Strategy'
 import type { Position } from '../../domain/valueObjects/Position'
-import { Editor } from '../../editor/Editor'
+import { Editor } from '../../canvas/Editor'
 import { toStrategyEntity } from '../../interface-adapters/mappers/toStrategyEntity'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
@@ -51,8 +51,8 @@ let editor: Editor | null = null
 let resizeObserver: ResizeObserver | null = null
 let disposed = false
 
-interface DerivedStrategyContext {
-  context?: PlayerMoveContext
+interface DerivedPlayerContext {
+  playerMoveContext?: PlayerMoveContext
   initialPosition: Position | null
 }
 
@@ -62,7 +62,7 @@ function readStrategyId(): string | null {
   return typeof value === 'string' && value ? value : null
 }
 
-function deriveStrategyContext(strategy: Strategy): DerivedStrategyContext {
+function derivePlayerContextFromStrategy(strategy: Strategy): DerivedPlayerContext {
   const step = [...strategy.steps].sort((first, second) => first.order - second.order)[0]
   const teamPlayer = strategy.team.players[0]
 
@@ -70,7 +70,7 @@ function deriveStrategyContext(strategy: Strategy): DerivedStrategyContext {
     return { initialPosition: null }
   }
 
-  const context: PlayerMoveContext = {
+  const playerMoveContext: PlayerMoveContext = {
     strategyId: strategy.id,
     stepId: step.id,
     playerId: teamPlayer.id,
@@ -80,7 +80,7 @@ function deriveStrategyContext(strategy: Strategy): DerivedStrategyContext {
   )?.position
 
   return {
-    context,
+    playerMoveContext,
     initialPosition: playerPosition ?? null,
   }
 }
@@ -98,7 +98,7 @@ onMounted(async () => {
   if (strategyId) {
     loadingStrategy.value = true
 
-    const strategyDto = await strategyStore.loadStrategy(strategyId)
+    const strategyDto = await strategyStore.loadStrategyDto(strategyId)
 
     loadingStrategy.value = false
 
@@ -107,7 +107,7 @@ onMounted(async () => {
     }
 
     if (!strategyDto) {
-      strategyErrorKey.value = strategyStore.currentErrorKey ?? 'editor.strategyLoadFailed'
+      strategyErrorKey.value = strategyStore.currentStrategyErrorKey ?? 'editor.strategyLoadFailed'
       return
     }
 
@@ -122,14 +122,16 @@ onMounted(async () => {
     activeMapId.value = strategy.mapId
   }
 
-  const derived = strategy ? deriveStrategyContext(strategy) : { initialPosition: null }
+  const derivedPlayerContext = strategy
+    ? derivePlayerContextFromStrategy(strategy)
+    : { initialPosition: null }
 
-  noStrategyPlayer.value = Boolean(strategy) && !derived.context
+  noStrategyPlayer.value = Boolean(strategy) && !derivedPlayerContext.playerMoveContext
 
   const instance = new Editor({
-    strategy: derived.context,
+    playerMoveContext: derivedPlayerContext.playerMoveContext,
     mapId: strategy?.mapId,
-    initialPosition: derived.initialPosition,
+    initialPosition: derivedPlayerContext.initialPosition,
     onPlayerPositionChange: editorStore.applyPlayerPositionChange,
   })
 

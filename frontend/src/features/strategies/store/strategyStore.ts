@@ -1,30 +1,34 @@
 import { defineStore } from 'pinia'
 
-import type { Strategy, StrategyCreateRequest, StrategySummary } from '@/shared/api/types'
+import type {
+  Strategy as StrategyDto,
+  StrategyCreateRequest,
+  StrategySummary,
+} from '@/shared/api/types'
 
 import { getStrategyErrorKey } from '../services/strategyErrors'
 import * as strategyService from '../services/strategyService'
 
 interface StrategyState {
   strategies: StrategySummary[]
-  currentStrategy: Strategy | null
+  currentStrategyDto: StrategyDto | null
   loading: boolean
-  currentLoading: boolean
+  currentStrategyLoading: boolean
   saving: boolean
   errorKey: string | null
-  currentErrorKey: string | null
+  currentStrategyErrorKey: string | null
   noticeKey: string | null
 }
 
 export const useStrategyStore = defineStore('strategy', {
   state: (): StrategyState => ({
     strategies: [],
-    currentStrategy: null,
+    currentStrategyDto: null,
     loading: false,
-    currentLoading: false,
+    currentStrategyLoading: false,
     saving: false,
     errorKey: null,
-    currentErrorKey: null,
+    currentStrategyErrorKey: null,
     noticeKey: null,
   }),
 
@@ -47,38 +51,38 @@ export const useStrategyStore = defineStore('strategy', {
       }
     },
 
-    async loadStrategy(strategyId: string): Promise<Strategy | null> {
-      this.currentLoading = true
-      this.currentErrorKey = null
-      this.currentStrategy = null
+    async loadStrategyDto(strategyId: string): Promise<StrategyDto | null> {
+      this.currentStrategyLoading = true
+      this.currentStrategyErrorKey = null
+      this.currentStrategyDto = null
 
       try {
-        const strategy = await strategyService.getStrategy(strategyId)
+        const strategyDto = await strategyService.getStrategy(strategyId)
 
-        this.currentStrategy = strategy
-        return strategy
+        this.currentStrategyDto = strategyDto
+        return strategyDto
       } catch (error) {
-        this.currentErrorKey = getStrategyErrorKey(error)
+        this.currentStrategyErrorKey = getStrategyErrorKey(error)
         return null
       } finally {
-        this.currentLoading = false
+        this.currentStrategyLoading = false
       }
     },
 
-    clearCurrentStrategy(): void {
-      this.currentStrategy = null
-      this.currentErrorKey = null
+    clearCurrentStrategyDto(): void {
+      this.currentStrategyDto = null
+      this.currentStrategyErrorKey = null
     },
 
-    async createStrategy(input: StrategyCreateRequest): Promise<Strategy | null> {
+    async createStrategy(input: StrategyCreateRequest): Promise<StrategyDto | null> {
       this.saving = true
       this.clearFeedback()
 
       try {
-        const strategy = await strategyService.createStrategy(input)
+        const strategyDto = await strategyService.createStrategy(input)
 
         this.noticeKey = 'strategies.notices.created'
-        return strategy
+        return strategyDto
       } catch (error) {
         this.errorKey = getStrategyErrorKey(error)
         return null
@@ -93,7 +97,9 @@ export const useStrategyStore = defineStore('strategy', {
 
       try {
         await strategyService.deleteStrategy(strategyId)
-        this.strategies = this.strategies.filter((strategy) => strategy.id !== strategyId)
+        this.strategies = this.strategies.filter(
+          (strategySummary) => strategySummary.id !== strategyId,
+        )
         this.noticeKey = 'strategies.notices.deleted'
       } catch (error) {
         this.errorKey = getStrategyErrorKey(error)

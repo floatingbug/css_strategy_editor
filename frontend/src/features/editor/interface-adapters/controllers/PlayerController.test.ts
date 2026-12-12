@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Point } from 'pixi.js'
 
-import type { PlayerMoveContext } from '../../application/models/MovePlayerMessage'
+import type { PlayerMoveContext } from '../../application/models/PlayerMoveContext'
 import type { PlayerPositionUpdatedMessage } from '../../application/models/PlayerPositionUpdatedMessage'
 import type { StrategyRealtimePort } from '../../application/ports/StrategyRealtimePort'
 import { ApplyPlayerPositionUpdateUseCase } from '../../application/useCases/ApplyPlayerPositionUpdateUseCase'
 import { MovePlayerUseCase } from '../../application/useCases/MovePlayerUseCase'
 import { Player } from '../../domain/entities/player/Player'
 import { Position } from '../../domain/valueObjects/Position'
-import { MapViewport } from '../../editor/pixi/MapViewport'
+import { MapViewport } from '../../canvas/pixi/MapViewport'
 import { PlayerController } from './PlayerController'
 
 const viewport = new MapViewport(800, 450, 2048, 2048)

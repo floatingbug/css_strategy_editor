@@ -306,7 +306,7 @@ describe('Editor', () => {
 
     const editor = new Editor({
       realtime,
-      strategy: {
+      playerMoveContext: {
         strategyId: 'strategy-1',
         stepId: 'step-1',
         playerId: 'player-1',

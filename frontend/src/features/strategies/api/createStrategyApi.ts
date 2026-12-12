@@ -1,8 +1,8 @@
 import { apiFetch } from '@/shared/api/apiFetch'
-import type { Strategy, StrategyCreateRequest } from '@/shared/api/types'
+import type { Strategy as StrategyDto, StrategyCreateRequest } from '@/shared/api/types'
 
-export function createStrategyApi(payload: StrategyCreateRequest): Promise<Strategy> {
-  return apiFetch<Strategy>('/strategies', {
+export function createStrategyApi(payload: StrategyCreateRequest): Promise<StrategyDto> {
+  return apiFetch<StrategyDto>('/strategies', {
     method: 'POST',
     body: payload,
   })
