@@ -8,9 +8,11 @@ Der Editor wird mit einer Strategie geöffnet:
 /editor?strategyId=<id>
 ```
 
-Der „Öffnen“-Button der Strategie-Liste übergibt die `strategyId`. Beim Laden
-werden die `mapId` der Strategie, der erste Schritt nach `order` und der erste
-Spieler aus `strategy.team.players` verwendet. Eine vorhandene Position aus
+Der „Öffnen“-Button der Strategie-Liste übergibt die `strategyId`. Die
+Server-Antwort wird im Frontend über einen Mapper in das Domain-Entity
+`domain/entities/strategy/Strategy` überführt. Beim Laden werden daraus die
+`mapId` der Strategie, der erste Schritt nach `order` und der erste Spieler aus
+`strategy.team.players` verwendet. Eine vorhandene Position aus
 `step.playerPositions` wird direkt übernommen. Der Kartenname der geladenen Map
 wird oberhalb der Karte angezeigt.
 
@@ -42,7 +44,8 @@ Echtzeit-Anbindung.
 | Client → Server | `strategy:leave` | Strategie-Room verlassen |
 | Client → Server | `player:move` | Vorläufige Position, keine Persistenz |
 | Client → Server | `player:move:end` | Finale Position, wird persistiert |
-| Server → Room | `player:position-updated` | Position mit `confirmed: true/false` |
+| Client → Server | `player:callout-request` | Callout für die Startposition per Ack |
+| Server → Room | `player:position-updated` | Position mit `callout`, `calloutMatchType` und `confirmed: true/false` |
 | Server → Sender | `player:move:rejected` | Ablehnung inkl. aktueller Serverposition |
 
 ## Client-Ablauf
@@ -57,21 +60,39 @@ Echtzeit-Anbindung.
 7. `PlayerContainer` setzt die PixiJS-Position.
 
 Der `PlayerController` kennt weder Socket.IO noch den Server. Die technische
-Kommunikation liegt vollständig im Adapter.
+Kommunikation liegt vollständig im Adapter. Das Frontend berechnet keine
+Callouts und enthält keine Kartenbereichsgeometrie; es zeigt nur die vom Server
+gelieferten Werte an.
+
+Nach dem Laden einer Startposition fragt der Editor den Callout per
+`player:callout-request` ab. Die Anfrage wird gepuffert, bis der Strategie-Room
+betreten wurde.
 
 ## Server-Ablauf
 
 1. Der Socket-Handler prüft Authentifizierung und Room-Mitgliedschaft.
-2. `player:move` validiert die Position und broadcastet sie an die anderen
-   Clients im Room.
+2. `player:move` validiert die Position, berechnet den Callout und broadcastet
+   beides an die anderen Clients im Room.
 3. `player:move:end` ruft den serverseitigen Service `commitPlayerPosition`
    auf, der die Position in `Step.playerPositions` schreibt und die Strategie
    persistiert.
-4. Danach wird die bestätigte Position an alle Clients im Room gesendet.
-5. Bei ungültigen Nachrichten oder Versionskonflikten erhält der Sender
+4. Danach wird die bestätigte Position inklusive Callout an alle Clients im
+   Room gesendet.
+5. `player:callout-request` berechnet den Callout für die Startposition und
+   antwortet per Ack, ohne zu persistieren oder zu broadcasten.
+6. Bei ungültigen Nachrichten oder Versionskonflikten erhält der Sender
    `player:move:rejected` mit der aktuellen verbindlichen Position.
 
 ## Callout
 
-Der Server berechnet derzeit keinen Callout. Die Echtzeit-Nachrichten enthalten
-deshalb `callout: null`. Die Callout-Ermittlung bleibt ein separater Schritt.
+Der Callout wird vollständig im Backend aus der normalisierten Position und der
+Karten-Geometrie berechnet:
+
+- exakter Polygontreffer → `calloutMatchType: 'exact'`
+- innerhalb der Kartensilhouette, aber in keinem Callout → nächstgelegener
+  Callout mit `calloutMatchType: 'nearest'`
+- außerhalb der Silhouette oder unbekannte Map → `callout: null`
+
+Der Callout wird nicht in der Strategie gespeichert. Das Frontend zeigt nur
+`callout` und `calloutMatchType` an; die Locale-Texte unterscheiden „Callout“
+und „Nächster Callout“.

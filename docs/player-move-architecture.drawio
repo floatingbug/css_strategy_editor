@@ -26,7 +26,7 @@
         <mxCell id="a4" value="4. StrategyRealtimePort&lt;br&gt;movePlayer / commitPlayerMove" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
           <mxGeometry x="60" y="370" width="260" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="a5" value="5. SocketStrategyRealtimeAdapter&lt;br&gt;player:move / player:move:end" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
+        <mxCell id="a5" value="5. SocketStrategyRealtimeAdapter&lt;br&gt;player:move / player:move:end&lt;br&gt;player:callout-request" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="laneA">
           <mxGeometry x="60" y="480" width="260" height="80" as="geometry" />
         </mxCell>
         <mxCell id="a6" value="Optimistischer Marker&lt;br&gt;nur Darstellung,&lt;br&gt;nicht bestätigt" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneA">
@@ -35,30 +35,36 @@
         <mxCell id="a7" value="Store-/Callout-Update&lt;br&gt;nur bei confirmed: true" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneA">
           <mxGeometry x="60" y="750" width="260" height="80" as="geometry" />
         </mxCell>
+        <mxCell id="a8" value="Startposition:&lt;br&gt;player:callout-request&lt;br&gt;→ Ack nur an den Sender" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneA">
+          <mxGeometry x="60" y="860" width="260" height="90" as="geometry" />
+        </mxCell>
 
         <mxCell id="s1" value="socketAuth (JWT)&lt;br&gt;strategy:join → Room + Zugriff prüfen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="50" width="320" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s2" value="Handler player:move&lt;br&gt;Position validieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+        <mxCell id="s2" value="Handler player:move&lt;br&gt;Position validieren&lt;br&gt;findCallout(mapId, position)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="160" width="320" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s3" value="socket.to(room)&lt;br&gt;player:position-updated&lt;br&gt;confirmed: false" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+        <mxCell id="s3" value="socket.to(room)&lt;br&gt;player:position-updated&lt;br&gt;callout + calloutMatchType&lt;br&gt;confirmed: false" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="270" width="320" height="80" as="geometry" />
         </mxCell>
         <mxCell id="s4" value="Handler player:move:end&lt;br&gt;Position validieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="380" width="320" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s5" value="services.commitPlayerPosition&lt;br&gt;Step.playerPositions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+        <mxCell id="s5" value="services.commitPlayerPosition&lt;br&gt;Step.playerPositions&lt;br&gt;+ Callout berechnen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="490" width="320" height="80" as="geometry" />
         </mxCell>
         <mxCell id="s6" value="MongoDB&lt;br&gt;versioniertes replaceStrategy" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="600" width="320" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="s7" value="io.to(room)&lt;br&gt;player:position-updated&lt;br&gt;confirmed: true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
+        <mxCell id="s7" value="io.to(room)&lt;br&gt;player:position-updated&lt;br&gt;callout + calloutMatchType&lt;br&gt;confirmed: true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="710" width="320" height="80" as="geometry" />
         </mxCell>
         <mxCell id="sErr" value="player:move:rejected&lt;br&gt;aktuelle Serverposition" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="laneS">
           <mxGeometry x="50" y="840" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="sCallout" value="Callout: findCallout&lt;br&gt;exakt → nearest&lt;br&gt;innerhalb der Silhouette&lt;br&gt;player:callout-request → Ack" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneS">
+          <mxGeometry x="50" y="930" width="320" height="60" as="geometry" />
         </mxCell>
 
         <mxCell id="c1" value="SocketStrategyRealtimeAdapter&lt;br&gt;empfängt player:position-updated" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC">
@@ -76,10 +82,10 @@
         <mxCell id="c5" value="PlayerContainer&lt;br&gt;PixiJS-Position aktualisieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="laneC">
           <mxGeometry x="50" y="600" width="300" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="nMove" value="&lt;b&gt;Client → Server&lt;/b&gt;&lt;br&gt;PlayerMoveMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneC">
+        <mxCell id="nMove" value="&lt;b&gt;Client → Server&lt;/b&gt;&lt;br&gt;PlayerMoveMessage&lt;br&gt;player:callout-request (Ack)&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneC">
           <mxGeometry x="50" y="20" width="400" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="nUpdated" value="&lt;b&gt;Server → Clients&lt;/b&gt;&lt;br&gt;PlayerPositionUpdatedMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;callout: string | null&lt;br&gt;confirmed: boolean&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneC">
+        <mxCell id="nUpdated" value="&lt;b&gt;Server → Clients&lt;/b&gt;&lt;br&gt;PlayerPositionUpdatedMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;callout: string | null&lt;br&gt;calloutMatchType: &#39;exact&#39; | &#39;nearest&#39; | null&lt;br&gt;confirmed: boolean&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="laneC">
           <mxGeometry x="50" y="750" width="400" height="150" as="geometry" />
         </mxCell>
 

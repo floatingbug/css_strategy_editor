@@ -13,6 +13,9 @@ Aktuell implementiert:
 - Editor mit genau einem Spieler
 - Startposition aus `Step.playerPositions`
 - Echtzeit-Vorschau während des Draggings und persistierter Commit beim Loslassen
+- serverseitige Callout-Erkennung aus normalisierten Positionen
+- exakter und nächstgelegener Callout mit `calloutMatchType`
+- Start-Callout per Socket-Ack
 
 Noch nicht implementiert:
 
@@ -22,7 +25,6 @@ Noch nicht implementiert:
 - Schrittauswahl im Editor
 - Duplizieren von Schritten
 - Abspielen einer Strategie
-- serverseitige Callout-Erkennung
 
 ## Speichern von Koordinaten
 
@@ -150,6 +152,9 @@ Implementiert:
 - Temporäre Drag-Vorschauen werden nicht dauerhaft gespeichert.
 - Vorschauen werden nur an die anderen Clients im Strategie-Room gesendet.
 - Der Commit wird an alle Clients inklusive Sender bestätigt.
+- Der Server berechnet den Callout für Vorschau, Commit und Startposition.
+- Callouts werden nicht persistiert, sondern bei Bedarf aus Position und
+  Karten-Geometrie berechnet.
 
 Noch nicht implementiert:
 
@@ -157,25 +162,56 @@ Noch nicht implementiert:
 - Auswahl eines Strategie-Schritts im Editor
 - Darstellung mehrerer Spieler pro Client
 
-## Berechnung Koordinate → Kartenbereich
+## Berechnung Koordinate → Callout
 
-> Aktuell nicht implementiert. Der Server berechnet keine Callouts. Die
-> Echtzeit-Nachrichten senden deshalb `callout: null`. Die frühere
-> Client-Implementierung (`MapArea`, `MapAreaService`, generierte Callout-Daten)
-> liegt unter `backup/client-removed/`. Eine serverseitige Umsetzung ist geplant.
+Die Callout-Erkennung läuft vollständig im Backend unter
+`backend/src/features/map/`. Das Frontend enthält keine Kartenbereichs- oder
+Callout-Geometrie und führt keine Point-in-Polygon- oder Distanzberechnung aus.
 
-### MapArea (geplant)
+### Datenmodell
 
-- Jede Karte kann mehrere definierte Bereiche besitzen (z. B. A-Spot, B-Spot, Mid, T-Spawn).
-- Bereiche werden als Polygone definiert.
-- Die Eckpunkte der Polygone verwenden normalisierte Koordinaten zwischen `0` und `1`.
-- Jeder Bereich besitzt eine eindeutige ID und einen Namen.
+- `MapCalloutData` enthält `mapId`, `silhouette` und `areas`.
+- `MapArea` ist ein benannter Bereich mit einem oder mehreren Polygonen.
+- `Polygon` besteht aus einem Außenring und optionalen inneren Löchern.
+- `MapSilhouette` begrenzt die begehbare Fläche der Karte.
+- Alle Koordinaten sind normalisiert zwischen `0` und `1`.
+- Die generierten Geometrien für `de_mirage`, `de_dust2` und `de_inferno`
+  liegen unter `backend/src/features/map/data/generated/`.
 
-### MapAreaService (geplant)
+### MapAreaService
 
-Datei: Server-Domain (früher `domain/services/MapAreaService.ts`, jetzt Backup)
+- `findAreaAtPosition()` ermittelt den exakten Kartenbereich einer Position.
+- Die Ermittlung erfolgt durch einen Point-in-Polygon-Algorithmus inklusive
+  Kanten, Löchern und mehrteiligen Polygonen.
+- Liegt die Position in mehreren Bereichen, gewinnt der erste Eintrag in
+  `areas`.
 
-- `findAreaAtPosition()` ermittelt anhand einer Position, in welchem Kartenbereich sich ein Spieler befindet.
-- Die Ermittlung erfolgt durch einen Point-in-Polygon-Algorithmus.
-- Liegt die Position in keinem definierten Bereich, wird `null` zurückgegeben.
-- Liegt die Position in mehreren Bereichen, gilt eine festgelegte Priorität der Bereiche.
+### findCallout
+
+- `findCallout(mapId, position)` liefert einen `CalloutResult`.
+- Exakter Polygontreffer → `matchType: 'exact'`.
+- Innerhalb der Silhouette, aber in keinem Callout → nächstgelegener Callout
+  mit `matchType: 'nearest'`.
+- Außerhalb der Silhouette → `null`.
+- Unbekannte `mapId` oder fehlende Geometrie → `null`.
+- Der Callout wird nicht persistiert.
+
+### Übertragung
+
+- `player:move` und `player:move:end` enthalten `callout` und
+  `calloutMatchType`.
+- `player:callout-request` liefert den Callout für die Startposition per Ack,
+  ohne zu persistieren oder zu broadcasten.
+- Das Frontend zeigt nur `callout` und `calloutMatchType` an.
+
+## Herkunft der Callout-Geometrien
+
+- Die Callout-Geometrien wurden aus extrahierten CS2-Callout-Daten und den
+  Radar-/SVG-Silhouetten der Karten abgeleitet.
+- Die Radar- und SVG-Assets unter
+  `frontend/src/features/editor/assets/maps/` stammen von **setpos.gg** und
+  stehen unter **CC BY 4.0**.
+- Die Rechte an den abgeleiteten Callout-Geometrien sind nicht abschließend
+  geklärt.
+- Die generierten Dateien liegen versioniert unter
+  `backend/src/features/map/data/generated/`.

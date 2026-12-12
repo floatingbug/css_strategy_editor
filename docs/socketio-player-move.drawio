@@ -14,13 +14,13 @@
         <mxCell id="preview" value="player:move&lt;br&gt;Vorschau, gedrosselt (25 Hz)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
           <mxGeometry x="100" y="220" width="280" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="previewServer" value="Server: Handler player:move&lt;br&gt;Position validieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="previewServer" value="Server: Handler player:move&lt;br&gt;Position validieren&lt;br&gt;Callout berechnen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="100" y="320" width="280" height="70" as="geometry" />
         </mxCell>
         <mxCell id="previewValid" value="gültig?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="130" y="420" width="220" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="previewBroadcast" value="socket.to(room)&lt;br&gt;player:position-updated&lt;br&gt;confirmed: false" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="previewBroadcast" value="socket.to(room)&lt;br&gt;player:position-updated&lt;br&gt;callout + calloutMatchType&lt;br&gt;confirmed: false" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="100" y="540" width="280" height="80" as="geometry" />
         </mxCell>
         <mxCell id="previewClients" value="andere Clients aktualisieren&lt;br&gt;ihre Darstellung" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
@@ -36,13 +36,13 @@
         <mxCell id="commitValid" value="gültig?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="730" y="420" width="220" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="commitService" value="commitPlayerPosition&lt;br&gt;Step.playerPositions aktualisieren" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="commitService" value="commitPlayerPosition&lt;br&gt;Step.playerPositions aktualisieren&lt;br&gt;Callout berechnen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="700" y="540" width="280" height="70" as="geometry" />
         </mxCell>
         <mxCell id="mongo" value="MongoDB&lt;br&gt;versioniert speichern" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
           <mxGeometry x="700" y="640" width="280" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="confirm" value="io.to(room)&lt;br&gt;player:position-updated&lt;br&gt;confirmed: true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="confirm" value="io.to(room)&lt;br&gt;player:position-updated&lt;br&gt;callout + calloutMatchType&lt;br&gt;confirmed: true" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="700" y="750" width="280" height="80" as="geometry" />
         </mxCell>
         <mxCell id="allClients" value="alle Clients aktualisieren&lt;br&gt;ihre Darstellung" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" vertex="1" parent="1">
@@ -52,11 +52,14 @@
         <mxCell id="reject" value="player:move:rejected&lt;br&gt;aktuelle Serverposition" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
           <mxGeometry x="400" y="870" width="260" height="60" as="geometry" />
         </mxCell>
+        <mxCell id="nStartCallout" value="Startposition:&lt;br&gt;player:callout-request&lt;br&gt;→ Ack (callout + matchType)&lt;br&gt;keine Persistenz, kein Broadcast" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="1">
+          <mxGeometry x="100" y="760" width="280" height="90" as="geometry" />
+        </mxCell>
 
         <mxCell id="nMove" value="&lt;b&gt;Client → Server&lt;/b&gt;&lt;br&gt;PlayerMoveMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="1">
           <mxGeometry x="1020" y="180" width="260" height="180" as="geometry" />
         </mxCell>
-        <mxCell id="nUpdated" value="&lt;b&gt;Server → Clients&lt;/b&gt;&lt;br&gt;PlayerPositionUpdatedMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;callout: string | null&lt;br&gt;confirmed: boolean&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="1">
+        <mxCell id="nUpdated" value="&lt;b&gt;Server → Clients&lt;/b&gt;&lt;br&gt;PlayerPositionUpdatedMessage&lt;br&gt;{&lt;br&gt;strategyId: string&lt;br&gt;stepId: string&lt;br&gt;playerId: string&lt;br&gt;position: Position&lt;br&gt;callout: string | null&lt;br&gt;calloutMatchType: &#39;exact&#39; | &#39;nearest&#39; | null&lt;br&gt;confirmed: boolean&lt;br&gt;}" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="1">
           <mxGeometry x="1020" y="500" width="260" height="220" as="geometry" />
         </mxCell>
         <mxCell id="nPreviewNote" value="Vorschau:&lt;br&gt;keine Persistenz" style="shape=note;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=6;fillColor=#fff2cc;strokeColor=#d6b656;size=16;" vertex="1" parent="1">

@@ -17,6 +17,7 @@ Bereits umgesetzt:
 - Echtzeit-Synchronisation der Spielerposition über Socket.IO
 - Vorschau während des Draggings ohne Persistenz
 - persistierter Commit beim Loslassen mit Bestätigung an alle Clients
+- serverseitige Callout-Erkennung (exakt und nächstgelegen)
 
 Noch nicht umgesetzt:
 
@@ -25,7 +26,6 @@ Noch nicht umgesetzt:
 - Zoom und Pan
 - Schrittauswahl und Schritt-Duplizierung im Editor
 - Abspielen einer Strategie
-- serverseitige Callout-Erkennung
 
 ## Technische Leitplanken
 
