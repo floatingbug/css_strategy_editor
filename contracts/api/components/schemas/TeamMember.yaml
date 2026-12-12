@@ -1,0 +1,28 @@
+type: object
+additionalProperties: false
+required:
+  - userId
+  - userNumber
+  - name
+  - email
+  - role
+  - joinedAt
+properties:
+  userId:
+    type: string
+  userNumber:
+    type: integer
+    minimum: 100000
+    maximum: 999999
+  name:
+    type: string
+  email:
+    type: string
+  role:
+    type: string
+    enum:
+      - owner
+      - member
+  joinedAt:
+    type: string
+    format: date-time

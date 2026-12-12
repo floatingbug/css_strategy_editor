@@ -23,6 +23,10 @@ tags:
     description: Current user and public user lookup.
   - name: Account
     description: Account updates and email-change confirmation.
+  - name: Strategies
+    description: Create, read, update and delete own strategy documents.
+  - name: Teams
+    description: Manage teams and their members.
 paths:
   /auth/sign-up:
     $ref: paths/auth_sign-up.yaml
@@ -46,6 +50,22 @@ paths:
     $ref: paths/account.yaml
   /account/confirm-email:
     $ref: paths/account_confirm-email.yaml
+  /strategies:
+    $ref: paths/strategies.yaml
+  /strategies/{strategyId}:
+    $ref: paths/strategies_{strategyId}.yaml
+  /strategies/{strategyId}/steps/{stepId}/players/{playerId}:
+    $ref: paths/strategies_{strategyId}_steps_{stepId}_players_{playerId}.yaml
+  /strategies/{strategyId}/steps/{stepId}/bots/{botId}:
+    $ref: paths/strategies_{strategyId}_steps_{stepId}_bots_{botId}.yaml
+  /teams:
+    $ref: paths/teams.yaml
+  /teams/{teamId}:
+    $ref: paths/teams_{teamId}.yaml
+  /teams/{teamId}/members:
+    $ref: paths/teams_{teamId}_members.yaml
+  /teams/{teamId}/members/{userId}:
+    $ref: paths/teams_{teamId}_members_{userId}.yaml
 components:
   securitySchemes:
     bearerAuth:

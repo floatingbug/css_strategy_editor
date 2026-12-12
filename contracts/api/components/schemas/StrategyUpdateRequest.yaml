@@ -1,0 +1,30 @@
+type: object
+additionalProperties: false
+required:
+  - name
+  - mapId
+  - team
+  - bots
+  - steps
+  - version
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 120
+  mapId:
+    type: string
+    minLength: 1
+  team:
+    $ref: StrategyTeam.yaml
+  bots:
+    type: array
+    items:
+      $ref: StrategyBot.yaml
+  steps:
+    type: array
+    items:
+      $ref: StrategyStep.yaml
+  version:
+    type: integer
+    minimum: 1

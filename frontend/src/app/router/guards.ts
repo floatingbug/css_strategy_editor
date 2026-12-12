@@ -18,6 +18,10 @@ export function installAuthGuard(router: Router): void {
       await authStore.restoreSession()
     }
 
+    if (to.path === '/') {
+      return { name: authStore.isAuthenticated ? 'dashboard' : 'home' }
+    }
+
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
 
     if (requiresAuth && !authStore.isAuthenticated) {

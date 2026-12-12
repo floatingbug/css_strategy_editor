@@ -1,0 +1,50 @@
+get:
+  tags:
+    - Strategies
+  operationId: listStrategies
+  summary: List own strategies
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Own strategies, newest first.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../components/schemas/StrategySummary.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml
+post:
+  tags:
+    - Strategies
+  operationId: createStrategy
+  summary: Create a strategy
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/StrategyCreateRequest.yaml
+  responses:
+    '201':
+      description: Strategy created.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Strategy.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

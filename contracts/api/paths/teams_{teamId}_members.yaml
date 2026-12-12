@@ -1,0 +1,46 @@
+parameters:
+  - name: teamId
+    in: path
+    required: true
+    schema:
+      type: string
+post:
+  tags:
+    - Teams
+  operationId: addTeamMember
+  summary: Add a user to a team
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/TeamMemberAddRequest.yaml
+  responses:
+    '200':
+      description: Team with the new member.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Team.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Team or user not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '409':
+      description: User is already a member.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

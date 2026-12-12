@@ -1,0 +1,24 @@
+type: object
+additionalProperties: false
+required:
+  - id
+  - name
+  - mapId
+  - updatedAt
+  - version
+properties:
+  id:
+    type: string
+    minLength: 1
+  name:
+    type: string
+    minLength: 1
+  mapId:
+    type: string
+    minLength: 1
+  updatedAt:
+    type: string
+    format: date-time
+  version:
+    type: integer
+    minimum: 1

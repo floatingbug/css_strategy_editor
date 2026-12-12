@@ -1,0 +1,56 @@
+parameters:
+  - name: strategyId
+    in: path
+    required: true
+    schema:
+      type: string
+  - name: stepId
+    in: path
+    required: true
+    schema:
+      type: string
+  - name: botId
+    in: path
+    required: true
+    schema:
+      type: string
+patch:
+  tags:
+    - Strategies
+  operationId: updateBotPosition
+  summary: Move a bot on a strategy step
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/StrategyPositionUpdateRequest.yaml
+  responses:
+    '200':
+      description: Updated strategy.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Strategy.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Strategy, step or bot position not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '409':
+      description: Strategy version conflict.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

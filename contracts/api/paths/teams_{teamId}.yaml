@@ -1,0 +1,94 @@
+parameters:
+  - name: teamId
+    in: path
+    required: true
+    schema:
+      type: string
+get:
+  tags:
+    - Teams
+  operationId: getTeam
+  summary: Get a team
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Team.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Team.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Team not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml
+patch:
+  tags:
+    - Teams
+  operationId: updateTeam
+  summary: Rename a team
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/TeamUpdateRequest.yaml
+  responses:
+    '200':
+      description: Team updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Team.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Team not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '409':
+      description: Team version conflict.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml
+delete:
+  tags:
+    - Teams
+  operationId: deleteTeam
+  summary: Delete a team
+  security:
+    - bearerAuth: []
+  responses:
+    '204':
+      description: Team deleted.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Team not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

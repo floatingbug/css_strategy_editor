@@ -1,27 +1,23 @@
 import { autoDetectRenderer, Ticker } from 'pixi.js'
 import type { Renderer } from 'pixi.js'
 
-import type { PlayerCalloutState } from '../application/models/PlayerCalloutState'
-import { FindCalloutUseCase } from '../application/useCases/FindCalloutUseCase'
+import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
 import { UpdatePlayerPositionUseCase } from '../application/useCases/UpdatePlayerPositionUseCase'
 import { Player } from '../domain/entities/player/Player'
-import { MapAreaDistanceService } from '../domain/services/MapAreaDistanceService'
-import { MapAreaService } from '../domain/services/MapAreaService'
 import { PlayerController } from '../interface-adapters/controllers/PlayerController'
 import { mirage } from '../maps/definitions/mirage'
-import { CalloutContainer } from './pixi/containers/CalloutContainer'
 import type { MapContainer } from './pixi/containers/MapContainer'
 import { MirageContainer } from './pixi/containers/MirageContainer'
 import { PlayerContainer } from './pixi/containers/PlayerContainer'
+
+export type { PlayerPositionChange }
 
 const PLAYER_ID = 'player-1'
 const BACKGROUND_COLOR = 0x0b1220
 const MIN_SIZE = 1
 
-export type PlayerCalloutChange = PlayerCalloutState
-
 export interface EditorOptions {
-  readonly onPlayerCalloutChange?: (change: PlayerCalloutChange) => void
+  readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
 }
 
 // Pixi needs positive dimensions; fall back to 1px for hidden hosts.
@@ -37,13 +33,13 @@ function measure(host: HTMLElement): { width: number; height: number } {
  * and the player controller, and owns their lifecycle.
  */
 export class Editor {
-  private readonly onPlayerCalloutChange: (change: PlayerCalloutChange) => void
+  private readonly onPlayerPositionChange: (change: PlayerPositionChange) => void
   private renderer: Renderer | null = null
   private ticker: Ticker | null = null
   private mapContainer: MapContainer | null = null
 
   constructor(options: EditorOptions = {}) {
-    this.onPlayerCalloutChange = options.onPlayerCalloutChange ?? (() => undefined)
+    this.onPlayerPositionChange = options.onPlayerPositionChange ?? (() => undefined)
   }
 
   async init(host: HTMLElement): Promise<void> {
@@ -68,34 +64,21 @@ export class Editor {
     host.appendChild(renderer.canvas)
     this.renderer = renderer
 
-    // Build the player and the use cases.
-    const mapAreaService = new MapAreaService()
-    const mapAreaDistanceService = new MapAreaDistanceService()
+    // Build the player and the use case.
     const player = new Player(PLAYER_ID, mirage.id)
-    const updatePlayerPositionUseCase = new UpdatePlayerPositionUseCase(
-      player,
-      mirage,
-      mapAreaService,
-    )
-    const findCalloutUseCase = new FindCalloutUseCase(
-      mirage,
-      mapAreaService,
-      mapAreaDistanceService,
-    )
+    const updatePlayerPositionUseCase = new UpdatePlayerPositionUseCase(player)
 
-    // Wire the use cases into the controller.
+    // Wire the use case into the controller. The callout comes from the server.
     const playerController = new PlayerController({
       updatePlayerPositionUseCase,
-      findCalloutUseCase,
-      onCalloutChange: this.onPlayerCalloutChange,
+      onPlayerPositionChange: this.onPlayerPositionChange,
     })
 
     // Create every child container in the composition root.
-    const calloutContainer = new CalloutContainer(mirage.areas)
     const playerContainer = new PlayerContainer(playerController)
 
-    // The map container is the main stage and receives its child containers.
-    const mapContainer = new MirageContainer(renderer.screen, calloutContainer, playerContainer)
+    // The map container is the main stage and receives its child container.
+    const mapContainer = new MirageContainer(renderer.screen, playerContainer)
 
     this.mapContainer = mapContainer
 

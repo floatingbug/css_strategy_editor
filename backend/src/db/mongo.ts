@@ -16,6 +16,17 @@ async function ensureIndexes(database: Db): Promise<void> {
         await database
             .collection('users')
             .createIndex(
+                { userNumber: 1 },
+                {
+                    unique: true,
+                    partialFilterExpression: { userNumber: { $type: 'number' } },
+                    name: 'uniq_users_userNumber',
+                }
+            );
+
+        await database
+            .collection('users')
+            .createIndex(
                 { email: 1 },
                 { unique: true, name: 'uniq_users_email' }
             );

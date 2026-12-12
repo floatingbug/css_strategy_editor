@@ -7,6 +7,7 @@ const { hashPassword } = password;
 
 const TEST_USER_COUNT = 8;
 const EMAIL_DOMAIN = 'example.test';
+const USER_NUMBER_BASE = 900_000;
 
 function nameFor(index: number): string {
     return index === 1 ? 'user' : `user${index}`;
@@ -20,41 +21,44 @@ async function main(): Promise<void> {
     await connect();
 
     const users = getDb().collection<UserDocument>('users');
+    const testEmailPattern = new RegExp(`@${EMAIL_DOMAIN.replace(/\./g, '\\.')}$`);
+
+    const deleted = await users.deleteMany({ email: testEmailPattern });
     const createdAt = new Date();
+    const documents: UserDocument[] = [];
 
     for (let index = 1; index <= TEST_USER_COUNT; index += 1) {
         const name = nameFor(index);
         const email = `${name}@${EMAIL_DOMAIN}`;
         const hashedPassword = await hashPassword(name);
 
-        await users.updateOne(
-            { name },
-            {
-                $set: {
-                    name,
-                    email,
-                    password: hashedPassword,
-                    emailVerified: true,
-                    pendingEmail: null,
-                    pendingEmailToken: null,
-                    pendingEmailExpiresAt: null,
-                    emailTokenHash: null,
-                    emailTokenExpiresAt: null,
-                    passwordResetTokenHash: null,
-                    passwordResetExpiresAt: null,
-                    emailChangeLastRequestedAt: null,
-                },
-                $setOnInsert: { createdAt },
-            },
-            { upsert: true },
-        );
-
-        console.log(`${name} // ${name}`);
+        documents.push({
+            userNumber: USER_NUMBER_BASE + index,
+            name,
+            email,
+            password: hashedPassword,
+            emailVerified: true,
+            pendingEmail: null,
+            pendingEmailToken: null,
+            pendingEmailExpiresAt: null,
+            emailTokenHash: null,
+            emailTokenExpiresAt: null,
+            passwordResetTokenHash: null,
+            passwordResetExpiresAt: null,
+            emailChangeLastRequestedAt: null,
+            createdAt,
+        });
     }
 
+    const inserted = await users.insertMany(documents);
+
     console.log(
-        `\n${TEST_USER_COUNT} Test-User in "${config.dbName}" angelegt bzw. aktualisiert.`
+        `${deleted.deletedCount} bestehende Test-User gelöscht, ${inserted.insertedCount} Test-User neu angelegt.`
     );
+
+    for (const document of documents) {
+        console.log(`${document.name} // ${document.name} // #${document.userNumber}`);
+    }
 }
 
 main()

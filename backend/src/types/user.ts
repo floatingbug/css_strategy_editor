@@ -2,6 +2,7 @@ import type { ObjectId, OptionalId, WithId } from 'mongodb';
 
 export interface UserDocument {
     _id?: ObjectId;
+    userNumber: number;
     name: string;
     email: string;
     pendingEmail: string | null;
@@ -23,6 +24,7 @@ export type UserRecord = WithId<UserDocument>;
 
 export interface PublicUser {
     id: string;
+    userNumber: number;
     name: string;
     email: string;
 }

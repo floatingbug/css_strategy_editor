@@ -116,6 +116,10 @@ Editor.resize(w, h)
 
 ## Berechnung Koordinate → Kartenbereich
 
+> Die Callout-Erkennung läuft serverseitig. Die frühere Client-Implementierung
+> (`MapArea`, `MapAreaService`, generierte Callout-Daten) liegt unter
+> `backup/client-removed/`.
+
 ### MapArea
 
 - Jede Karte kann mehrere definierte Bereiche besitzen (z. B. A-Spot, B-Spot, Mid, T-Spawn).
@@ -125,7 +129,7 @@ Editor.resize(w, h)
 
 ### MapAreaService
 
-Datei: `domain/services/MapAreaService.ts`
+Datei: Server-Domain (früher `domain/services/MapAreaService.ts`, jetzt Backup)
 
 - `findAreaAtPosition():` Ermittelt anhand einer Position, in welchem Kartenbereich sich ein Spieler befindet.
 - Die Ermittlung erfolgt durch einen Point-in-Polygon-Algorithmus.

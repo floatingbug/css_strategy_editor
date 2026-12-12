@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 
 import { Sidebar, Topbar, UserMenu } from '@/shared/components'
 import { useAuthStore } from '@/features/auth/store/authStore'
 
+const { t } = useI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 
@@ -16,6 +18,23 @@ async function onSignOut() {
 <template>
   <div class="app-layout">
     <Topbar class="topbar">
+      <template #start>
+        <nav class="topbar-nav" :aria-label="t('nav.main')">
+          <RouterLink class="nav-link" :to="{ name: 'dashboard' }">
+            {{ t('nav.dashboard') }}
+          </RouterLink>
+          <RouterLink class="nav-link" :to="{ name: 'editor' }">
+            {{ t('nav.editor') }}
+          </RouterLink>
+          <RouterLink class="nav-link" :to="{ name: 'strategies' }">
+            {{ t('nav.strategies') }}
+          </RouterLink>
+          <RouterLink class="nav-link" :to="{ name: 'teams' }">
+            {{ t('nav.teams') }}
+          </RouterLink>
+        </nav>
+      </template>
+
       <template #end>
         <div class="topbar-end">
           <UserMenu
@@ -27,7 +46,20 @@ async function onSignOut() {
       </template>
     </Topbar>
 
-    <Sidebar class="sidebar" />
+    <Sidebar class="sidebar">
+      <RouterLink class="nav-link" :to="{ name: 'dashboard' }">
+        {{ t('nav.dashboard') }}
+      </RouterLink>
+      <RouterLink class="nav-link" :to="{ name: 'editor' }">
+        {{ t('nav.editor') }}
+      </RouterLink>
+      <RouterLink class="nav-link" :to="{ name: 'strategies' }">
+        {{ t('nav.strategies') }}
+      </RouterLink>
+      <RouterLink class="nav-link" :to="{ name: 'teams' }">
+        {{ t('nav.teams') }}
+      </RouterLink>
+    </Sidebar>
 
     <div class="main">
       <RouterView />
@@ -48,6 +80,34 @@ async function onSignOut() {
   position: sticky;
   top: 0;
   z-index: var(--z-topbar);
+}
+
+.topbar-nav {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.nav-link {
+  display: block;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.nav-link:hover {
+  color: var(--color-text);
+  background-color: var(--color-bg-muted);
+}
+
+.nav-link.router-link-active {
+  color: var(--color-primary-contrast);
+  background-color: var(--color-primary);
 }
 
 .sidebar {
@@ -82,6 +142,10 @@ async function onSignOut() {
 
   .sidebar {
     display: block;
+  }
+
+  .topbar-nav {
+    display: none;
   }
 }
 </style>

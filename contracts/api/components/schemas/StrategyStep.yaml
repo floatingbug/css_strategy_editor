@@ -1,0 +1,26 @@
+type: object
+additionalProperties: false
+required:
+  - id
+  - name
+  - order
+  - playerPositions
+  - botPositions
+properties:
+  id:
+    type: string
+    minLength: 1
+  name:
+    type: string
+    minLength: 1
+  order:
+    type: integer
+    minimum: 0
+  playerPositions:
+    type: array
+    items:
+      $ref: StrategyPlayerPosition.yaml
+  botPositions:
+    type: array
+    items:
+      $ref: StrategyBotPosition.yaml

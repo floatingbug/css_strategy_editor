@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required:
+  - position
+  - version
+properties:
+  position:
+    $ref: StrategyPosition.yaml
+  version:
+    type: integer
+    minimum: 1

@@ -1,0 +1,19 @@
+type: object
+additionalProperties: false
+required:
+  - id
+  - side
+  - players
+properties:
+  id:
+    type: string
+    minLength: 1
+  side:
+    type: string
+    enum:
+      - T
+      - CT
+  players:
+    type: array
+    items:
+      $ref: StrategyTeamPlayer.yaml

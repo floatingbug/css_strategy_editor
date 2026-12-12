@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required:
+  - botId
+  - position
+properties:
+  botId:
+    type: string
+    minLength: 1
+  position:
+    $ref: StrategyPosition.yaml

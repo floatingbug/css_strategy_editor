@@ -1,0 +1,9 @@
+type: object
+additionalProperties: false
+required:
+  - identifier
+properties:
+  identifier:
+    type: string
+    minLength: 1
+    description: Email, name or six-digit user number.

@@ -1,15 +1,11 @@
-import { Position } from './Position'
+import type { Position } from './Position'
 
 /**
- * Normalisierte Position eines bestimmten Spielers. `playerId` ordnet die
- * Position eindeutig einem Spieler zu.
+ * Position eines Spielers innerhalb eines Strategie-Schritts.
  */
-export class PlayerPosition extends Position {
+export class PlayerPosition {
   constructor(
     readonly playerId: string,
-    x: number,
-    y: number,
-  ) {
-    super(x, y)
-  }
+    readonly position: Position,
+  ) {}
 }

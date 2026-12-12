@@ -76,7 +76,7 @@ describe('SignInView', () => {
   it('meldet an und leitet zur Startseite', async () => {
     mockedAuthService.signIn.mockResolvedValue({
       accessToken: 'token-1',
-      user: { id: '1', name: 'Tommy', email: 't@example.com' },
+      user: { id: '1', userNumber: 123456, name: 'Tommy', email: 't@example.com' },
     })
 
     const { wrapper, router } = await mountView()
@@ -93,7 +93,7 @@ describe('SignInView', () => {
   it('nutzt ein sicheres Redirect-Ziel', async () => {
     mockedAuthService.signIn.mockResolvedValue({
       accessToken: 'token-1',
-      user: { id: '1', name: 'Tommy', email: 't@example.com' },
+      user: { id: '1', userNumber: 123456, name: 'Tommy', email: 't@example.com' },
     })
 
     const { wrapper, router } = await mountView({ redirect: '/auth/sign-up' })
@@ -106,7 +106,7 @@ describe('SignInView', () => {
   it('ignoriert externe Redirect-Ziele', async () => {
     mockedAuthService.signIn.mockResolvedValue({
       accessToken: 'token-1',
-      user: { id: '1', name: 'Tommy', email: 't@example.com' },
+      user: { id: '1', userNumber: 123456, name: 'Tommy', email: 't@example.com' },
     })
 
     const { wrapper, router } = await mountView({ redirect: '//evil.example' })

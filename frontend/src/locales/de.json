@@ -5,7 +5,11 @@
   "nav": {
     "main": "Hauptnavigation",
     "home": "Start",
-    "account": "Konto"
+    "account": "Konto",
+    "editor": "Editor",
+    "teams": "Teams",
+    "dashboard": "Dashboard",
+    "strategies": "Strategien"
   },
   "user": {
     "menu": "Benutzermenü",
@@ -96,5 +100,110 @@
   },
   "footer": {
     "copyright": "© {year} css_strats"
+  },
+  "teams": {
+    "title": "Teams",
+    "subtitle": "Verwalte Teams und füge App-User als Mitglieder hinzu.",
+    "createTitle": "Team erstellen",
+    "name": "Teamname",
+    "namePlaceholder": "z. B. Mirage Team",
+    "create": "Team erstellen",
+    "listTitle": "Deine Teams",
+    "empty": "Du bist noch in keinem Team.",
+    "loading": "Teams werden geladen …",
+    "selectHint": "Wähle ein Team aus, um Mitglieder zu verwalten.",
+    "membersTitle": "Mitglieder",
+    "memberCount": "{count} Mitglieder",
+    "roleOwner": "Owner",
+    "roleMember": "Mitglied",
+    "remove": "Entfernen",
+    "removeLabel": "{name} entfernen",
+    "addMemberTitle": "App-User hinzufügen",
+    "identifier": "Name, E-Mail oder User-Nummer",
+    "identifierHint": "Zum Beispiel team-bob, bob{'@'}example.com oder 200002.",
+    "addMember": "Hinzufügen",
+    "renameTitle": "Team umbenennen",
+    "rename": "Umbenennen",
+    "delete": "Team löschen",
+    "deleteConfirm": "Wirklich löschen?",
+    "cancel": "Abbrechen",
+    "ownerOnlyHint": "Nur der Owner kann Mitglieder verwalten.",
+    "errors": {
+      "requiredName": "Bitte gib einen Teamnamen ein.",
+      "requiredIdentifier": "Bitte gib einen Identifier ein.",
+      "invalidInput": "Bitte prüfe deine Eingaben.",
+      "unauthorized": "Bitte melde dich erneut an.",
+      "notFound": "Team oder User wurde nicht gefunden.",
+      "conflict": "Die Änderung steht in Konflikt mit dem aktuellen Stand.",
+      "memberExists": "Dieser User ist bereits Mitglied.",
+      "versionConflict": "Das Team wurde inzwischen geändert. Bitte lade neu.",
+      "network": "Der Server ist nicht erreichbar.",
+      "generic": "Etwas ist schiefgelaufen."
+    },
+    "notices": {
+      "created": "Team erstellt.",
+      "memberAdded": "Mitglied hinzugefügt.",
+      "memberRemoved": "Mitglied entfernt.",
+      "renamed": "Team umbenannt.",
+      "deleted": "Team gelöscht."
+    }
+  },
+  "home": {
+    "eyebrow": "Counter-Strike Strategieplanung",
+    "title": "Plane deine Strategien visuell",
+    "description": "Positioniere Spieler, zeichne Laufwege und teile Strategien mit deinem Team.",
+    "signInHint": "Melde dich an, um deine Strategien und Teams zu verwalten.",
+    "features": {
+      "editor": {
+        "title": "Strategie-Editor",
+        "description": "Positioniere Spieler und plane Schritte auf echten CS2-Maps."
+      },
+      "teams": {
+        "title": "Teams",
+        "description": "Verwalte Mitglieder und arbeite gemeinsam an Strategien."
+      },
+      "collaboration": {
+        "title": "Zusammenarbeit",
+        "description": "Teile Strategien mit deinem Team und haltet alle auf dem gleichen Stand."
+      }
+    }
+  },
+  "dashboard": {
+    "eyebrow": "Dashboard",
+    "title": "Willkommen, {name}",
+    "description": "Was möchtest du als Nächstes tun?",
+    "editor": {
+      "title": "Strategie-Editor",
+      "description": "Öffne die Karte und plane deine nächste Strategie.",
+      "action": "Editor öffnen"
+    },
+    "teams": {
+      "title": "Teams",
+      "description": "Verwalte Mitglieder und Team-Zugriff.",
+      "action": "Teams verwalten"
+    }
+  },
+  "strategies": {
+    "title": "Strategien",
+    "subtitle": "Öffne gespeicherte Strategien oder verwalte sie.",
+    "loading": "Strategien werden geladen …",
+    "empty": "Noch keine Strategien vorhanden.",
+    "map": "Map",
+    "updatedAt": "Aktualisiert: {date}",
+    "version": "Version {version}",
+    "open": "Öffnen",
+    "delete": "Löschen",
+    "deleteConfirm": "Wirklich löschen?",
+    "cancel": "Abbrechen",
+    "errors": {
+      "unauthorized": "Bitte melde dich erneut an.",
+      "notFound": "Strategie wurde nicht gefunden.",
+      "rateLimit": "Zu viele Anfragen. Bitte versuche es später erneut.",
+      "network": "Der Server ist nicht erreichbar.",
+      "generic": "Etwas ist schiefgelaufen."
+    },
+    "notices": {
+      "deleted": "Strategie gelöscht."
+    }
   }
 }

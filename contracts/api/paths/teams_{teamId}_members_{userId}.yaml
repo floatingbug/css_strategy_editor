@@ -1,0 +1,43 @@
+parameters:
+  - name: teamId
+    in: path
+    required: true
+    schema:
+      type: string
+  - name: userId
+    in: path
+    required: true
+    schema:
+      type: string
+delete:
+  tags:
+    - Teams
+  operationId: removeTeamMember
+  summary: Remove a user from a team
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Team without the removed member.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Team.yaml
+    '400':
+      description: The owner cannot be removed.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Team or member not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

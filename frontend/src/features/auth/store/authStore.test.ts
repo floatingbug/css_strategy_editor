@@ -57,12 +57,22 @@ describe('useAuthStore', () => {
 
   it('stellt die Session mit gültigem Token wieder her', async () => {
     refreshAccessToken.mockResolvedValue('token-1')
-    mockedAuthService.getMe.mockResolvedValue({ id: '1', name: 'Tommy', email: 't@example.com' })
+    mockedAuthService.getMe.mockResolvedValue({
+      id: '1',
+      userNumber: 123456,
+      name: 'Tommy',
+      email: 't@example.com',
+    })
 
     const store = useAuthStore()
 
     await expect(store.restoreSession()).resolves.toBe('authenticated')
-    expect(store.user).toEqual({ id: '1', name: 'Tommy', email: 't@example.com' })
+    expect(store.user).toEqual({
+      id: '1',
+      userNumber: 123456,
+      name: 'Tommy',
+      email: 't@example.com',
+    })
     expect(store.isAuthenticated).toBe(true)
   })
 
@@ -90,7 +100,7 @@ describe('useAuthStore', () => {
   it('meldet an und speichert Token und User', async () => {
     mockedAuthService.signIn.mockResolvedValue({
       accessToken: 'token-1',
-      user: { id: '1', name: 'Tommy', email: 't@example.com' },
+      user: { id: '1', userNumber: 123456, name: 'Tommy', email: 't@example.com' },
     })
 
     const store = useAuthStore()
@@ -100,7 +110,12 @@ describe('useAuthStore', () => {
 
     expect(setAccessToken).toHaveBeenCalledWith('token-1')
     expect(store.status).toBe('authenticated')
-    expect(store.user).toEqual({ id: '1', name: 'Tommy', email: 't@example.com' })
+    expect(store.user).toEqual({
+      id: '1',
+      userNumber: 123456,
+      name: 'Tommy',
+      email: 't@example.com',
+    })
     expect(store.signInForm.password).toBe('')
     expect(store.errorKey).toBeNull()
   })
@@ -230,13 +245,14 @@ describe('useAuthStore', () => {
     } as ConfirmEmailChangeResponse)
     mockedAuthService.getMe.mockResolvedValue({
       id: '1',
+      userNumber: 123456,
       name: 'Tommy',
       email: 'neu@example.com',
     })
 
     const store = useAuthStore()
     store.status = 'authenticated'
-    store.user = { id: '1', name: 'Tommy', email: 'alt@example.com' }
+    store.user = { id: '1', userNumber: 123456, name: 'Tommy', email: 'alt@example.com' }
 
     await expect(store.confirmEmailChange('token-1')).resolves.toBe(true)
 
@@ -262,11 +278,16 @@ describe('useAuthStore', () => {
 
     const store = useAuthStore()
     store.status = 'authenticated'
-    store.user = { id: '1', name: 'Tommy', email: 't@example.com' }
+    store.user = { id: '1', userNumber: 123456, name: 'Tommy', email: 't@example.com' }
 
     await store.refreshUser()
 
-    expect(store.user).toEqual({ id: '1', name: 'Tommy', email: 't@example.com' })
+    expect(store.user).toEqual({
+      id: '1',
+      userNumber: 123456,
+      name: 'Tommy',
+      email: 't@example.com',
+    })
   })
 
   it('sendet die Verifizierungsmail erneut', async () => {

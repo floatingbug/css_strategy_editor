@@ -12,7 +12,6 @@
     "src/**/*.ts",
     "src/**/*.d.ts",
     "src/**/*.vue",
-    "scripts/**/*.ts",
     "vite.config.ts",
     "vitest.config.ts"
   ],

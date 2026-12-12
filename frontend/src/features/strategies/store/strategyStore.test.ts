@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+
+import { ApiError } from '@/shared/api/apiFetch'
+import type { StrategySummary } from '@/shared/api/types'
+
+import * as strategyService from '../services/strategyService'
+import { useStrategyStore } from './strategyStore'
+
+vi.mock('../services/strategyService')
+
+function strategy(overrides: Partial<StrategySummary> = {}): StrategySummary {
+  return {
+    id: 'strategy-1',
+    name: 'Mirage A Execute',
+    mapId: 'de_mirage',
+    updatedAt: '2026-12-12T10:00:00.000Z',
+    version: 1,
+    ...overrides,
+  }
+}
+
+describe('strategyStore', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.resetAllMocks()
+  })
+
+  it('lädt Strategien', async () => {
+    vi.mocked(strategyService.listStrategies).mockResolvedValue([strategy()])
+
+    const store = useStrategyStore()
+    await store.loadStrategies()
+
+    expect(store.strategies).toHaveLength(1)
+    expect(store.strategies[0]?.name).toBe('Mirage A Execute')
+    expect(store.loading).toBe(false)
+  })
+
+  it('mappt Ladefehler', async () => {
+    vi.mocked(strategyService.listStrategies).mockRejectedValue(new Error('offline'))
+
+    const store = useStrategyStore()
+    await store.loadStrategies()
+
+    expect(store.errorKey).toBe('strategies.errors.network')
+  })
+
+  it('löscht eine Strategie und entfernt sie aus der Liste', async () => {
+    vi.mocked(strategyService.deleteStrategy).mockResolvedValue(null)
+
+    const store = useStrategyStore()
+    store.strategies = [strategy(), strategy({ id: 'strategy-2', name: 'Zweite' })]
+
+    await store.deleteStrategy('strategy-1')
+
+    expect(strategyService.deleteStrategy).toHaveBeenCalledWith('strategy-1')
+    expect(store.strategies).toHaveLength(1)
+    expect(store.strategies[0]?.id).toBe('strategy-2')
+    expect(store.noticeKey).toBe('strategies.notices.deleted')
+  })
+
+  it('mappt Fehler beim Löschen', async () => {
+    vi.mocked(strategyService.deleteStrategy).mockRejectedValue(new ApiError('missing', 404, {}))
+
+    const store = useStrategyStore()
+    store.strategies = [strategy()]
+
+    await store.deleteStrategy('strategy-1')
+
+    expect(store.errorKey).toBe('strategies.errors.notFound')
+    expect(store.strategies).toHaveLength(1)
+  })
+})

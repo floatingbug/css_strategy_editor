@@ -1,0 +1,94 @@
+parameters:
+  - name: strategyId
+    in: path
+    required: true
+    schema:
+      type: string
+get:
+  tags:
+    - Strategies
+  operationId: getStrategy
+  summary: Get a strategy
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Strategy.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Strategy.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Strategy not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml
+put:
+  tags:
+    - Strategies
+  operationId: updateStrategy
+  summary: Replace a strategy
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/StrategyUpdateRequest.yaml
+  responses:
+    '200':
+      description: Strategy updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Strategy.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Strategy not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '409':
+      description: Strategy version conflict.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml
+delete:
+  tags:
+    - Strategies
+  operationId: deleteStrategy
+  summary: Delete a strategy
+  security:
+    - bearerAuth: []
+  responses:
+    '204':
+      description: Strategy deleted.
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Strategy not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

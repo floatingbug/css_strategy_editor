@@ -13,6 +13,7 @@
     "start": "node dist/main.js",
     "test": "node --import tsx --test \"test/**/*.ts\"",
     "seed:test-users": "tsx scripts/seedTestUsers.ts",
+    "backfill:user-numbers": "tsx scripts/backfillUserNumbers.ts",
     "bundle:api": "redocly bundle ../contracts/api/openapi.yaml --dereferenced -o ../contracts/openapi.bundled.yaml",
     "pretest": "npm run bundle:api",
     "prebuild": "npm run bundle:api"

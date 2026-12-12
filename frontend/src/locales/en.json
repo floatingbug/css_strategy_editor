@@ -5,7 +5,11 @@
   "nav": {
     "main": "Main navigation",
     "home": "Home",
-    "account": "Account"
+    "account": "Account",
+    "editor": "Editor",
+    "teams": "Teams",
+    "dashboard": "Dashboard",
+    "strategies": "Strategies"
   },
   "user": {
     "menu": "User menu",
@@ -96,5 +100,110 @@
   },
   "footer": {
     "copyright": "© {year} css_strats"
+  },
+  "teams": {
+    "title": "Teams",
+    "subtitle": "Manage teams and add app users as members.",
+    "createTitle": "Create team",
+    "name": "Team name",
+    "namePlaceholder": "e.g. Mirage Team",
+    "create": "Create team",
+    "listTitle": "Your teams",
+    "empty": "You are not in any team yet.",
+    "loading": "Loading teams …",
+    "selectHint": "Select a team to manage its members.",
+    "membersTitle": "Members",
+    "memberCount": "{count} members",
+    "roleOwner": "Owner",
+    "roleMember": "Member",
+    "remove": "Remove",
+    "removeLabel": "Remove {name}",
+    "addMemberTitle": "Add app user",
+    "identifier": "Name, email or user number",
+    "identifierHint": "For example team-bob, bob{'@'}example.com or 200002.",
+    "addMember": "Add",
+    "renameTitle": "Rename team",
+    "rename": "Rename",
+    "delete": "Delete team",
+    "deleteConfirm": "Really delete?",
+    "cancel": "Cancel",
+    "ownerOnlyHint": "Only the owner can manage members.",
+    "errors": {
+      "requiredName": "Please enter a team name.",
+      "requiredIdentifier": "Please enter an identifier.",
+      "invalidInput": "Please check your input.",
+      "unauthorized": "Please sign in again.",
+      "notFound": "Team or user was not found.",
+      "conflict": "The change conflicts with the current state.",
+      "memberExists": "This user is already a member.",
+      "versionConflict": "The team was changed in the meantime. Please reload.",
+      "network": "The server is not reachable.",
+      "generic": "Something went wrong."
+    },
+    "notices": {
+      "created": "Team created.",
+      "memberAdded": "Member added.",
+      "memberRemoved": "Member removed.",
+      "renamed": "Team renamed.",
+      "deleted": "Team deleted."
+    }
+  },
+  "home": {
+    "eyebrow": "Counter-Strike strategy planning",
+    "title": "Plan your strategies visually",
+    "description": "Place players, draw movement paths and share strategies with your team.",
+    "signInHint": "Sign in to manage your strategies and teams.",
+    "features": {
+      "editor": {
+        "title": "Strategy editor",
+        "description": "Place players and plan steps on real CS2 maps."
+      },
+      "teams": {
+        "title": "Teams",
+        "description": "Manage members and work on strategies together."
+      },
+      "collaboration": {
+        "title": "Collaboration",
+        "description": "Share strategies with your team and keep everyone in sync."
+      }
+    }
+  },
+  "dashboard": {
+    "eyebrow": "Dashboard",
+    "title": "Welcome, {name}",
+    "description": "What would you like to do next?",
+    "editor": {
+      "title": "Strategy editor",
+      "description": "Open the map and plan your next strategy.",
+      "action": "Open editor"
+    },
+    "teams": {
+      "title": "Teams",
+      "description": "Manage members and team access.",
+      "action": "Manage teams"
+    }
+  },
+  "strategies": {
+    "title": "Strategies",
+    "subtitle": "Open saved strategies or manage them.",
+    "loading": "Loading strategies …",
+    "empty": "No strategies yet.",
+    "map": "Map",
+    "updatedAt": "Updated: {date}",
+    "version": "Version {version}",
+    "open": "Open",
+    "delete": "Delete",
+    "deleteConfirm": "Really delete?",
+    "cancel": "Cancel",
+    "errors": {
+      "unauthorized": "Please sign in again.",
+      "notFound": "Strategy was not found.",
+      "rateLimit": "Too many requests. Please try again later.",
+      "network": "The server is not reachable.",
+      "generic": "Something went wrong."
+    },
+    "notices": {
+      "deleted": "Strategy deleted."
+    }
   }
 }

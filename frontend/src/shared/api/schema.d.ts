@@ -239,6 +239,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/strategies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List own strategies */
+        get: operations["listStrategies"];
+        put?: never;
+        /** Create a strategy */
+        post: operations["createStrategy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/strategies/{strategyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+            };
+            cookie?: never;
+        };
+        /** Get a strategy */
+        get: operations["getStrategy"];
+        /** Replace a strategy */
+        put: operations["updateStrategy"];
+        post?: never;
+        /** Delete a strategy */
+        delete: operations["deleteStrategy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/strategies/{strategyId}/steps/{stepId}/players/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                stepId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Move a player on a strategy step */
+        patch: operations["updatePlayerPosition"];
+        trace?: never;
+    };
+    "/strategies/{strategyId}/steps/{stepId}/bots/{botId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                stepId: string;
+                botId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Move a bot on a strategy step */
+        patch: operations["updateBotPosition"];
+        trace?: never;
+    };
+    "/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List own teams */
+        get: operations["listTeams"];
+        put?: never;
+        /** Create a team */
+        post: operations["createTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        /** Get a team */
+        get: operations["getTeam"];
+        put?: never;
+        post?: never;
+        /** Delete a team */
+        delete: operations["deleteTeam"];
+        options?: never;
+        head?: never;
+        /** Rename a team */
+        patch: operations["updateTeam"];
+        trace?: never;
+    };
+    "/teams/{teamId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a user to a team */
+        post: operations["addTeamMember"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{teamId}/members/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a user from a team */
+        delete: operations["removeTeamMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -273,6 +432,8 @@ export interface components {
         User: {
             /** @description MongoDB ObjectId serialized as a hex string. */
             id: string;
+            /** @description Unique six-digit user number. */
+            userNumber: number;
             name: string;
             /** @description Normalized email address. */
             email: string;
@@ -282,6 +443,8 @@ export interface components {
             user: {
                 /** @description MongoDB ObjectId serialized as a hex string. */
                 id: string;
+                /** @description Unique six-digit user number. */
+                userNumber: number;
                 name: string;
                 /** @description Normalized email address. */
                 email: string;
@@ -343,6 +506,231 @@ export interface components {
             success: true;
             newEmail: string | null;
             message: string;
+        };
+        StrategySummary: {
+            id: string;
+            name: string;
+            mapId: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        StrategyTeamPlayer: {
+            id: string;
+            name: string;
+        };
+        StrategyTeam: {
+            id: string;
+            /** @enum {string} */
+            side: "T" | "CT";
+            players: {
+                id: string;
+                name: string;
+            }[];
+        };
+        StrategyBot: {
+            id: string;
+            name: string;
+        };
+        StrategyPosition: {
+            x: number;
+            y: number;
+        };
+        StrategyPlayerPosition: {
+            playerId: string;
+            position: {
+                x: number;
+                y: number;
+            };
+        };
+        StrategyBotPosition: {
+            botId: string;
+            position: {
+                x: number;
+                y: number;
+            };
+        };
+        StrategyStep: {
+            id: string;
+            name: string;
+            order: number;
+            playerPositions: {
+                playerId: string;
+                position: {
+                    x: number;
+                    y: number;
+                };
+            }[];
+            botPositions: {
+                botId: string;
+                position: {
+                    x: number;
+                    y: number;
+                };
+            }[];
+        };
+        StrategyCreateRequest: {
+            name: string;
+            mapId: string;
+            team: {
+                id: string;
+                /** @enum {string} */
+                side: "T" | "CT";
+                players: {
+                    id: string;
+                    name: string;
+                }[];
+            };
+            bots: {
+                id: string;
+                name: string;
+            }[];
+            steps: {
+                id: string;
+                name: string;
+                order: number;
+                playerPositions: {
+                    playerId: string;
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                }[];
+                botPositions: {
+                    botId: string;
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                }[];
+            }[];
+        };
+        Strategy: {
+            id: string;
+            name: string;
+            mapId: string;
+            team: {
+                id: string;
+                /** @enum {string} */
+                side: "T" | "CT";
+                players: {
+                    id: string;
+                    name: string;
+                }[];
+            };
+            bots: {
+                id: string;
+                name: string;
+            }[];
+            steps: {
+                id: string;
+                name: string;
+                order: number;
+                playerPositions: {
+                    playerId: string;
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                }[];
+                botPositions: {
+                    botId: string;
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                }[];
+            }[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        StrategyUpdateRequest: {
+            name: string;
+            mapId: string;
+            team: {
+                id: string;
+                /** @enum {string} */
+                side: "T" | "CT";
+                players: {
+                    id: string;
+                    name: string;
+                }[];
+            };
+            bots: {
+                id: string;
+                name: string;
+            }[];
+            steps: {
+                id: string;
+                name: string;
+                order: number;
+                playerPositions: {
+                    playerId: string;
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                }[];
+                botPositions: {
+                    botId: string;
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                }[];
+            }[];
+            version: number;
+        };
+        StrategyPositionUpdateRequest: {
+            position: {
+                x: number;
+                y: number;
+            };
+            version: number;
+        };
+        TeamMember: {
+            userId: string;
+            userNumber: number;
+            name: string;
+            email: string;
+            /** @enum {string} */
+            role: "owner" | "member";
+            /** Format: date-time */
+            joinedAt: string;
+        };
+        Team: {
+            id: string;
+            name: string;
+            ownerId: string;
+            members: {
+                userId: string;
+                userNumber: number;
+                name: string;
+                email: string;
+                /** @enum {string} */
+                role: "owner" | "member";
+                /** Format: date-time */
+                joinedAt: string;
+            }[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        TeamCreateRequest: {
+            name: string;
+        };
+        TeamUpdateRequest: {
+            name: string;
+            version: number;
+        };
+        TeamMemberAddRequest: {
+            /** @description Email, name or six-digit user number. */
+            identifier: string;
         };
     };
     responses: {
@@ -532,6 +920,8 @@ export interface operations {
                         user: {
                             /** @description MongoDB ObjectId serialized as a hex string. */
                             id: string;
+                            /** @description Unique six-digit user number. */
+                            userNumber: number;
                             name: string;
                             /** @description Normalized email address. */
                             email: string;
@@ -990,6 +1380,8 @@ export interface operations {
                     "application/json": {
                         /** @description MongoDB ObjectId serialized as a hex string. */
                         id: string;
+                        /** @description Unique six-digit user number. */
+                        userNumber: number;
                         name: string;
                         /** @description Normalized email address. */
                         email: string;
@@ -1243,6 +1635,1467 @@ export interface operations {
             };
             /** @description The new email address is already in use by another account. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    listStrategies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Own strategies, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    }[];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    createStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    mapId: string;
+                    team: {
+                        id: string;
+                        /** @enum {string} */
+                        side: "T" | "CT";
+                        players: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                    bots: {
+                        id: string;
+                        name: string;
+                    }[];
+                    steps: {
+                        id: string;
+                        name: string;
+                        order: number;
+                        playerPositions: {
+                            playerId: string;
+                            position: {
+                                x: number;
+                                y: number;
+                            };
+                        }[];
+                        botPositions: {
+                            botId: string;
+                            position: {
+                                x: number;
+                                y: number;
+                            };
+                        }[];
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Strategy created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    getStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Strategy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    updateStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    mapId: string;
+                    team: {
+                        id: string;
+                        /** @enum {string} */
+                        side: "T" | "CT";
+                        players: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                    bots: {
+                        id: string;
+                        name: string;
+                    }[];
+                    steps: {
+                        id: string;
+                        name: string;
+                        order: number;
+                        playerPositions: {
+                            playerId: string;
+                            position: {
+                                x: number;
+                                y: number;
+                            };
+                        }[];
+                        botPositions: {
+                            botId: string;
+                            position: {
+                                x: number;
+                                y: number;
+                            };
+                        }[];
+                    }[];
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Strategy updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteStrategy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Strategy deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    updatePlayerPosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                stepId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated strategy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy, step or player position not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    updateBotPosition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                stepId: string;
+                botId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated strategy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy, step or bot position not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    listTeams: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Teams the user is a member of. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        ownerId: string;
+                        members: {
+                            userId: string;
+                            userNumber: number;
+                            name: string;
+                            email: string;
+                            /** @enum {string} */
+                            role: "owner" | "member";
+                            /** Format: date-time */
+                            joinedAt: string;
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    }[];
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    createTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Team created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        ownerId: string;
+                        members: {
+                            userId: string;
+                            userNumber: number;
+                            name: string;
+                            email: string;
+                            /** @enum {string} */
+                            role: "owner" | "member";
+                            /** Format: date-time */
+                            joinedAt: string;
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    getTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        ownerId: string;
+                        members: {
+                            userId: string;
+                            userNumber: number;
+                            name: string;
+                            email: string;
+                            /** @enum {string} */
+                            role: "owner" | "member";
+                            /** Format: date-time */
+                            joinedAt: string;
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Team not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Team not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    updateTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Team updated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        ownerId: string;
+                        members: {
+                            userId: string;
+                            userNumber: number;
+                            name: string;
+                            email: string;
+                            /** @enum {string} */
+                            role: "owner" | "member";
+                            /** Format: date-time */
+                            joinedAt: string;
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Team not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Team version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    addTeamMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Email, name or six-digit user number. */
+                    identifier: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Team with the new member. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        ownerId: string;
+                        members: {
+                            userId: string;
+                            userNumber: number;
+                            name: string;
+                            email: string;
+                            /** @enum {string} */
+                            role: "owner" | "member";
+                            /** Format: date-time */
+                            joinedAt: string;
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Team or user not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description User is already a member. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    removeTeamMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Team without the removed member. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        ownerId: string;
+                        members: {
+                            userId: string;
+                            userNumber: number;
+                            name: string;
+                            email: string;
+                            /** @enum {string} */
+                            role: "owner" | "member";
+                            /** Format: date-time */
+                            joinedAt: string;
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description The owner cannot be removed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Team or member not found. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

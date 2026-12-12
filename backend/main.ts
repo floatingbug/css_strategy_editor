@@ -9,6 +9,8 @@ import errorMiddleware from './src/middlewares/error.js';
 import authRoutes from './src/features/auth/index.js';
 import userRoutes from './src/features/user/index.js';
 import accountRoutes from './src/features/account/index.js';
+import strategyRoutes from './src/features/strategy/index.js';
+import teamRoutes from './src/features/team/index.js';
 
 async function start(): Promise<void> {
     await connect();
@@ -41,6 +43,8 @@ async function start(): Promise<void> {
     app.use('/auth', authRoutes);
     app.use('/users', userRoutes);
     app.use('/account', accountRoutes);
+    app.use('/strategies', strategyRoutes);
+    app.use('/teams', teamRoutes);
 
     app.use((req, res) => {
         res.status(404).json({ message: 'Not found' });

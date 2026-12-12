@@ -4,10 +4,8 @@ import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
 
-import { MapArea } from '../../domain/entities/mapArea/MapArea'
-import { Player } from '../../domain/entities/player/Player'
-import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
-import type { PlayerCalloutChange } from '../../editor/Editor'
+import { Position } from '../../domain/valueObjects/Position'
+import type { PlayerPositionChange } from '../../editor/Editor'
 
 const editorMock = vi.hoisted(() => {
   const init = vi.fn()
@@ -22,12 +20,12 @@ const editorMock = vi.hoisted(() => {
     readonly destroy = destroy
 
     readonly options: {
-      onPlayerCalloutChange?: (change: PlayerCalloutChange) => void
+      onPlayerPositionChange?: (change: PlayerPositionChange) => void
     }
 
     constructor(
       options: {
-        onPlayerCalloutChange?: (change: PlayerCalloutChange) => void
+        onPlayerPositionChange?: (change: PlayerPositionChange) => void
       } = {},
     ) {
       this.options = options
@@ -143,25 +141,6 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('zeigt den nächstgelegenen Callout an', async () => {
-    const wrapper = mountView()
-
-    await flushPromises()
-
-    const options = editorMock.Editor.instances[0]!.options
-    const player = new Player('player-1', 'de_mirage', new PlayerPosition('player-1', 0.5, 0.5))
-    const area = new MapArea('middle', 'Middle', [])
-
-    options.onPlayerCalloutChange?.({ player, area, matchType: 'nearest' })
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
-      i18n.global.t('editor.nearestCalloutDetected', { name: 'Middle' }),
-    )
-
-    wrapper.unmount()
-  })
-
   it('räumt ein Spiel auf, das erst nach dem Unmounten fertig wird', async () => {
     let resolveInit: () => void = () => {}
 
@@ -199,10 +178,12 @@ describe('EditorView', () => {
     await flushPromises()
 
     const options = editorMock.Editor.instances[0]!.options
-    const player = new Player('player-1', 'de_mirage', new PlayerPosition('player-1', 0.5, 0.5))
-    const area = new MapArea('middle', 'Middle', [])
 
-    options.onPlayerCalloutChange?.({ player, area, matchType: 'exact' })
+    options.onPlayerPositionChange?.({
+      playerId: 'player-1',
+      position: new Position(0.5, 0.5),
+      callout: 'Middle',
+    })
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(
@@ -218,9 +199,12 @@ describe('EditorView', () => {
     await flushPromises()
 
     const options = editorMock.Editor.instances[0]!.options
-    const player = new Player('player-1', 'de_mirage', new PlayerPosition('player-1', 0.5, 0.5))
 
-    options.onPlayerCalloutChange?.({ player, area: null, matchType: 'exact' })
+    options.onPlayerPositionChange?.({
+      playerId: 'player-1',
+      position: new Position(0.5, 0.5),
+      callout: null,
+    })
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('[data-testid="callout-status"]').text()).toBe(

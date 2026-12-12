@@ -1,0 +1,17 @@
+import createStrategy from './createStrategy.js';
+import deleteStrategy from './deleteStrategy.js';
+import getStrategy from './getStrategy.js';
+import listStrategies from './listStrategies.js';
+import updateBotPosition from './updateBotPosition.js';
+import updatePlayerPosition from './updatePlayerPosition.js';
+import updateStrategy from './updateStrategy.js';
+
+export default {
+    createStrategy,
+    deleteStrategy,
+    getStrategy,
+    listStrategies,
+    updateBotPosition,
+    updatePlayerPosition,
+    updateStrategy,
+};

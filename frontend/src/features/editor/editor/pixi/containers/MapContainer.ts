@@ -3,12 +3,11 @@ import type { DestroyOptions, FederatedPointerEvent, Rectangle } from 'pixi.js'
 
 import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import { MapViewport } from '../MapViewport'
-import type { CalloutContainer } from './CalloutContainer'
 import type { PlayerContainer } from './PlayerContainer'
 
 /**
- * Hauptbühne einer Map. Sie lädt das Radar, hält die Callouts und den
- * Player-Container. Beide Container werden vom Editor hereingereicht.
+ * Hauptbühne einer Map. Sie lädt das Radar und hält den Player-Container.
+ * Der Player-Container wird vom Editor hereingereicht.
  */
 export abstract class MapContainer extends Container {
   readonly definition: MapDefinition
@@ -21,7 +20,6 @@ export abstract class MapContainer extends Container {
   protected constructor(
     definition: MapDefinition,
     private readonly screen: Rectangle,
-    private readonly callouts: CalloutContainer,
     private readonly playerContainer: PlayerContainer,
   ) {
     super()
@@ -34,7 +32,7 @@ export abstract class MapContainer extends Container {
       definition.height,
     )
 
-    this.addChild(this.radar, this.callouts, this.playerContainer)
+    this.addChild(this.radar, this.playerContainer)
     this.hitArea = screen
     this.eventMode = 'static'
     this.on('pointerdown', this.onPointerDown)
@@ -66,7 +64,6 @@ export abstract class MapContainer extends Container {
     this.off('pointerdown', this.onPointerDown)
     this.playerContainer.destroy()
     this.radar.destroy()
-    this.callouts.destroy()
     this.unloadTexture()
     super.destroy({ children: false })
   }
@@ -74,11 +71,6 @@ export abstract class MapContainer extends Container {
   private relayout(): void {
     this.radar.position.set(this.mapViewport.offsetX, this.mapViewport.offsetY)
     this.radar.setSize(this.mapViewport.displayWidth, this.mapViewport.displayHeight)
-
-    if (this.callouts.visible) {
-      this.callouts.render(this.mapViewport)
-    }
-
     this.playerContainer.layout(this.mapViewport)
   }
 

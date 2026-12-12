@@ -3,7 +3,6 @@ import type { FederatedPointerEvent, Rectangle } from 'pixi.js'
 
 import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import { MapViewport } from '../MapViewport'
-import type { CalloutContainer } from './CalloutContainer'
 import { MapContainer } from './MapContainer'
 import type { PlayerContainer } from './PlayerContainer'
 
@@ -81,23 +80,13 @@ const definition: MapDefinition = {
   imagePath: '/maps/de_test.png',
   width: 2048,
   height: 2048,
-  silhouette: { polygons: [] },
-  areas: [],
 }
 
 const screen = { width: 800, height: 450 } as unknown as Rectangle
 
 class TestMapContainer extends MapContainer {
-  constructor(calloutContainer: CalloutContainer, playerContainer: PlayerContainer) {
-    super(definition, screen, calloutContainer, playerContainer)
-  }
-}
-
-function createCalloutContainer() {
-  return {
-    visible: false,
-    render: vi.fn(),
-    destroy: vi.fn(),
+  constructor(playerContainer: PlayerContainer) {
+    super(definition, screen, playerContainer)
   }
 }
 
@@ -130,18 +119,14 @@ describe('MapContainer', () => {
   })
 
   function createContainer() {
-    const calloutContainer = createCalloutContainer()
     const playerContainer = createPlayerContainer()
-    const container = new TestMapContainer(
-      calloutContainer as unknown as CalloutContainer,
-      playerContainer as unknown as PlayerContainer,
-    )
+    const container = new TestMapContainer(playerContainer as unknown as PlayerContainer)
 
-    return { container, calloutContainer, playerContainer }
+    return { container, playerContainer }
   }
 
-  it('lädt das Radar und hängt die übergebenen Container ein', async () => {
-    const { container, calloutContainer, playerContainer } = createContainer()
+  it('lädt das Radar und hängt den übergebenen Player-Container ein', async () => {
+    const { container, playerContainer } = createContainer()
 
     await container.ready
 
@@ -150,21 +135,20 @@ describe('MapContainer', () => {
     expect(container.definition).toBe(definition)
     expect(pixiMock.assetsLoad).toHaveBeenCalledWith('/maps/de_test.png')
     expect(sprite.texture).toEqual({ kind: 'texture' })
-    expect(container.children).toEqual([sprite, calloutContainer, playerContainer])
+    expect(container.children).toEqual([sprite, playerContainer])
     expect(playerContainer.layout).toHaveBeenCalledWith(expect.any(MapViewport))
     expect(pixiMock.Container.instances[0]!.hitArea).toBe(screen)
     expect(pixiMock.Container.instances[0]!.eventMode).toBe('static')
   })
 
   it('platziert den Spieler beim ersten Klick auf die Karte', () => {
-    const { calloutContainer, playerContainer } = createContainer()
+    const { playerContainer } = createContainer()
 
     const handlers = pixiMock.Container.instances[0]!.handlers
 
     handlers.get('pointerdown')!(pointerEvent(300, 200))
 
     expect(playerContainer.placeAt).toHaveBeenCalledWith({ x: 300, y: 200 })
-    expect(calloutContainer.render).not.toHaveBeenCalled()
   })
 
   it('ignoriert weitere Klicks, sobald der Spieler platziert ist', () => {
@@ -192,14 +176,13 @@ describe('MapContainer', () => {
     expect(viewport.displayWidth).toBeCloseTo(600)
   })
 
-  it('zerstört die übergebenen Container, das Radar und entlädt die Textur', async () => {
-    const { container, calloutContainer, playerContainer } = createContainer()
+  it('zerstört den Player, das Radar und entlädt die Textur', async () => {
+    const { container, playerContainer } = createContainer()
 
     await container.ready
     container.destroy()
 
     expect(playerContainer.destroy).toHaveBeenCalledTimes(1)
-    expect(calloutContainer.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.Sprite.instances[0]!.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_test.png')
     expect(pixiMock.Container.instances[0]!.destroyCalls).toBe(1)

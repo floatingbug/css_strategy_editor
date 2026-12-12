@@ -22,7 +22,7 @@ onMounted(async () => {
   }
 
   const instance = new Editor({
-    onPlayerCalloutChange: editorStore.applyCalloutChange,
+    onPlayerPositionChange: editorStore.applyPlayerPositionChange,
   })
 
   try {

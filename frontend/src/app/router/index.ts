@@ -2,19 +2,25 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 import authRoutes from '@/features/auth/router'
+import dashboardRoutes from '@/features/dashboard/router'
 import editorRoutes from '@/features/editor/router'
+import homeRoutes from '@/features/home/router'
+import strategiesRoutes from '@/features/strategies/router'
+import teamsRoutes from '@/features/teams/router'
 import notFoundRoutes from '@/features/not-found/router'
-// Weitere Feature-Router hier importieren, z. B.:
-// import recipeRoutes from '@/features/recipe/router'
 
 import { installAuthGuard } from './guards'
 
+const rootPlaceholder = { template: '<div />' }
+
 const routes: RouteRecordRaw[] = [
-  // Der Editor ist die Startseite; /editor bleibt als direkte Route bestehen.
-  { path: '/', redirect: { name: 'editor' } },
+  { path: '/', name: 'root', component: rootPlaceholder },
+  homeRoutes,
+  dashboardRoutes,
   editorRoutes,
   authRoutes,
-  // Feature-Router mit geschützten Seiten setzen `meta: { requiresAuth: true }`.
+  strategiesRoutes,
+  teamsRoutes,
   notFoundRoutes,
 ]
 

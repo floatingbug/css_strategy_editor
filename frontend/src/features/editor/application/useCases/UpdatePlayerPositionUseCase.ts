@@ -1,7 +1,5 @@
 import type { Player } from '../../domain/entities/player/Player'
-import type { MapDefinition } from '../../domain/models/MapDefinition'
-import type { MapAreaService } from '../../domain/services/MapAreaService'
-import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
+import { Position } from '../../domain/valueObjects/Position'
 
 export interface UpdatePlayerPositionInput {
   readonly x: number
@@ -9,22 +7,14 @@ export interface UpdatePlayerPositionInput {
 }
 
 /**
- * Prüft die Silhouette und verschiebt den Spieler. Die Callout-Erkennung
- * gehört zu einem eigenen Use Case und wird vom Controller orchestriert.
+ * Verschiebt den Spieler auf die normalisierte Position. Die Prüfung der
+ * Position übernimmt der Server.
  */
 export class UpdatePlayerPositionUseCase {
-  constructor(
-    private readonly player: Player,
-    private readonly map: MapDefinition,
-    private readonly mapAreaService: MapAreaService,
-  ) {}
+  constructor(private readonly player: Player) {}
 
-  execute(input: UpdatePlayerPositionInput): Player | null {
-    const position = new PlayerPosition(this.player.id, input.x, input.y)
-
-    if (!this.mapAreaService.isInsideSilhouette(position, this.map.silhouette)) {
-      return null
-    }
+  execute(input: UpdatePlayerPositionInput): Player {
+    const position = new Position(input.x, input.y)
 
     this.player.moveTo(position)
 

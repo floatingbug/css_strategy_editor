@@ -1,4 +1,5 @@
 import findByEmail from './findByEmail.js';
+import findByUserNumber from './findByUserNumber.js';
 import findByName from './findByName.js';
 import findById from './findById.js';
 import create from './create.js';
@@ -13,6 +14,7 @@ import resetPassword from './resetPassword.js';
 
 export default {
     findByEmail,
+    findByUserNumber,
     findByName,
     findById,
     create,

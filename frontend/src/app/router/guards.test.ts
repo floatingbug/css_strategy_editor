@@ -28,7 +28,13 @@ function createTestRouter() {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: Stub },
+      { path: '/', name: 'root', component: Stub },
+      {
+        path: '/home',
+        name: 'home',
+        component: Stub,
+        meta: { guestOnly: true },
+      },
       {
         path: '/auth/sign-in',
         name: 'sign-in',
@@ -100,6 +106,18 @@ describe('Auth-Guard', () => {
     expect(useAuthStore(pinia).status).toBe('guest')
   })
 
+  it('leitet angemeldete User von / zum Dashboard', async () => {
+    const store = useAuthStore(pinia)
+    store.status = 'authenticated'
+    store.user = { id: '1', name: 'Tommy' } as User
+
+    const router = createTestRouter()
+
+    await router.push('/')
+
+    expect(router.currentRoute.value.name).toBe('dashboard')
+  })
+
   it('leitet angemeldete User von Gast-Routen weg', async () => {
     const store = useAuthStore(pinia)
     store.status = 'authenticated'
@@ -109,7 +127,7 @@ describe('Auth-Guard', () => {
 
     await router.push({ name: 'sign-in' })
 
-    expect(router.currentRoute.value.path).toBe('/')
+    expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
   it('nutzt das Redirect-Ziel für angemeldete User', async () => {
@@ -133,7 +151,7 @@ describe('Auth-Guard', () => {
 
     await router.push({ name: 'sign-in', query: { redirect: '//evil.example' } })
 
-    expect(router.currentRoute.value.path).toBe('/')
+    expect(router.currentRoute.value.name).toBe('dashboard')
   })
 
   it('stellt die Session nur einmal wieder her', async () => {

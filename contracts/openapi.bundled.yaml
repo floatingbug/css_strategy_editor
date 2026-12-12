@@ -23,6 +23,10 @@ tags:
     description: Current user and public user lookup.
   - name: Account
     description: Account updates and email-change confirmation.
+  - name: Strategies
+    description: Create, read, update and delete own strategy documents.
+  - name: Teams
+    description: Manage teams and their members.
 paths:
   /auth/sign-up:
     post:
@@ -40,12 +44,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_14
+              required: &ref_28
                 - name
                 - email
                 - password
               additionalProperties: true
-              properties: &ref_15
+              properties: &ref_29
                 name:
                   type: string
                   minLength: 3
@@ -139,11 +143,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_16
+              required: &ref_30
                 - nameOrEmail
                 - password
               additionalProperties: true
-              properties: &ref_17
+              properties: &ref_31
                 nameOrEmail:
                   type: string
                   description: Email address or display name.
@@ -162,15 +166,16 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_18
+                required: &ref_32
                   - user
                   - accessToken
                 additionalProperties: false
-                properties: &ref_19
+                properties: &ref_33
                   user:
                     type: object
                     required: &ref_10
                       - id
+                      - userNumber
                       - name
                       - email
                     additionalProperties: false
@@ -180,6 +185,11 @@ paths:
                       id:
                         type: string
                         description: MongoDB ObjectId serialized as a hex string.
+                      userNumber:
+                        type: integer
+                        minimum: 100000
+                        maximum: 999999
+                        description: Unique six-digit user number.
                       name:
                         type: string
                         minLength: 3
@@ -269,10 +279,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_20
+                required: &ref_34
                   - accessToken
                 additionalProperties: false
-                properties: &ref_21
+                properties: &ref_35
                   accessToken:
                     type: string
         '401':
@@ -433,11 +443,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_22
+              required: &ref_36
                 - token
                 - password
               additionalProperties: true
-              properties: &ref_23
+              properties: &ref_37
                 token:
                   type: string
                 password:
@@ -565,7 +575,7 @@ paths:
               description: |
                 At least one of `name`, `email` or `password` is required. Unknown
                 fields are rejected by the existing account validation middleware.
-              properties: &ref_24
+              properties: &ref_38
                 name:
                   type: string
                   minLength: 3
@@ -595,12 +605,12 @@ paths:
                   Result of a partially successful account update. `messages` contains
                   successful fields, `errorMessages` contains business conflicts, and
                   `updated` lists the fields that were changed.
-                required: &ref_25
+                required: &ref_39
                   - messages
                   - errorMessages
                   - updated
                 additionalProperties: false
-                properties: &ref_26
+                properties: &ref_40
                   messages:
                     type: object
                     additionalProperties: false
@@ -666,12 +676,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_27
+                required: &ref_41
                   - success
                   - newEmail
                   - message
                 additionalProperties: false
-                properties: &ref_28
+                properties: &ref_42
                   success:
                     type: boolean
                     enum:
@@ -687,6 +697,963 @@ paths:
           content: *ref_2
         '409':
           description: The new email address is already in use by another account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /strategies:
+    get:
+      tags:
+        - Strategies
+      operationId: listStrategies
+      summary: List own strategies
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Own strategies, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: &ref_43
+                    - id
+                    - name
+                    - mapId
+                    - updatedAt
+                    - version
+                  properties: &ref_44
+                    id:
+                      type: string
+                      minLength: 1
+                    name:
+                      type: string
+                      minLength: 1
+                    mapId:
+                      type: string
+                      minLength: 1
+                    updatedAt:
+                      type: string
+                      format: date-time
+                    version:
+                      type: integer
+                      minimum: 1
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+    post:
+      tags:
+        - Strategies
+      operationId: createStrategy
+      summary: Create a strategy
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_51
+                - name
+                - mapId
+                - team
+                - bots
+                - steps
+              properties: &ref_52
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                mapId:
+                  type: string
+                  minLength: 1
+                team:
+                  type: object
+                  additionalProperties: false
+                  required: &ref_16
+                    - id
+                    - side
+                    - players
+                  properties: &ref_17
+                    id:
+                      type: string
+                      minLength: 1
+                    side:
+                      type: string
+                      enum:
+                        - T
+                        - CT
+                    players:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: &ref_45
+                          - id
+                          - name
+                        properties: &ref_46
+                          id:
+                            type: string
+                            minLength: 1
+                          name:
+                            type: string
+                            minLength: 1
+                bots:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: &ref_18
+                      - id
+                      - name
+                    properties: &ref_19
+                      id:
+                        type: string
+                        minLength: 1
+                      name:
+                        type: string
+                        minLength: 1
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: &ref_20
+                      - id
+                      - name
+                      - order
+                      - playerPositions
+                      - botPositions
+                    properties: &ref_21
+                      id:
+                        type: string
+                        minLength: 1
+                      name:
+                        type: string
+                        minLength: 1
+                      order:
+                        type: integer
+                        minimum: 0
+                      playerPositions:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: &ref_47
+                            - playerId
+                            - position
+                          properties: &ref_48
+                            playerId:
+                              type: string
+                              minLength: 1
+                            position:
+                              type: object
+                              additionalProperties: false
+                              required: &ref_14
+                                - x
+                                - 'y'
+                              properties: &ref_15
+                                x:
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                                'y':
+                                  type: number
+                                  minimum: 0
+                                  maximum: 1
+                      botPositions:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: &ref_49
+                            - botId
+                            - position
+                          properties: &ref_50
+                            botId:
+                              type: string
+                              minLength: 1
+                            position:
+                              type: object
+                              additionalProperties: false
+                              required: *ref_14
+                              properties: *ref_15
+      responses:
+        '201':
+          description: Strategy created.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: &ref_22
+                  - id
+                  - name
+                  - mapId
+                  - team
+                  - bots
+                  - steps
+                  - createdAt
+                  - updatedAt
+                  - version
+                properties: &ref_23
+                  id:
+                    type: string
+                    minLength: 1
+                  name:
+                    type: string
+                    minLength: 1
+                  mapId:
+                    type: string
+                    minLength: 1
+                  team:
+                    type: object
+                    additionalProperties: false
+                    required: *ref_16
+                    properties: *ref_17
+                  bots:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: *ref_18
+                      properties: *ref_19
+                  steps:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: *ref_20
+                      properties: *ref_21
+                  createdAt:
+                    type: string
+                    format: date-time
+                  updatedAt:
+                    type: string
+                    format: date-time
+                  version:
+                    type: integer
+                    minimum: 1
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /strategies/{strategyId}:
+    parameters:
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - Strategies
+      operationId: getStrategy
+      summary: Get a strategy
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Strategy.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_22
+                properties: *ref_23
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+    put:
+      tags:
+        - Strategies
+      operationId: updateStrategy
+      summary: Replace a strategy
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_53
+                - name
+                - mapId
+                - team
+                - bots
+                - steps
+                - version
+              properties: &ref_54
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                mapId:
+                  type: string
+                  minLength: 1
+                team:
+                  type: object
+                  additionalProperties: false
+                  required: *ref_16
+                  properties: *ref_17
+                bots:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: *ref_18
+                    properties: *ref_19
+                steps:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: *ref_20
+                    properties: *ref_21
+                version:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Strategy updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_22
+                properties: *ref_23
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: Strategy version conflict.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+    delete:
+      tags:
+        - Strategies
+      operationId: deleteStrategy
+      summary: Delete a strategy
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Strategy deleted.
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /strategies/{strategyId}/steps/{stepId}/players/{playerId}:
+    parameters:
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: stepId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: playerId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags:
+        - Strategies
+      operationId: updatePlayerPosition
+      summary: Move a player on a strategy step
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_24
+                - position
+                - version
+              properties: &ref_25
+                position:
+                  type: object
+                  additionalProperties: false
+                  required: *ref_14
+                  properties: *ref_15
+                version:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Updated strategy.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_22
+                properties: *ref_23
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy, step or player position not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: Strategy version conflict.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /strategies/{strategyId}/steps/{stepId}/bots/{botId}:
+    parameters:
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: stepId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: botId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags:
+        - Strategies
+      operationId: updateBotPosition
+      summary: Move a bot on a strategy step
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: *ref_24
+              properties: *ref_25
+      responses:
+        '200':
+          description: Updated strategy.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_22
+                properties: *ref_23
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy, step or bot position not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: Strategy version conflict.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /teams:
+    get:
+      tags:
+        - Teams
+      operationId: listTeams
+      summary: List own teams
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Teams the user is a member of.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: &ref_26
+                    - id
+                    - name
+                    - ownerId
+                    - members
+                    - createdAt
+                    - updatedAt
+                    - version
+                  properties: &ref_27
+                    id:
+                      type: string
+                    name:
+                      type: string
+                    ownerId:
+                      type: string
+                    members:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: &ref_55
+                          - userId
+                          - userNumber
+                          - name
+                          - email
+                          - role
+                          - joinedAt
+                        properties: &ref_56
+                          userId:
+                            type: string
+                          userNumber:
+                            type: integer
+                            minimum: 100000
+                            maximum: 999999
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          role:
+                            type: string
+                            enum:
+                              - owner
+                              - member
+                          joinedAt:
+                            type: string
+                            format: date-time
+                    createdAt:
+                      type: string
+                      format: date-time
+                    updatedAt:
+                      type: string
+                      format: date-time
+                    version:
+                      type: integer
+                      minimum: 1
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+    post:
+      tags:
+        - Teams
+      operationId: createTeam
+      summary: Create a team
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_57
+                - name
+              properties: &ref_58
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+      responses:
+        '201':
+          description: Team created.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_26
+                properties: *ref_27
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /teams/{teamId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - Teams
+      operationId: getTeam
+      summary: Get a team
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Team.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_26
+                properties: *ref_27
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Team not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+    patch:
+      tags:
+        - Teams
+      operationId: updateTeam
+      summary: Rename a team
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_59
+                - name
+                - version
+              properties: &ref_60
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                version:
+                  type: integer
+                  minimum: 1
+      responses:
+        '200':
+          description: Team updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_26
+                properties: *ref_27
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Team not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: Team version conflict.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+    delete:
+      tags:
+        - Teams
+      operationId: deleteTeam
+      summary: Delete a team
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Team deleted.
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Team not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /teams/{teamId}/members:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags:
+        - Teams
+      operationId: addTeamMember
+      summary: Add a user to a team
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_61
+                - identifier
+              properties: &ref_62
+                identifier:
+                  type: string
+                  minLength: 1
+                  description: Email, name or six-digit user number.
+      responses:
+        '200':
+          description: Team with the new member.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_26
+                properties: *ref_27
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Team or user not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: User is already a member.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /teams/{teamId}/members/{userId}:
+    parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags:
+        - Teams
+      operationId: removeTeamMember
+      summary: Remove a user from a team
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Team without the removed member.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_26
+                properties: *ref_27
+        '400':
+          description: The owner cannot be removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Team or member not found.
           content:
             application/json:
               schema:
@@ -717,9 +1684,9 @@ components:
   schemas:
     SignUpRequest:
       type: object
-      required: *ref_14
+      required: *ref_28
       additionalProperties: true
-      properties: *ref_15
+      properties: *ref_29
     Message:
       type: object
       required: *ref_6
@@ -732,9 +1699,9 @@ components:
       properties: *ref_1
     SignInRequest:
       type: object
-      required: *ref_16
+      required: *ref_30
       additionalProperties: true
-      properties: *ref_17
+      properties: *ref_31
     User:
       type: object
       required: *ref_10
@@ -744,14 +1711,14 @@ components:
       properties: *ref_11
     SignInResponse:
       type: object
-      required: *ref_18
+      required: *ref_32
       additionalProperties: false
-      properties: *ref_19
+      properties: *ref_33
     RefreshResponse:
       type: object
-      required: *ref_20
+      required: *ref_34
       additionalProperties: false
-      properties: *ref_21
+      properties: *ref_35
     EmailRequest:
       type: object
       required: *ref_8
@@ -759,9 +1726,9 @@ components:
       properties: *ref_9
     ResetPasswordRequest:
       type: object
-      required: *ref_22
+      required: *ref_36
       additionalProperties: true
-      properties: *ref_23
+      properties: *ref_37
     AccountUpdateRequest:
       type: object
       minProperties: 1
@@ -769,21 +1736,106 @@ components:
       description: |
         At least one of `name`, `email` or `password` is required. Unknown
         fields are rejected by the existing account validation middleware.
-      properties: *ref_24
+      properties: *ref_38
     AccountUpdateResult:
       type: object
       description: |
         Result of a partially successful account update. `messages` contains
         successful fields, `errorMessages` contains business conflicts, and
         `updated` lists the fields that were changed.
-      required: *ref_25
+      required: *ref_39
       additionalProperties: false
-      properties: *ref_26
+      properties: *ref_40
     ConfirmEmailChangeResponse:
       type: object
-      required: *ref_27
+      required: *ref_41
       additionalProperties: false
-      properties: *ref_28
+      properties: *ref_42
+    StrategySummary:
+      type: object
+      additionalProperties: false
+      required: *ref_43
+      properties: *ref_44
+    StrategyTeamPlayer:
+      type: object
+      additionalProperties: false
+      required: *ref_45
+      properties: *ref_46
+    StrategyTeam:
+      type: object
+      additionalProperties: false
+      required: *ref_16
+      properties: *ref_17
+    StrategyBot:
+      type: object
+      additionalProperties: false
+      required: *ref_18
+      properties: *ref_19
+    StrategyPosition:
+      type: object
+      additionalProperties: false
+      required: *ref_14
+      properties: *ref_15
+    StrategyPlayerPosition:
+      type: object
+      additionalProperties: false
+      required: *ref_47
+      properties: *ref_48
+    StrategyBotPosition:
+      type: object
+      additionalProperties: false
+      required: *ref_49
+      properties: *ref_50
+    StrategyStep:
+      type: object
+      additionalProperties: false
+      required: *ref_20
+      properties: *ref_21
+    StrategyCreateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_51
+      properties: *ref_52
+    Strategy:
+      type: object
+      additionalProperties: false
+      required: *ref_22
+      properties: *ref_23
+    StrategyUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_53
+      properties: *ref_54
+    StrategyPositionUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_24
+      properties: *ref_25
+    TeamMember:
+      type: object
+      additionalProperties: false
+      required: *ref_55
+      properties: *ref_56
+    Team:
+      type: object
+      additionalProperties: false
+      required: *ref_26
+      properties: *ref_27
+    TeamCreateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_57
+      properties: *ref_58
+    TeamUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_59
+      properties: *ref_60
+    TeamMemberAddRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_61
+      properties: *ref_62
   responses:
     BadRequest:
       description: Invalid input.

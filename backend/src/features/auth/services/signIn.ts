@@ -48,6 +48,7 @@ export default async ({ nameOrEmail, password }: { nameOrEmail: string; password
     return {
         user: {
             id: String(user._id),
+            userNumber: user.userNumber,
             name: user.name,
             email: user.email,
         },

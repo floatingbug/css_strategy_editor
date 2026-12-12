@@ -4,6 +4,7 @@ import mailer from '../../../utils/mailer.js';
 import password from '../../../utils/password.js';
 import normalize from '../../../utils/normalize.js';
 import logger from '../../../utils/logger.js';
+import generateUserNumber from '../../../utils/userNumber.js';
 import { AppError, isDuplicateKeyError } from '../../../types/errors.js';
 
 const { sendVerificationEmail } = mailer;
@@ -25,6 +26,20 @@ export default async ({ name, email, password }: { name: string; email: string; 
 
     const passwordHash = await hashPassword(password);
 
+    let userNumber = 0;
+    for (let attempt = 0; attempt < 10 && !userNumber; attempt += 1) {
+        const candidate = generateUserNumber();
+        const existingNumber = await model.findByUserNumber({ userNumber: candidate });
+
+        if (!existingNumber) {
+            userNumber = candidate;
+        }
+    }
+
+    if (!userNumber) {
+        throw new AppError(500, "Could not allocate a user number");
+    }
+
     // Generate email verification token
     const emailToken = crypto.randomBytes(32).toString("hex");
     const emailTokenHash = crypto
@@ -37,6 +52,7 @@ export default async ({ name, email, password }: { name: string; email: string; 
     );
 
     const user = {
+        userNumber,
         name: userName,
         email: userEmail,
         pendingEmail: null,

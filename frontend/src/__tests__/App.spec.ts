@@ -45,12 +45,21 @@ describe('App', () => {
     setTheme('system')
   })
 
-  it('startet direkt im Editor', async () => {
-    const wrapper = await mountAt('/')
+  it('startet im Editor unter /editor', async () => {
+    const wrapper = await mountAt('/editor')
 
     expect(router.currentRoute.value.name).toBe('editor')
     expect(wrapper.text()).toContain(i18n.global.t('app.name'))
     expect(wrapper.find('.editor-view-stub').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('leitet Gäste von / zur Startseite', async () => {
+    const wrapper = await mountAt('/')
+
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(wrapper.text()).toContain(i18n.global.t('home.title'))
 
     wrapper.unmount()
   })

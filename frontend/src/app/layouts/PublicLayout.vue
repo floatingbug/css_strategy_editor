@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { Logo, Topbar, Footer } from '@/shared/components'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { AuthButtons } from './components'
 
+const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
@@ -42,11 +44,29 @@ async function onAuthButtonActions({ action }: { action: string }) {
         </template>
 
         <template #end>
-          <AuthButtons
-            :is-authenticated="authStore.isAuthenticated"
-            :user-name="authStore.user?.name ?? ''"
-            @authButton:action="onAuthButtonActions"
-          />
+          <div class="nav-end">
+            <RouterLink class="nav-link" to="/">
+              {{ authStore.isAuthenticated ? t('nav.dashboard') : t('nav.home') }}
+            </RouterLink>
+
+            <RouterLink
+              v-if="authStore.isAuthenticated"
+              class="nav-link"
+              :to="{ name: 'strategies' }"
+            >
+              {{ t('nav.strategies') }}
+            </RouterLink>
+
+            <RouterLink v-if="authStore.isAuthenticated" class="nav-link" :to="{ name: 'teams' }">
+              {{ t('nav.teams') }}
+            </RouterLink>
+
+            <AuthButtons
+              :is-authenticated="authStore.isAuthenticated"
+              :user-name="authStore.user?.name ?? ''"
+              @authButton:action="onAuthButtonActions"
+            />
+          </div>
         </template>
       </Topbar>
     </header>
@@ -82,5 +102,22 @@ footer {
   align-items: center;
   min-width: 0;
   gap: var(--space-md);
+}
+
+.nav-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.nav-link {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.nav-link:hover {
+  color: var(--color-text);
 }
 </style>

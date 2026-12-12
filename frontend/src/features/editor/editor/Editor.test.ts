@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { mirage } from '../maps/definitions/mirage'
-
 const pixiMock = vi.hoisted(() => {
   const autoDetectRenderer = vi.fn()
   const tickerAdd = vi.fn()
@@ -43,33 +41,16 @@ const mapMock = vi.hoisted(() => {
     readonly resize = resize
     readonly destroy = destroy
     readonly screen: unknown
-    readonly calloutContainer: unknown
     readonly playerContainer: unknown
 
-    constructor(screen: unknown, calloutContainer: unknown, playerContainer: unknown) {
+    constructor(screen: unknown, playerContainer: unknown) {
       this.screen = screen
-      this.calloutContainer = calloutContainer
       this.playerContainer = playerContainer
       MirageContainer.instances.push(this)
     }
   }
 
   return { MirageContainer, resize, destroy }
-})
-
-const calloutMock = vi.hoisted(() => {
-  class CalloutContainer {
-    static instances: CalloutContainer[] = []
-
-    readonly areas: unknown
-
-    constructor(areas: unknown) {
-      this.areas = areas
-      CalloutContainer.instances.push(this)
-    }
-  }
-
-  return { CalloutContainer }
 })
 
 const playerContainerMock = vi.hoisted(() => {
@@ -107,9 +88,6 @@ vi.mock('pixi.js', () => ({
   Ticker: pixiMock.Ticker,
 }))
 vi.mock('./pixi/containers/MirageContainer', () => ({ MirageContainer: mapMock.MirageContainer }))
-vi.mock('./pixi/containers/CalloutContainer', () => ({
-  CalloutContainer: calloutMock.CalloutContainer,
-}))
 vi.mock('./pixi/containers/PlayerContainer', () => ({
   PlayerContainer: playerContainerMock.PlayerContainer,
 }))
@@ -152,23 +130,21 @@ describe('Editor', () => {
     vi.clearAllMocks()
     pixiMock.Ticker.instances = []
     mapMock.MirageContainer.instances = []
-    calloutMock.CalloutContainer.instances = []
     playerContainerMock.PlayerContainer.instances = []
     controllerMock.PlayerController.instances = []
   })
 
-  it('erstellt Renderer, Map-Container und PlayerController', async () => {
+  it('erstellt Renderer, Map-Container, Player-Container und Controller', async () => {
     const host = createHost()
     const { renderer, canvas } = mockRenderer()
-    const onPlayerCalloutChange = vi.fn()
-    const editor = new Editor({ onPlayerCalloutChange })
+    const onPlayerPositionChange = vi.fn()
+    const editor = new Editor({ onPlayerPositionChange })
 
     await editor.init(host)
 
     const mapContainer = mapMock.MirageContainer.instances[0]
-    const controller = controllerMock.PlayerController.instances[0]
-    const calloutContainer = calloutMock.CalloutContainer.instances[0]
     const playerContainer = playerContainerMock.PlayerContainer.instances[0]
+    const controller = controllerMock.PlayerController.instances[0]
 
     expect(pixiMock.autoDetectRenderer).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -182,17 +158,14 @@ describe('Editor', () => {
     expect(host.contains(canvas)).toBe(true)
     expect(canvas.style.display).toBe('block')
     expect(mapContainer?.screen).toBe(renderer.screen)
+    expect(mapContainer?.playerContainer).toBe(playerContainer)
+    expect(playerContainer?.playerController).toBe(controller)
     expect(controller?.options).toEqual(
       expect.objectContaining({
-        onCalloutChange: onPlayerCalloutChange,
+        onPlayerPositionChange,
         updatePlayerPositionUseCase: expect.anything(),
-        findCalloutUseCase: expect.anything(),
       }),
     )
-    expect(calloutContainer?.areas).toBe(mirage.areas)
-    expect(playerContainer?.playerController).toBe(controller)
-    expect(mapContainer?.calloutContainer).toBe(calloutContainer)
-    expect(mapContainer?.playerContainer).toBe(playerContainer)
     expect(mapMock.resize).toHaveBeenCalledTimes(1)
     expect(pixiMock.tickerStart).toHaveBeenCalledTimes(1)
   })
@@ -220,6 +193,7 @@ describe('Editor', () => {
 
     expect(pixiMock.autoDetectRenderer).toHaveBeenCalledTimes(1)
     expect(mapMock.MirageContainer.instances).toHaveLength(1)
+    expect(playerContainerMock.PlayerContainer.instances).toHaveLength(1)
     expect(controllerMock.PlayerController.instances).toHaveLength(1)
   })
 

@@ -1,0 +1,434 @@
+import { test, before, after } from 'node:test';
+import type { TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import bcrypt from 'bcrypt';
+import { ObjectId } from 'mongodb';
+import type { Collection } from 'mongodb';
+import testServerModule from './helpers/testServer.js';
+import type { TestServer } from './helpers/testServer.js';
+import type { UserDocument } from '../src/types/user.js';
+import type { StrategyDocument } from '../src/features/strategy/types.js';
+import type { TeamDocument } from '../src/features/team/types.js';
+
+const { startTestServer } = testServerModule;
+
+let server: TestServer;
+let strategies: Collection<StrategyDocument>;
+let aliceId: ObjectId;
+let bobId: ObjectId;
+let aliceToken: string;
+let bobToken: string;
+
+interface ApiOptions {
+    method?: string;
+    body?: unknown;
+    token?: string;
+}
+
+interface ApiResponse {
+    status: number;
+    body: any;
+    text: string;
+}
+
+async function api(path: string, { method = 'GET', body, token }: ApiOptions = {}): Promise<ApiResponse> {
+    const headers: Record<string, string> = {};
+
+    if (body !== undefined) {
+        headers['content-type'] = 'application/json';
+    }
+
+    if (token) {
+        headers.authorization = `Bearer ${token}`;
+    }
+
+    const response = await fetch(server.baseUrl + path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+
+    const text = await response.text();
+    let parsed: any = null;
+
+    if (text) {
+        try {
+            parsed = JSON.parse(text);
+        }
+        catch {
+            parsed = text;
+        }
+    }
+
+    return { status: response.status, body: parsed, text };
+}
+
+async function createUser(name: string, email: string): Promise<ObjectId> {
+    const password = await bcrypt.hash('Passwort1', 4);
+
+    const document: UserDocument = {
+        userNumber: name === 'strategy-alice' ? 100001 : 100002,
+        name,
+        email,
+        pendingEmail: null,
+        pendingEmailToken: null,
+        pendingEmailExpiresAt: null,
+        password,
+        emailVerified: true,
+        emailTokenHash: null,
+        emailTokenExpiresAt: null,
+        createdAt: new Date(),
+    };
+
+    const result = await server.db.collection<UserDocument>('users').insertOne(document);
+
+    return result.insertedId;
+}
+
+async function signIn(nameOrEmail: string): Promise<string> {
+    const response = await api('/auth/sign-in', {
+        method: 'POST',
+        body: { nameOrEmail, password: 'Passwort1' },
+    });
+
+    assert.equal(response.status, 200, response.text);
+
+    return response.body.accessToken;
+}
+
+function team(teamId: string): Record<string, unknown> {
+    return {
+        id: teamId,
+        side: 'T',
+        players: [
+            { id: 'player-1', name: 'Entry' },
+            { id: 'player-2', name: 'Support' },
+        ],
+    };
+}
+
+function createPayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+        name: 'Mirage A Execute',
+        mapId: 'de_mirage',
+        team: team('team-1'),
+        bots: [{ id: 'bot-1', name: 'CT 1' }],
+        steps: [
+            {
+                id: 'step-1',
+                name: 'Setup',
+                order: 0,
+                playerPositions: [
+                    { playerId: 'player-1', position: { x: 0.25, y: 0.45 } },
+                ],
+                botPositions: [
+                    { botId: 'bot-1', position: { x: 0.75, y: 0.35 } },
+                ],
+            },
+        ],
+        ...overrides,
+    };
+}
+
+before(async () => {
+    server = await startTestServer();
+    strategies = server.db.collection<StrategyDocument>('strategies');
+
+    aliceId = await createUser('strategy-alice', 'strategy-alice@example.com');
+    bobId = await createUser('strategy-bob', 'strategy-bob@example.com');
+    aliceToken = await signIn('strategy-alice');
+    bobToken = await signIn('strategy-bob');
+
+    const now = new Date();
+
+    await server.db.collection<TeamDocument>('teams').insertMany([
+        {
+            _id: 'team-1',
+            name: 'Alice Team',
+            ownerId: aliceId,
+            members: [{ userId: aliceId, role: 'owner', joinedAt: now }],
+            createdAt: now,
+            updatedAt: now,
+            version: 1,
+        },
+        {
+            _id: 'team-2',
+            name: 'Bob Team',
+            ownerId: bobId,
+            members: [{ userId: bobId, role: 'owner', joinedAt: now }],
+            createdAt: now,
+            updatedAt: now,
+            version: 1,
+        },
+    ]);
+});
+
+after(async () => {
+    await server.close();
+});
+
+test('Strategy-API', async (t: TestContext) => {
+    let strategyId = '';
+
+    await t.test('verlangt Authentifizierung', async () => {
+        const response = await api('/strategies');
+
+        assert.equal(response.status, 401);
+    });
+
+    await t.test('legt eine Strategie für den eingeloggten Nutzer an', async () => {
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload(),
+        });
+
+        assert.equal(response.status, 201, response.text);
+        assert.match(response.body.id, /^strategy-/);
+        assert.equal(response.body.version, 1);
+        assert.equal(response.body.ownerId, undefined);
+        assert.equal(response.body.team.players.length, 2);
+        assert.equal(response.body.steps[0].playerPositions[0].playerId, 'player-1');
+
+        strategyId = response.body.id;
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.ok(document, 'Strategie wurde nicht gespeichert');
+        assert.equal(String(document.ownerId), String(aliceId));
+        assert.ok(document.createdAt instanceof Date);
+        assert.ok(document.updatedAt instanceof Date);
+    });
+
+    await t.test('liest die eigene Strategie', async () => {
+        const response = await api(`/strategies/${strategyId}`, { token: aliceToken });
+
+        assert.equal(response.status, 200);
+        assert.equal(response.body.id, strategyId);
+        assert.equal(response.body.name, 'Mirage A Execute');
+    });
+
+    await t.test('verweigert fremde Strategien mit 404', async () => {
+        const response = await api(`/strategies/${strategyId}`, { token: bobToken });
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('listet nur eigene Strategien', async () => {
+        const response = await api('/strategies', { token: aliceToken });
+        const foreign = await api('/strategies', { token: bobToken });
+
+        assert.equal(response.status, 200);
+        assert.ok(response.body.some((strategy: { id: string }) => strategy.id === strategyId));
+        assert.equal(foreign.status, 200);
+        assert.equal(foreign.body.length, 0);
+    });
+
+    await t.test('aktualisiert die Strategie und erhöht die Version', async () => {
+        const response = await api(`/strategies/${strategyId}`, {
+            method: 'PUT',
+            token: aliceToken,
+            body: createPayload({ name: 'Mirage A Execute v2', version: 1 }),
+        });
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.name, 'Mirage A Execute v2');
+        assert.equal(response.body.version, 2);
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.equal(document!.version, 2);
+        assert.equal(document!.name, 'Mirage A Execute v2');
+    });
+
+    await t.test('lehnt eine veraltete Version mit 409 ab', async () => {
+        const response = await api(`/strategies/${strategyId}`, {
+            method: 'PUT',
+            token: aliceToken,
+            body: createPayload({ name: 'Mirage A Execute v3', version: 1 }),
+        });
+
+        assert.equal(response.status, 409);
+    });
+
+    await t.test('verschiebt eine Spielerposition', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1/players/player-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { position: { x: 0.4, y: 0.6 }, version: 2 },
+        });
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.version, 3);
+
+        const position = response.body.steps[0].playerPositions
+            .find((entry: { playerId: string }) => entry.playerId === 'player-1')
+            .position;
+
+        assert.deepEqual(position, { x: 0.4, y: 0.6 });
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.deepEqual(document!.steps[0]!.playerPositions[0]!.position, { x: 0.4, y: 0.6 });
+    });
+
+    await t.test('verschiebt eine Bot-Position', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1/bots/bot-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { position: { x: 0.8, y: 0.2 }, version: 3 },
+        });
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.version, 4);
+    });
+
+    await t.test('lehnt ungültige Positionen beim Verschieben ab', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1/players/player-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { position: { x: 1.2, y: 0.6 }, version: 4 },
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt unbekannte Spieler beim Verschieben ab', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1/players/player-9`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { position: { x: 0.4, y: 0.6 }, version: 4 },
+        });
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('lehnt veraltete Versionen beim Verschieben ab', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1/players/player-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { position: { x: 0.4, y: 0.6 }, version: 3 },
+        });
+
+        assert.equal(response.status, 409);
+    });
+
+    await t.test('lehnt ungültige Positionen mit 400 ab', async () => {
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [
+                            { playerId: 'player-1', position: { x: 1.5, y: 0.5 } },
+                        ],
+                        botPositions: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt unbekannte Spielerreferenzen mit 400 ab', async () => {
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [
+                            { playerId: 'unknown-player', position: { x: 0.5, y: 0.5 } },
+                        ],
+                        botPositions: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt doppelte Step-IDs mit 400 ab', async () => {
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [],
+                        botPositions: [],
+                    },
+                    {
+                        id: 'step-1',
+                        name: 'Execute',
+                        order: 1,
+                        playerPositions: [],
+                        botPositions: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('meldet fremdes Löschen als 404', async () => {
+        const response = await api(`/strategies/${strategyId}`, {
+            method: 'DELETE',
+            token: bobToken,
+        });
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('löscht die eigene Strategie', async () => {
+        const response = await api(`/strategies/${strategyId}`, {
+            method: 'DELETE',
+            token: aliceToken,
+        });
+
+        assert.equal(response.status, 204);
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.equal(document, null);
+
+        const missing = await api(`/strategies/${strategyId}`, { token: aliceToken });
+
+        assert.equal(missing.status, 404);
+    });
+
+    await t.test('behält die Owner-Zuordnung bei bob', async () => {
+        const aliceStrategy = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({ name: 'Alice Strategy' }),
+        });
+        const bobStrategy = await api('/strategies', {
+            method: 'POST',
+            token: bobToken,
+            body: createPayload({ name: 'Bob Strategy', team: team('team-2') }),
+        });
+
+        assert.equal(aliceStrategy.status, 201);
+        assert.equal(bobStrategy.status, 201);
+
+        const aliceDocument = await strategies.findOne({ _id: aliceStrategy.body.id });
+        const bobDocument = await strategies.findOne({ _id: bobStrategy.body.id });
+
+        assert.equal(String(aliceDocument!.ownerId), String(aliceId));
+        assert.equal(String(bobDocument!.ownerId), String(bobId));
+    });
+});
