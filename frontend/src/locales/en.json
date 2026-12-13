@@ -221,10 +221,12 @@
   },
   "strategyCreate": {
     "title": "New strategy",
-    "subtitle": "Set name, map, team and side. Players and steps follow in the editor.",
+    "subtitle": "Set name, map, team and side. Players are taken from the team members; steps follow in the editor.",
     "name": "Name",
     "map": "Map",
     "team": "Team",
+    "players": "Players",
+    "noPlayers": "This team has no members yet.",
     "side": "Side",
     "sideT": "Terrorists (T)",
     "sideCT": "Counter-Terrorists (CT)",

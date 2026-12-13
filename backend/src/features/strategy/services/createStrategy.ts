@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto';
 
+import teamServices from '../../team/services/index.js';
 import model from '../models/index.js';
-import type { StrategyCore, StrategyInput, StrategyResponse } from '../types.js';
+import type {
+    StrategyCore,
+    StrategyCreateInput,
+    StrategyInput,
+    StrategyResponse,
+    StrategyTeam,
+} from '../types.js';
 import assertTeamMembership from './assertTeamMembership.js';
+import createSetupStep from './createSetupStep.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateStrategyInput from './validateStrategy.js';
 
@@ -11,19 +19,32 @@ export default async ({
     input,
 }: {
     userId: string;
-    input: StrategyInput;
+    input: StrategyCreateInput;
 }): Promise<StrategyResponse> => {
-    validateStrategyInput(input);
     await assertTeamMembership({ teamId: input.team.id, userId });
+
+    const team = await teamServices.getTeam({ teamId: input.team.id, userId });
+    const teamWithPlayers: StrategyTeam = {
+        id: team.id,
+        side: input.team.side,
+        players: team.members.map((member) => ({
+            id: member.userId,
+            name: member.name,
+        })),
+    };
+
+    const steps = input.steps.length > 0 ? input.steps : [createSetupStep(teamWithPlayers)];
+    const strategyInput: StrategyInput = { ...input, team: teamWithPlayers, steps };
+    validateStrategyInput(strategyInput);
 
     const now = new Date();
     const strategy: StrategyCore = {
         _id: `strategy-${randomUUID()}`,
-        name: input.name,
-        mapId: input.mapId,
-        team: input.team,
-        bots: input.bots,
-        steps: input.steps,
+        name: strategyInput.name,
+        mapId: strategyInput.mapId,
+        team: strategyInput.team,
+        bots: strategyInput.bots,
+        steps: strategyInput.steps,
         createdAt: now,
         updatedAt: now,
         version: 1,

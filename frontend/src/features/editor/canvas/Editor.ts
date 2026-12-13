@@ -8,6 +8,7 @@ import type { PlayerPositionChange } from '../application/models/PlayerPositionC
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
 import { ApplyPlayerPositionUpdateUseCase } from '../application/useCases/ApplyPlayerPositionUpdateUseCase'
 import { MovePlayerUseCase } from '../application/useCases/MovePlayerUseCase'
+import { PlacePlayersAtSpawnUseCase } from '../application/useCases/PlacePlayersAtSpawnUseCase'
 import { RequestPlayerCalloutUseCase } from '../application/useCases/RequestPlayerCalloutUseCase'
 import type { Strategy } from '../domain/entities/strategy/Strategy'
 import type { Step } from '../domain/entities/strategy/Step'
@@ -76,7 +77,9 @@ export class Editor {
     const strategy = this.options.strategy
     const mapId = strategy?.mapId ?? this.options.mapId ?? DEFAULT_MAP_ID
 
-    if (!getMapDefinition(mapId)) {
+    const mapDefinition = getMapDefinition(mapId)
+
+    if (!mapDefinition) {
       throw new Error(`Unsupported map: ${mapId}`)
     }
 
@@ -102,6 +105,14 @@ export class Editor {
     const players = strategy
       ? this.createStrategyPlayers(strategy, step, mapId)
       : [new Player(OFFLINE_PLAYER_ID, mapId, this.options.initialPosition ?? null)]
+
+    if (strategy) {
+      new PlacePlayersAtSpawnUseCase().execute(
+        players,
+        mapDefinition.spawnPoints[strategy.team.side],
+      )
+    }
+
     const realtime = this.options.realtime ?? this.createRealtime(strategy)
 
     // Shared use cases for all players.

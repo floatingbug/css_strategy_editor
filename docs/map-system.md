@@ -49,12 +49,17 @@ interface MapDefinition {
   imagePath: string
   width: number
   height: number
+  spawnPoints: {
+    T: Position[]
+    CT: Position[]
+  }
 }
 ```
 
 - Jede Karte besitzt eine eindeutige ID.
 - `width` und `height` beschreiben die Originalgröße der Kartengrafik in Pixeln.
 - `imagePath` verweist auf die Kartengrafik.
+- `spawnPoints` enthält feste normalisierte Spawn-Punkte pro Seite (`T`/`CT`).
 - Die Definitionen liegen unter `frontend/src/features/editor/maps/definitions/`.
 - `getMapDefinition(mapId)` liefert die Definition oder `null`.
 - `createMapContainer(mapId, …)` erzeugt den passenden PixiJS-Container.

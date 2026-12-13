@@ -8,6 +8,7 @@ import { Team } from '../domain/entities/strategy/Team'
 import { TeamPlayer } from '../domain/entities/strategy/TeamPlayer'
 import { PlayerPosition } from '../domain/valueObjects/PlayerPosition'
 import { Position } from '../domain/valueObjects/Position'
+import { dust2 } from '../maps/definitions/dust2'
 
 const pixiMock = vi.hoisted(() => {
   const autoDetectRenderer = vi.fn()
@@ -277,6 +278,33 @@ describe('Editor', () => {
       expect.anything(),
       expect.anything(),
     )
+  })
+
+  it('platziert Spieler ohne Position auf den Spawn-Punkten der Seite', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const strategy = strategyEntity({
+      steps: [
+        new Step('step-1', 'Setup', 0, [
+          new PlayerPosition('player-1', null),
+          new PlayerPosition('player-2', new Position(0.8, 0.2)),
+        ]),
+      ],
+    })
+    const editor = new Editor({ strategy, realtime })
+
+    await editor.init(createHost())
+
+    const options = playersContainerMock.PlayersContainer.instances[0]!.options as {
+      players: Array<{ id: string; position: Position | null }>
+    }
+    const spawn = dust2.spawnPoints.T[0]!
+
+    expect(options.players[0]?.id).toBe('player-1')
+    expect(options.players[0]?.position?.x).toBeCloseTo(spawn.x)
+    expect(options.players[0]?.position?.y).toBeCloseTo(spawn.y)
+    expect(options.players[1]?.position?.x).toBeCloseTo(0.8)
+    expect(options.players[1]?.position?.y).toBeCloseTo(0.2)
   })
 
   it('erzeugt keine Spieler, wenn kein Step vorhanden ist', async () => {

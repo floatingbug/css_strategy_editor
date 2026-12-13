@@ -15,7 +15,7 @@ properties:
     type: string
     minLength: 1
   team:
-    $ref: StrategyTeam.yaml
+    $ref: StrategyTeamCreate.yaml
   bots:
     type: array
     items:

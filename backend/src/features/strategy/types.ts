@@ -25,7 +25,7 @@ export interface StrategyBot {
 
 export interface StrategyPlayerPosition {
     playerId: string;
-    position: StrategyPosition;
+    position: StrategyPosition | null;
 }
 
 export interface StrategyBotPosition {
@@ -39,6 +39,19 @@ export interface StrategyStep {
     order: number;
     playerPositions: StrategyPlayerPosition[];
     botPositions: StrategyBotPosition[];
+}
+
+export interface StrategyTeamInput {
+    id: string;
+    side: TeamSide;
+}
+
+export interface StrategyCreateInput {
+    name: string;
+    mapId: string;
+    team: StrategyTeamInput;
+    bots: StrategyBot[];
+    steps: StrategyStep[];
 }
 
 export interface StrategyInput {

@@ -8,4 +8,6 @@ properties:
     type: string
     minLength: 1
   position:
-    $ref: StrategyPosition.yaml
+    oneOf:
+      - $ref: StrategyPosition.yaml
+      - type: 'null'

@@ -106,7 +106,6 @@ function strategyPayload(teamId: string): Record<string, unknown> {
         team: {
             id: teamId,
             side: 'T',
-            players: [{ id: 'player-1', name: 'Entry' }],
         },
         bots: [{ id: 'bot-1', name: 'CT 1' }],
         steps: [
@@ -115,7 +114,7 @@ function strategyPayload(teamId: string): Record<string, unknown> {
                 name: 'Setup',
                 order: 0,
                 playerPositions: [
-                    { playerId: 'player-1', position: { x: 0.2, y: 0.3 } },
+                    { playerId: String(bobId), position: { x: 0.2, y: 0.3 } },
                 ],
                 botPositions: [],
             },
@@ -258,7 +257,7 @@ test('Team-API', async (t: TestContext) => {
 
         const read = await api(`/strategies/${strategyId}`, { token: bobToken });
         const moved = await api(
-            `/strategies/${strategyId}/steps/step-1/players/player-1`,
+            `/strategies/${strategyId}/steps/step-1/players/${String(bobId)}`,
             {
                 method: 'PATCH',
                 token: bobToken,

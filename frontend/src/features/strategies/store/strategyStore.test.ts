@@ -83,7 +83,7 @@ describe('strategyStore', () => {
     const input: StrategyCreateRequest = {
       name: 'Neue Strategie',
       mapId: 'de_mirage',
-      team: { id: 'team-1', side: 'T', players: [] },
+      team: { id: 'team-1', side: 'T' },
       bots: [],
       steps: [],
     }
@@ -107,7 +107,7 @@ describe('strategyStore', () => {
     const result = await store.createStrategy({
       name: '',
       mapId: 'de_mirage',
-      team: { id: 'team-1', side: 'T', players: [] },
+      team: { id: 'team-1', side: 'T' },
       bots: [],
       steps: [],
     })

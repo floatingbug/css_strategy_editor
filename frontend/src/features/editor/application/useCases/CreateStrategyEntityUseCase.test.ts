@@ -71,10 +71,31 @@ describe('CreateStrategyEntityUseCase', () => {
     expect(entity.steps[0]).toBeInstanceOf(Step)
     expect(entity.steps[0]?.playerPositions[0]).toBeInstanceOf(PlayerPosition)
     expect(entity.steps[0]?.playerPositions[0]?.position).toBeInstanceOf(Position)
-    expect(entity.steps[0]?.playerPositions[0]?.position.x).toBeCloseTo(0.25)
-    expect(entity.steps[0]?.playerPositions[0]?.position.y).toBeCloseTo(0.75)
+    expect(entity.steps[0]?.playerPositions[0]?.position?.x).toBeCloseTo(0.25)
+    expect(entity.steps[0]?.playerPositions[0]?.position?.y).toBeCloseTo(0.75)
     expect(entity.steps[0]?.botPositions[0]).toBeInstanceOf(BotPosition)
     expect(entity.steps[0]?.botPositions[0]?.position).toBeInstanceOf(Position)
+  })
+
+  it('erzeugt für null-Positionen keine Position', () => {
+    const entity = useCase.execute(
+      strategyData({
+        steps: [
+          {
+            id: 'step-1',
+            name: 'Setup',
+            order: 0,
+            playerPositions: [{ playerId: 'player-1', position: null }],
+            botPositions: [],
+          },
+        ],
+      }),
+    )
+
+    const position = entity.steps[0]?.playerPositions[0]
+
+    expect(position).toBeInstanceOf(PlayerPosition)
+    expect(position?.position).toBeNull()
   })
 
   it('erzeugt leere Listen korrekt', () => {

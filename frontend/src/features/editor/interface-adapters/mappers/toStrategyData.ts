@@ -29,10 +29,12 @@ export function toStrategyData(dto: StrategyDto): StrategyData {
       order: step.order,
       playerPositions: step.playerPositions.map((entry) => ({
         playerId: entry.playerId,
-        position: {
-          x: entry.position.x,
-          y: entry.position.y,
-        },
+        position: entry.position
+          ? {
+              x: entry.position.x,
+              y: entry.position.y,
+            }
+          : null,
       })),
       botPositions: step.botPositions.map((entry) => ({
         botId: entry.botId,

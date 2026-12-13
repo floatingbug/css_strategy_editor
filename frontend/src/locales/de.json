@@ -221,10 +221,12 @@
   },
   "strategyCreate": {
     "title": "Neue Strategie",
-    "subtitle": "Lege Name, Map, Team und Seite fest. Spieler und Steps folgen im Editor.",
+    "subtitle": "Lege Name, Map, Team und Seite fest. Spieler werden aus den Teammitgliedern übernommen; Steps folgen im Editor.",
     "name": "Name",
     "map": "Map",
     "team": "Team",
+    "players": "Spieler",
+    "noPlayers": "Dieses Team hat noch keine Mitglieder.",
     "side": "Seite",
     "sideT": "Terroristen (T)",
     "sideCT": "Counter-Terroristen (CT)",

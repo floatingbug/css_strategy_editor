@@ -515,18 +515,10 @@ export interface components {
             updatedAt: string;
             version: number;
         };
-        StrategyTeamPlayer: {
-            id: string;
-            name: string;
-        };
-        StrategyTeam: {
+        StrategyTeamCreate: {
             id: string;
             /** @enum {string} */
             side: "T" | "CT";
-            players: {
-                id: string;
-                name: string;
-            }[];
         };
         StrategyBot: {
             id: string;
@@ -541,7 +533,7 @@ export interface components {
             position: {
                 x: number;
                 y: number;
-            };
+            } | null;
         };
         StrategyBotPosition: {
             botId: string;
@@ -559,7 +551,7 @@ export interface components {
                 position: {
                     x: number;
                     y: number;
-                };
+                } | null;
             }[];
             botPositions: {
                 botId: string;
@@ -576,10 +568,6 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 side: "T" | "CT";
-                players: {
-                    id: string;
-                    name: string;
-                }[];
             };
             bots: {
                 id: string;
@@ -594,7 +582,7 @@ export interface components {
                     position: {
                         x: number;
                         y: number;
-                    };
+                    } | null;
                 }[];
                 botPositions: {
                     botId: string;
@@ -603,6 +591,19 @@ export interface components {
                         y: number;
                     };
                 }[];
+            }[];
+        };
+        StrategyTeamPlayer: {
+            id: string;
+            name: string;
+        };
+        StrategyTeam: {
+            id: string;
+            /** @enum {string} */
+            side: "T" | "CT";
+            players: {
+                id: string;
+                name: string;
             }[];
         };
         Strategy: {
@@ -631,7 +632,7 @@ export interface components {
                     position: {
                         x: number;
                         y: number;
-                    };
+                    } | null;
                 }[];
                 botPositions: {
                     botId: string;
@@ -672,7 +673,7 @@ export interface components {
                     position: {
                         x: number;
                         y: number;
-                    };
+                    } | null;
                 }[];
                 botPositions: {
                     botId: string;
@@ -1744,10 +1745,6 @@ export interface operations {
                         id: string;
                         /** @enum {string} */
                         side: "T" | "CT";
-                        players: {
-                            id: string;
-                            name: string;
-                        }[];
                     };
                     bots: {
                         id: string;
@@ -1762,7 +1759,7 @@ export interface operations {
                             position: {
                                 x: number;
                                 y: number;
-                            };
+                            } | null;
                         }[];
                         botPositions: {
                             botId: string;
@@ -1808,7 +1805,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             botPositions: {
                                 botId: string;
@@ -1915,7 +1912,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             botPositions: {
                                 botId: string;
@@ -2015,7 +2012,7 @@ export interface operations {
                             position: {
                                 x: number;
                                 y: number;
-                            };
+                            } | null;
                         }[];
                         botPositions: {
                             botId: string;
@@ -2062,7 +2059,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             botPositions: {
                                 botId: string;
@@ -2267,7 +2264,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             botPositions: {
                                 botId: string;
@@ -2408,7 +2405,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             botPositions: {
                                 botId: string;

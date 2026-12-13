@@ -10,7 +10,7 @@ Spieler sollen eine Counter-Strike-Map aus der Vogelperspektive öffnen, bis zu 
 Bereits umgesetzt:
 
 - Authentifizierung, Account- und Team-Verwaltung
-- Strategien anlegen, auflisten, öffnen und löschen
+- Strategien anlegen (Spieler aus den Teammitgliedern, erster Step `Setup` mit Spawn-Platzhaltern), auflisten, öffnen und löschen
 - Editor mit drei Karten (`de_mirage`, `de_dust2`, `de_inferno`)
 - Editor lädt die `mapId`, den ersten Schritt und alle Team-Spieler mit ihren vorhandenen Positionen aus der Strategie
 - alle Team-Spieler der Strategie mit eigenem Marker und Controller

@@ -33,7 +33,7 @@ export class CreateStrategyEntityUseCase {
               (entry) =>
                 new PlayerPosition(
                   entry.playerId,
-                  new Position(entry.position.x, entry.position.y),
+                  entry.position ? new Position(entry.position.x, entry.position.y) : null,
                 ),
             ),
             step.botPositions.map(

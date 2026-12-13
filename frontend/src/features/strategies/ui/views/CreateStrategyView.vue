@@ -30,6 +30,7 @@ const form = reactive({
 })
 
 const noTeams = computed(() => !teamStore.loading && teamStore.teams.length === 0)
+const selectedTeam = computed(() => teamStore.teams.find((team) => team.id === form.teamId) ?? null)
 const errorMessage = computed(() => {
   const key = formErrorKey.value ?? strategyStore.errorKey ?? teamStore.errorKey
 
@@ -65,7 +66,6 @@ async function onSubmit(): Promise<void> {
     team: {
       id: form.teamId,
       side: form.side,
-      players: [],
     },
     bots: [],
     steps: [],
@@ -125,6 +125,16 @@ function onCancel(): void {
             {{ team.name }}
           </option>
         </select>
+      </div>
+
+      <div v-if="selectedTeam" class="field" data-testid="team-players">
+        <span class="field__label">{{ t('strategyCreate.players') }}</span>
+        <ul v-if="selectedTeam.members.length > 0" class="player-list">
+          <li v-for="member in selectedTeam.members" :key="member.userId" class="player-list__item">
+            {{ member.name }}
+          </li>
+        </ul>
+        <p v-else class="muted">{{ t('strategyCreate.noPlayers') }}</p>
       </div>
 
       <div class="field">
@@ -223,6 +233,23 @@ function onCancel(): void {
   border-color: var(--color-primary);
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
+}
+
+.player-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-list__item {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-muted);
+  font-size: var(--font-size-sm);
 }
 
 .actions {

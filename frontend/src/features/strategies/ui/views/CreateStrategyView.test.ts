@@ -80,6 +80,8 @@ describe('CreateStrategyView', () => {
 
     await flushPromises()
 
+    expect(wrapper.get('[data-testid="team-players"]').text()).toContain('Tommy')
+
     await wrapper.get('#strategy-name').setValue('Mirage A Execute')
     await wrapper.get('[data-testid="create-strategy-form"]').trigger('submit')
     await flushPromises()
@@ -90,7 +92,6 @@ describe('CreateStrategyView', () => {
       team: {
         id: 'team-1',
         side: 'T',
-        players: [],
       },
       bots: [],
       steps: [],

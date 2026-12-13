@@ -99,6 +99,24 @@ describe('toStrategyData', () => {
     )
   })
 
+  it('übernimmt null-Spielerpositionen', () => {
+    const data = toStrategyData(
+      strategyDto({
+        steps: [
+          {
+            id: 'step-1',
+            name: 'Setup',
+            order: 0,
+            playerPositions: [{ playerId: 'player-1', position: null }],
+            botPositions: [],
+          },
+        ],
+      }),
+    )
+
+    expect(data.steps[0]?.playerPositions[0]?.position).toBeNull()
+  })
+
   it('wandelt leere Listen korrekt um', () => {
     const data = toStrategyData(
       strategyDto({

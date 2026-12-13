@@ -80,6 +80,7 @@ const definition: MapDefinition = {
   imagePath: '/maps/de_test.png',
   width: 2048,
   height: 2048,
+  spawnPoints: { T: [], CT: [] },
 }
 
 const screen = { width: 800, height: 450 } as unknown as Rectangle

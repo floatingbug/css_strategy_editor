@@ -104,7 +104,7 @@ function movePayload(position = { x: 0.564389, y: 0.745694 }) {
     return {
         strategyId,
         stepId: 'step-1',
-        playerId: 'player-1',
+        playerId: String(aliceId),
         position,
     };
 }
@@ -200,7 +200,6 @@ before(async () => {
             team: {
                 id: 'team-1',
                 side: 'T',
-                players: [{ id: 'player-1', name: 'Entry' }],
             },
             bots: [],
             steps: [
@@ -209,7 +208,7 @@ before(async () => {
                     name: 'Setup',
                     order: 0,
                     playerPositions: [
-                        { playerId: 'player-1', position: { x: 0.25, y: 0.45 } },
+                        { playerId: String(aliceId), position: { x: 0.25, y: 0.45 } },
                     ],
                     botPositions: [],
                 },

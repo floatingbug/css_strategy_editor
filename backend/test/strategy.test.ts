@@ -100,10 +100,6 @@ function team(teamId: string): Record<string, unknown> {
     return {
         id: teamId,
         side: 'T',
-        players: [
-            { id: 'player-1', name: 'Entry' },
-            { id: 'player-2', name: 'Support' },
-        ],
     };
 }
 
@@ -119,7 +115,7 @@ function createPayload(overrides: Record<string, unknown> = {}): Record<string, 
                 name: 'Setup',
                 order: 0,
                 playerPositions: [
-                    { playerId: 'player-1', position: { x: 0.25, y: 0.45 } },
+                    { playerId: String(aliceId), position: { x: 0.25, y: 0.45 } },
                 ],
                 botPositions: [
                     { botId: 'bot-1', position: { x: 0.75, y: 0.35 } },
@@ -127,6 +123,16 @@ function createPayload(overrides: Record<string, unknown> = {}): Record<string, 
             },
         ],
         ...overrides,
+    };
+}
+
+function updatePayload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+        ...createPayload(overrides),
+        team: {
+            ...team('team-1'),
+            players: [{ id: String(aliceId), name: 'strategy-alice' }],
+        },
     };
 }
 
@@ -187,8 +193,10 @@ test('Strategy-API', async (t: TestContext) => {
         assert.match(response.body.id, /^strategy-/);
         assert.equal(response.body.version, 1);
         assert.equal(response.body.ownerId, undefined);
-        assert.equal(response.body.team.players.length, 2);
-        assert.equal(response.body.steps[0].playerPositions[0].playerId, 'player-1');
+        assert.deepEqual(response.body.team.players, [
+            { id: String(aliceId), name: 'strategy-alice' },
+        ]);
+        assert.equal(response.body.steps[0].playerPositions[0].playerId, String(aliceId));
 
         strategyId = response.body.id;
 
@@ -198,6 +206,53 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(String(document.ownerId), String(aliceId));
         assert.ok(document.createdAt instanceof Date);
         assert.ok(document.updatedAt instanceof Date);
+    });
+
+    await t.test('lehnt vom Client vorgegebene Spieler beim Anlegen ab', async () => {
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                team: {
+                    ...team('team-1'),
+                    players: [{ id: 'fake-player', name: 'Fake' }],
+                },
+            }),
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('legt ohne Steps einen Setup-Step mit null-Positionen an', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({ steps: [] }),
+        });
+
+        assert.equal(created.status, 201, created.text);
+        assert.deepEqual(created.body.steps, [
+            {
+                id: 'step-1',
+                name: 'Setup',
+                order: 0,
+                playerPositions: [{ playerId: String(aliceId), position: null }],
+                botPositions: [],
+            },
+        ]);
+
+        const moved = await api(
+            `/strategies/${created.body.id}/steps/step-1/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { position: { x: 0.5, y: 0.5 }, version: 1 },
+            }
+        );
+
+        assert.equal(moved.status, 200, moved.text);
+        assert.equal(moved.body.version, 2);
+        assert.deepEqual(moved.body.steps[0].playerPositions[0].position, { x: 0.5, y: 0.5 });
     });
 
     await t.test('liest die eigene Strategie', async () => {
@@ -228,7 +283,7 @@ test('Strategy-API', async (t: TestContext) => {
         const response = await api(`/strategies/${strategyId}`, {
             method: 'PUT',
             token: aliceToken,
-            body: createPayload({ name: 'Mirage A Execute v2', version: 1 }),
+            body: updatePayload({ name: 'Mirage A Execute v2', version: 1 }),
         });
 
         assert.equal(response.status, 200, response.text);
@@ -245,24 +300,27 @@ test('Strategy-API', async (t: TestContext) => {
         const response = await api(`/strategies/${strategyId}`, {
             method: 'PUT',
             token: aliceToken,
-            body: createPayload({ name: 'Mirage A Execute v3', version: 1 }),
+            body: updatePayload({ name: 'Mirage A Execute v3', version: 1 }),
         });
 
         assert.equal(response.status, 409);
     });
 
     await t.test('verschiebt eine Spielerposition', async () => {
-        const response = await api(`/strategies/${strategyId}/steps/step-1/players/player-1`, {
-            method: 'PATCH',
-            token: aliceToken,
-            body: { position: { x: 0.4, y: 0.6 }, version: 2 },
-        });
+        const response = await api(
+            `/strategies/${strategyId}/steps/step-1/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { position: { x: 0.4, y: 0.6 }, version: 2 },
+            }
+        );
 
         assert.equal(response.status, 200, response.text);
         assert.equal(response.body.version, 3);
 
         const position = response.body.steps[0].playerPositions
-            .find((entry: { playerId: string }) => entry.playerId === 'player-1')
+            .find((entry: { playerId: string }) => entry.playerId === String(aliceId))
             .position;
 
         assert.deepEqual(position, { x: 0.4, y: 0.6 });
@@ -284,11 +342,14 @@ test('Strategy-API', async (t: TestContext) => {
     });
 
     await t.test('lehnt ungültige Positionen beim Verschieben ab', async () => {
-        const response = await api(`/strategies/${strategyId}/steps/step-1/players/player-1`, {
-            method: 'PATCH',
-            token: aliceToken,
-            body: { position: { x: 1.2, y: 0.6 }, version: 4 },
-        });
+        const response = await api(
+            `/strategies/${strategyId}/steps/step-1/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { position: { x: 1.2, y: 0.6 }, version: 4 },
+            }
+        );
 
         assert.equal(response.status, 400);
     });
@@ -304,11 +365,14 @@ test('Strategy-API', async (t: TestContext) => {
     });
 
     await t.test('lehnt veraltete Versionen beim Verschieben ab', async () => {
-        const response = await api(`/strategies/${strategyId}/steps/step-1/players/player-1`, {
-            method: 'PATCH',
-            token: aliceToken,
-            body: { position: { x: 0.4, y: 0.6 }, version: 3 },
-        });
+        const response = await api(
+            `/strategies/${strategyId}/steps/step-1/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { position: { x: 0.4, y: 0.6 }, version: 3 },
+            }
+        );
 
         assert.equal(response.status, 409);
     });
@@ -324,7 +388,7 @@ test('Strategy-API', async (t: TestContext) => {
                         name: 'Setup',
                         order: 0,
                         playerPositions: [
-                            { playerId: 'player-1', position: { x: 1.5, y: 0.5 } },
+                            { playerId: String(aliceId), position: { x: 1.5, y: 0.5 } },
                         ],
                         botPositions: [],
                     },
@@ -419,11 +483,28 @@ test('Strategy-API', async (t: TestContext) => {
         const bobStrategy = await api('/strategies', {
             method: 'POST',
             token: bobToken,
-            body: createPayload({ name: 'Bob Strategy', team: team('team-2') }),
+            body: createPayload({
+                name: 'Bob Strategy',
+                team: team('team-2'),
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [
+                            { playerId: String(bobId), position: { x: 0.5, y: 0.5 } },
+                        ],
+                        botPositions: [],
+                    },
+                ],
+            }),
         });
 
         assert.equal(aliceStrategy.status, 201);
-        assert.equal(bobStrategy.status, 201);
+        assert.equal(bobStrategy.status, 201, bobStrategy.text);
+        assert.deepEqual(bobStrategy.body.team.players, [
+            { id: String(bobId), name: 'strategy-bob' },
+        ]);
 
         const aliceDocument = await strategies.findOne({ _id: aliceStrategy.body.id });
         const bobDocument = await strategies.findOne({ _id: bobStrategy.body.id });

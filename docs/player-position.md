@@ -22,6 +22,23 @@ geladen, aber ohne Echtzeit-Kontext. Eine unbekannte `mapId` führt zu einer
 Fehlermeldung. Ohne Strategie-ID startet der Editor als lokale Mirage-Demo ohne
 Echtzeit-Anbindung.
 
+## Startposition und Spawn
+
+Beim Anlegen einer Strategie legt das Backend den ersten Schritt `Setup`
+(`order: 0`) an. Er enthält für alle Team-Spieler einen Eintrag mit
+`position: null`. Eine gespeicherte `null`-Position bedeutet „noch nicht
+platziert“.
+
+Beim Öffnen im Editor ordnet der `PlacePlayersAtSpawnUseCase` allen Spielern
+ohne Position die Spawn-Punkte der Karte aus der Map-Definition zu. Die Auswahl
+richtet sich nach `team.side` (`T` oder `CT`). Bereits gesetzte Positionen
+bleiben unverändert. Reichen die Spawn-Punkte nicht für alle Spieler, werden
+sie der Reihe nach wiederverwendet.
+
+Die `null`-Position bleibt in der Datenbank bestehen, bis der Spieler im Editor
+verschoben und die neue Position bestätigt wurde. Die Spawn-Position ist damit
+eine Anzeige- und Startposition im Frontend, keine persistierte Koordinate.
+
 ## Regeln für die Übertragung von Spielerbewegungen
 
 - Während des Ziehens Positionsänderungen in begrenzter Frequenz übertragen

@@ -1,0 +1,14 @@
+type: object
+additionalProperties: false
+required:
+  - id
+  - side
+properties:
+  id:
+    type: string
+    minLength: 1
+  side:
+    type: string
+    enum:
+      - T
+      - CT
