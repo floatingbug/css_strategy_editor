@@ -28,6 +28,21 @@ function strategyDto(overrides: Partial<StrategyDto> = {}): StrategyDto {
         utilities: [
           { id: 'utility-1', type: 'smoke', position: { x: 0.4, y: 0.6 }, playerId: 'player-1' },
         ],
+        playerStates: [
+          {
+            playerId: 'player-1',
+            health: 100,
+            armor: 0,
+            money: 800,
+            helmet: false,
+            defuseKit: false,
+            weapons: [{ weaponId: 'glock', ammoInMagazine: 20, ammoInReserve: 120 }],
+            utilities: [{ type: 'smoke', amount: 1 }],
+            activeWeaponId: 'glock',
+          },
+        ],
+        botStates: [],
+        actions: [{ type: 'buy_weapon', playerId: 'player-1', weaponId: 'glock' }],
       },
       {
         id: 'step-2',
@@ -58,8 +73,8 @@ describe('toStrategyData', () => {
         id: 'team-1',
         side: 'CT',
         players: [
-          { id: 'player-1', name: 'Entry', color: '#38bdf8', utilities: [] },
-          { id: 'player-2', name: 'Support', utilities: [] },
+          { id: 'player-1', name: 'Entry', color: '#38bdf8' },
+          { id: 'player-2', name: 'Support' },
         ],
       },
       bots: [{ id: 'bot-1', name: 'Bot 1' }],
@@ -73,6 +88,21 @@ describe('toStrategyData', () => {
           utilities: [
             { id: 'utility-1', type: 'smoke', position: { x: 0.4, y: 0.6 }, playerId: 'player-1' },
           ],
+          playerStates: [
+            {
+              playerId: 'player-1',
+              health: 100,
+              armor: 0,
+              money: 800,
+              helmet: false,
+              defuseKit: false,
+              weapons: [{ weaponId: 'glock', ammoInMagazine: 20, ammoInReserve: 120 }],
+              utilities: [{ type: 'smoke', amount: 1 }],
+              activeWeaponId: 'glock',
+            },
+          ],
+          botStates: [],
+          actions: [{ type: 'buy_weapon', playerId: 'player-1', weaponId: 'glock' }],
         },
         {
           id: 'step-2',
@@ -81,6 +111,9 @@ describe('toStrategyData', () => {
           playerPositions: [{ playerId: 'player-2', position: { x: 0.6, y: 0.4 } }],
           botPositions: [],
           utilities: [],
+          playerStates: [],
+          botStates: [],
+          actions: [],
         },
       ],
       createdAt: '2026-12-12T10:00:00.000Z',

@@ -13,7 +13,7 @@ patch:
   tags:
     - Strategies
   operationId: updatePlayer
-  summary: Update a player's color or utility loadout in a strategy
+  summary: Update a player's color in a strategy
   security:
     - bearerAuth: []
   requestBody:

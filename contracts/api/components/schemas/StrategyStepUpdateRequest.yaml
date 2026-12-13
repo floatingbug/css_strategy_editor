@@ -14,3 +14,7 @@ properties:
     type: array
     items:
       $ref: StrategyUtility.yaml
+  actions:
+    type: array
+    items:
+      $ref: StrategyPlayerAction.yaml

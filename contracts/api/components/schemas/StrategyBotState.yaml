@@ -1,0 +1,44 @@
+type: object
+additionalProperties: false
+required:
+  - botId
+  - health
+  - armor
+  - money
+  - helmet
+  - defuseKit
+  - weapons
+  - utilities
+  - activeWeaponId
+properties:
+  botId:
+    type: string
+    minLength: 1
+  health:
+    type: integer
+    minimum: 0
+    maximum: 100
+  armor:
+    type: integer
+    minimum: 0
+    maximum: 100
+  money:
+    type: integer
+    minimum: 0
+  helmet:
+    type: boolean
+  defuseKit:
+    type: boolean
+  weapons:
+    type: array
+    items:
+      $ref: StrategyWeaponInventory.yaml
+  utilities:
+    type: array
+    items:
+      $ref: StrategyUtilityInventory.yaml
+  activeWeaponId:
+    oneOf:
+      - type: string
+        minLength: 1
+      - type: 'null'

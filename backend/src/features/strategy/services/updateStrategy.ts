@@ -5,6 +5,7 @@ import assertStrategyAccess from './assertStrategyAccess.js';
 import assertTeamMembership from './assertTeamMembership.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateStrategyInput from './validateStrategy.js';
+import withStepStates from './withStepStates.js';
 
 export default async ({
     strategyId,
@@ -15,7 +16,12 @@ export default async ({
     userId: string;
     input: StrategyUpdateInput;
 }): Promise<StrategyResponse> => {
-    validateStrategyInput(input);
+    const normalizedInput: StrategyUpdateInput = {
+        ...input,
+        steps: withStepStates(input.steps, input.team, input.bots),
+    };
+
+    validateStrategyInput(normalizedInput);
 
     const existing = await model.findStrategyById({ strategyId });
 
@@ -38,7 +44,7 @@ export default async ({
             mapId: input.mapId,
             team: input.team,
             bots: input.bots,
-            steps: input.steps,
+            steps: normalizedInput.steps,
             updatedAt: new Date(),
         },
     });

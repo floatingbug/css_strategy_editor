@@ -14,6 +14,7 @@ import createSetupStep from './createSetupStep.js';
 import { DEFAULT_PLAYER_COLOR } from './playerColor.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateStrategyInput from './validateStrategy.js';
+import withStepStates from './withStepStates.js';
 
 export default async ({
     userId,
@@ -35,7 +36,9 @@ export default async ({
         })),
     };
 
-    const steps = input.steps.length > 0 ? input.steps : [createSetupStep(teamWithPlayers)];
+    const steps = input.steps.length > 0
+        ? withStepStates(input.steps, teamWithPlayers, input.bots)
+        : [createSetupStep(teamWithPlayers, input.bots)];
     const strategyInput: StrategyInput = { ...input, team: teamWithPlayers, steps };
     validateStrategyInput(strategyInput);
 

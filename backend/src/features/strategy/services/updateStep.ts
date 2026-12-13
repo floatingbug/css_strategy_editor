@@ -1,6 +1,11 @@
 import { AppError } from '../../../types/errors.js';
 import model from '../models/index.js';
-import type { StrategyResponse, StrategyStepUpdateInput } from '../types.js';
+import type {
+    StrategyResponse,
+    StrategyStep,
+    StrategyStepUpdateInput,
+} from '../types.js';
+import applyPlayerActions from './applyPlayerActions.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateUtilities from './validateUtilities.js';
@@ -20,9 +25,35 @@ function validateStepInput(input: StrategyStepUpdateInput): { name: string; orde
 }
 
 /**
- * Aktualisiert Name und Reihenfolge eines Schritts. Es wird immer der frische
- * Strategie-Stand geladen; bei einem Schreibkonflikt wird einmal erneut
- * versucht, damit parallele Positionsänderungen den Save nicht blockieren.
+ * Berechnet die Snapshots der Folgeschritte aus den Actions des geänderten
+ * Schritts neu. Die Zustände sind abgeleitet und werden nicht manuell gepflegt.
+ */
+function recomputeFollowingSteps(steps: readonly StrategyStep[], changedStepId: string): void {
+    const ordered = [...steps].sort((first, second) => first.order - second.order);
+    const index = ordered.findIndex((step) => step.id === changedStepId);
+
+    for (let position = index + 1; position < ordered.length; position += 1) {
+        const previous = ordered[position - 1];
+        const current = ordered[position];
+
+        if (!previous || !current || !previous.playerStates?.length) {
+            continue;
+        }
+
+        const { playerStates } = applyPlayerActions({
+            playerStates: previous.playerStates,
+            actions: previous.actions ?? [],
+        });
+
+        current.playerStates = playerStates;
+    }
+}
+
+/**
+ * Aktualisiert Name, Reihenfolge, Map-Utilities und Actions eines Schritts.
+ * Es wird immer der frische Strategie-Stand geladen; bei einem Schreibkonflikt
+ * wird einmal erneut versucht, damit parallele Positionsänderungen den Save
+ * nicht blockieren.
  */
 export default async ({
     strategyId,
@@ -58,6 +89,9 @@ export default async ({
             throw new AppError(400, 'Step-Reihenfolge muss eindeutig sein');
         }
 
+        const orderChanged = step.order !== order;
+        const actionsChanged = input.actions !== undefined;
+
         if (input.utilities !== undefined) {
             const playerIds = new Set(strategy.team.players.map((player) => player.id));
 
@@ -65,8 +99,24 @@ export default async ({
             step.utilities = input.utilities;
         }
 
+        if (input.actions !== undefined) {
+            applyPlayerActions({
+                playerStates: step.playerStates ?? [],
+                actions: input.actions,
+            });
+            step.actions = input.actions;
+        }
+
         step.name = name;
         step.order = order;
+
+        if (orderChanged) {
+            // Die chronologische Reihenfolge bestimmt alle Folgezustände.
+            recomputeFollowingSteps(strategy.steps, stepId);
+        }
+        else if (actionsChanged) {
+            recomputeFollowingSteps(strategy.steps, stepId);
+        }
 
         const document = await model.replaceStrategy({
             strategyId,

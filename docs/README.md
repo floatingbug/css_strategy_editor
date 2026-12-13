@@ -18,14 +18,20 @@ Bereits umgesetzt:
 - Vorschau während des Draggings ohne Persistenz
 - persistierter Commit beim Loslassen mit Bestätigung an alle Clients
 - serverseitige Callout-Erkennung (exakt und nächstgelegen)
-- Utility-Loadout pro Spieler im Setup-Schritt (Smoke, Flash, Molotov, HE)
+- vollständige Spielerzustände pro Schritt (`playerStates`): HP, Armor, Geld, Helm, Defuse-Kit, Waffen inklusive Munition und Utility-Inventar
+- Bot-Zustände pro Schritt (`botStates`) mit denselben veränderlichen Werten
+- typisierte Actions pro Schritt (`actions`) und serverseitige Berechnung des Folgezustands
+- Migration bestehender Strategien auf das Zustandsmodell (`npm run migrate:strategy-states` im Backend)
+- Utility-Kaufmenü im Editor (Planungshilfe auf Basis des aktuellen Spielerzustands)
 
 Noch nicht umgesetzt:
 
 - Laufwege
 - Zoom und Pan
 - Schrittauswahl und Schritt-Duplizierung im Editor
+- Step anlegen/löschen/umsortieren über die API
 - Abspielen einer Strategie
+- Persistieren der Kaufmenü-Auswahl als Actions (die Actions und die Zustandsberechnung sind vorhanden, die UI-Anbindung fehlt noch)
 
 ## Technische Leitplanken
 

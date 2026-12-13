@@ -1,0 +1,79 @@
+# Strategy-Player-States: Umsetzungsentscheidungen
+
+Diese Datei dokumentiert die Annahmen und Grenzen der ersten Umsetzung des
+Datenmodells aus `strategy-data-model-agent-spec.md`.
+
+## Modell
+
+- `team.players` enthält nur noch Identität (`id`, `name`, `color`).
+- Jeder Step besitzt:
+  - `playerStates`: genau ein Eintrag pro menschlichem Spieler
+  - `botStates`: genau ein Eintrag pro Bot
+  - `utilities`: platzierte Utilities auf der Map
+  - `actions`: Aktionen während des Steps
+- `playerStates` und `botStates` sind abgeleitete Snapshots. Sie werden nicht
+  manuell gepflegt, sondern aus dem vorherigen Step und dessen Actions
+  berechnet.
+- Actions verändern den Zustand des **nächsten** Steps.
+
+## Startzustand
+
+Der erste Step wird beim Anlegen der Strategie mit folgenden Werten erzeugt
+(zentral in `equipmentRules.ts`):
+
+- 100 HP, 0 Armor, 800 $
+- kein Helm, kein Defuse-Kit
+- keine Waffen, keine Utilities
+- `activeWeaponId: null`
+
+## Utility-Typen
+
+Gültig sind `smoke`, `flashbang`, `he`, `molotov`, `incendiary`, `decoy`.
+Der alte Wert `flash` wird beim Lesen und in der Migration auf `flashbang`
+abgebildet.
+
+## Actions
+
+Umgesetzt sind:
+
+- `throw_utility`
+- `fire_weapon`
+- `take_damage`
+- `reload`
+- `buy_weapon`
+- `buy_utility`
+- `buy_armor`
+- `buy_helmet`
+- `buy_defuse_kit`
+
+Preise, Magazingrößen und Startmunition stehen in
+`backend/src/features/strategy/services/equipmentRules.ts`. Die
+Kauf-Actions ergänzen die Spec-Liste, weil das Kaufmenü sie benötigt.
+
+Die CS2-Armor-Schadensformel wird nicht simuliert. `take_damage` zieht die
+angegebenen Werte deterministisch ab und begrenzt sie auf 0.
+
+## Migration
+
+`backend/scripts/migrateStrategyStates.ts` (npm-Script
+`migrate:strategy-states`) ist idempotent und:
+
+- initialisiert fehlende `playerStates`, `botStates` und `actions`
+- übernimmt `team.players[].utilities` in den ersten Step als Inventar
+  (`amount: 1`)
+- normalisiert `flash` zu `flashbang`
+- lässt bestehende `steps[].utilities` als platzierte Utilities unverändert
+
+## Bewusste Grenzen
+
+- `playerStates`, `botStates` und `actions` sind im API-Vertrag optional, damit
+  ältere Clients weiterhin Steps ohne Zustände senden können. Der Server füllt
+  fehlende Zustände beim Anlegen und Aktualisieren automatisch.
+- Step anlegen/löschen/umsortieren ist noch nicht als API-Endpunkt vorhanden.
+  Die serverseitige Neuberechnung der Folgeschritte greift, sobald mehrere
+  Steps existieren.
+- Die Realtime-Synchronisation überträgt weiterhin nur Spielerpositionen.
+- Das Kaufmenü im Editor zeigt Budget und Inventar aus dem aktuellen Step,
+  speichert die Auswahl aber noch nicht. Die Persistenz soll über
+  Kauf-Actions erfolgen, sobald die Step-Verwaltung und der sichtbare
+  Folgezustand im Editor umgesetzt sind.

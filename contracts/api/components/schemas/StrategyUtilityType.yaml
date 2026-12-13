@@ -1,6 +1,8 @@
 type: string
 enum:
   - smoke
-  - flash
-  - molotov
+  - flashbang
   - he
+  - molotov
+  - incendiary
+  - decoy

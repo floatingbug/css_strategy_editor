@@ -44,12 +44,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_31
+              required: &ref_36
                 - name
                 - email
                 - password
               additionalProperties: true
-              properties: &ref_32
+              properties: &ref_37
                 name:
                   type: string
                   minLength: 3
@@ -143,11 +143,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_33
+              required: &ref_38
                 - nameOrEmail
                 - password
               additionalProperties: true
-              properties: &ref_34
+              properties: &ref_39
                 nameOrEmail:
                   type: string
                   description: Email address or display name.
@@ -166,11 +166,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_35
+                required: &ref_40
                   - user
                   - accessToken
                 additionalProperties: false
-                properties: &ref_36
+                properties: &ref_41
                   user:
                     type: object
                     required: &ref_10
@@ -279,10 +279,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_37
+                required: &ref_42
                   - accessToken
                 additionalProperties: false
-                properties: &ref_38
+                properties: &ref_43
                   accessToken:
                     type: string
         '401':
@@ -443,11 +443,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_39
+              required: &ref_44
                 - token
                 - password
               additionalProperties: true
-              properties: &ref_40
+              properties: &ref_45
                 token:
                   type: string
                 password:
@@ -575,7 +575,7 @@ paths:
               description: |
                 At least one of `name`, `email` or `password` is required. Unknown
                 fields are rejected by the existing account validation middleware.
-              properties: &ref_41
+              properties: &ref_46
                 name:
                   type: string
                   minLength: 3
@@ -605,12 +605,12 @@ paths:
                   Result of a partially successful account update. `messages` contains
                   successful fields, `errorMessages` contains business conflicts, and
                   `updated` lists the fields that were changed.
-                required: &ref_42
+                required: &ref_47
                   - messages
                   - errorMessages
                   - updated
                 additionalProperties: false
-                properties: &ref_43
+                properties: &ref_48
                   messages:
                     type: object
                     additionalProperties: false
@@ -676,12 +676,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_44
+                required: &ref_49
                   - success
                   - newEmail
                   - message
                 additionalProperties: false
-                properties: &ref_45
+                properties: &ref_50
                   success:
                     type: boolean
                     enum:
@@ -728,13 +728,13 @@ paths:
                 items:
                   type: object
                   additionalProperties: false
-                  required: &ref_46
+                  required: &ref_51
                     - id
                     - name
                     - mapId
                     - updatedAt
                     - version
-                  properties: &ref_47
+                  properties: &ref_52
                     id:
                       type: string
                       minLength: 1
@@ -773,13 +773,13 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_54
+              required: &ref_63
                 - name
                 - mapId
                 - team
                 - bots
                 - steps
-              properties: &ref_55
+              properties: &ref_64
                 name:
                   type: string
                   minLength: 1
@@ -790,10 +790,10 @@ paths:
                 team:
                   type: object
                   additionalProperties: false
-                  required: &ref_48
+                  required: &ref_53
                     - id
                     - side
-                  properties: &ref_49
+                  properties: &ref_54
                     id:
                       type: string
                       minLength: 1
@@ -807,10 +807,10 @@ paths:
                   items:
                     type: object
                     additionalProperties: false
-                    required: &ref_17
+                    required: &ref_21
                       - id
                       - name
-                    properties: &ref_18
+                    properties: &ref_22
                       id:
                         type: string
                         minLength: 1
@@ -822,14 +822,14 @@ paths:
                   items:
                     type: object
                     additionalProperties: false
-                    required: &ref_19
+                    required: &ref_23
                       - id
                       - name
                       - order
                       - playerPositions
                       - botPositions
                       - utilities
-                    properties: &ref_20
+                    properties: &ref_24
                       id:
                         type: string
                         minLength: 1
@@ -844,10 +844,10 @@ paths:
                         items:
                           type: object
                           additionalProperties: false
-                          required: &ref_50
+                          required: &ref_55
                             - playerId
                             - position
-                          properties: &ref_51
+                          properties: &ref_56
                             playerId:
                               type: string
                               minLength: 1
@@ -873,10 +873,10 @@ paths:
                         items:
                           type: object
                           additionalProperties: false
-                          required: &ref_52
+                          required: &ref_57
                             - botId
                             - position
-                          properties: &ref_53
+                          properties: &ref_58
                             botId:
                               type: string
                               minLength: 1
@@ -885,28 +885,161 @@ paths:
                               additionalProperties: false
                               required: *ref_14
                               properties: *ref_15
+                      playerStates:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: &ref_59
+                            - playerId
+                            - health
+                            - armor
+                            - money
+                            - helmet
+                            - defuseKit
+                            - weapons
+                            - utilities
+                            - activeWeaponId
+                          properties: &ref_60
+                            playerId:
+                              type: string
+                              minLength: 1
+                            health:
+                              type: integer
+                              minimum: 0
+                              maximum: 100
+                            armor:
+                              type: integer
+                              minimum: 0
+                              maximum: 100
+                            money:
+                              type: integer
+                              minimum: 0
+                            helmet:
+                              type: boolean
+                            defuseKit:
+                              type: boolean
+                            weapons:
+                              type: array
+                              items:
+                                type: object
+                                additionalProperties: false
+                                required: &ref_16
+                                  - weaponId
+                                  - ammoInMagazine
+                                  - ammoInReserve
+                                properties: &ref_17
+                                  weaponId:
+                                    type: string
+                                    minLength: 1
+                                  ammoInMagazine:
+                                    type: integer
+                                    minimum: 0
+                                  ammoInReserve:
+                                    type: integer
+                                    minimum: 0
+                            utilities:
+                              type: array
+                              items:
+                                type: object
+                                additionalProperties: false
+                                required: &ref_18
+                                  - type
+                                  - amount
+                                properties: &ref_19
+                                  type:
+                                    type: string
+                                    enum: &ref_20
+                                      - smoke
+                                      - flashbang
+                                      - he
+                                      - molotov
+                                      - incendiary
+                                      - decoy
+                                  amount:
+                                    type: integer
+                                    minimum: 0
+                            activeWeaponId:
+                              oneOf:
+                                - type: string
+                                  minLength: 1
+                                - type: 'null'
+                      botStates:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: &ref_61
+                            - botId
+                            - health
+                            - armor
+                            - money
+                            - helmet
+                            - defuseKit
+                            - weapons
+                            - utilities
+                            - activeWeaponId
+                          properties: &ref_62
+                            botId:
+                              type: string
+                              minLength: 1
+                            health:
+                              type: integer
+                              minimum: 0
+                              maximum: 100
+                            armor:
+                              type: integer
+                              minimum: 0
+                              maximum: 100
+                            money:
+                              type: integer
+                              minimum: 0
+                            helmet:
+                              type: boolean
+                            defuseKit:
+                              type: boolean
+                            weapons:
+                              type: array
+                              items:
+                                type: object
+                                additionalProperties: false
+                                required: *ref_16
+                                properties: *ref_17
+                            utilities:
+                              type: array
+                              items:
+                                type: object
+                                additionalProperties: false
+                                required: *ref_18
+                                properties: *ref_19
+                            activeWeaponId:
+                              oneOf:
+                                - type: string
+                                  minLength: 1
+                                - type: 'null'
                       utilities:
                         type: array
                         items:
                           type: object
                           additionalProperties: false
-                          required: &ref_25
+                          required: &ref_29
                             - id
                             - type
                             - position
                             - playerId
-                          properties: &ref_26
+                          properties: &ref_30
                             id:
                               type: string
                               minLength: 1
                             type:
                               type: string
-                              enum: &ref_16
-                                - smoke
-                                - flash
-                                - molotov
-                                - he
+                              enum: *ref_20
                             position:
+                              type: object
+                              additionalProperties: false
+                              required: *ref_14
+                              properties: *ref_15
+                            landingPosition:
                               type: object
                               additionalProperties: false
                               required: *ref_14
@@ -916,6 +1049,165 @@ paths:
                                 - type: string
                                   minLength: 1
                                 - type: 'null'
+                      actions:
+                        type: array
+                        items:
+                          oneOf: &ref_31
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                                - utilityType
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - throw_utility
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                                utilityType:
+                                  type: string
+                                  enum: *ref_20
+                                placedUtilityId:
+                                  type: string
+                                  minLength: 1
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                                - weaponId
+                                - shots
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - fire_weapon
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                                weaponId:
+                                  type: string
+                                  minLength: 1
+                                shots:
+                                  type: integer
+                                  minimum: 1
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                                - healthDamage
+                                - armorDamage
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - take_damage
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                                healthDamage:
+                                  type: integer
+                                  minimum: 0
+                                armorDamage:
+                                  type: integer
+                                  minimum: 0
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                                - weaponId
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - reload
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                                weaponId:
+                                  type: string
+                                  minLength: 1
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                                - weaponId
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - buy_weapon
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                                weaponId:
+                                  type: string
+                                  minLength: 1
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                                - utilityType
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - buy_utility
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                                utilityType:
+                                  type: string
+                                  enum: *ref_20
+                                amount:
+                                  type: integer
+                                  minimum: 1
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - buy_armor
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - buy_helmet
+                                playerId:
+                                  type: string
+                                  minLength: 1
+                            - type: object
+                              additionalProperties: false
+                              required:
+                                - type
+                                - playerId
+                              properties:
+                                type:
+                                  type: string
+                                  enum:
+                                    - buy_defuse_kit
+                                playerId:
+                                  type: string
+                                  minLength: 1
       responses:
         '201':
           description: Strategy created.
@@ -924,7 +1216,7 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: &ref_21
+                required: &ref_25
                   - id
                   - name
                   - mapId
@@ -934,7 +1226,7 @@ paths:
                   - createdAt
                   - updatedAt
                   - version
-                properties: &ref_22
+                properties: &ref_26
                   id:
                     type: string
                     minLength: 1
@@ -947,11 +1239,11 @@ paths:
                   team:
                     type: object
                     additionalProperties: false
-                    required: &ref_23
+                    required: &ref_27
                       - id
                       - side
                       - players
-                    properties: &ref_24
+                    properties: &ref_28
                       id:
                         type: string
                         minLength: 1
@@ -965,10 +1257,10 @@ paths:
                         items:
                           type: object
                           additionalProperties: false
-                          required: &ref_56
+                          required: &ref_65
                             - id
                             - name
-                          properties: &ref_57
+                          properties: &ref_66
                             id:
                               type: string
                               minLength: 1
@@ -978,25 +1270,20 @@ paths:
                             color:
                               type: string
                               pattern: ^#[0-9a-fA-F]{6}$
-                            utilities:
-                              type: array
-                              items:
-                                type: string
-                                enum: *ref_16
                   bots:
                     type: array
                     items:
                       type: object
                       additionalProperties: false
-                      required: *ref_17
-                      properties: *ref_18
+                      required: *ref_21
+                      properties: *ref_22
                   steps:
                     type: array
                     items:
                       type: object
                       additionalProperties: false
-                      required: *ref_19
-                      properties: *ref_20
+                      required: *ref_23
+                      properties: *ref_24
                   createdAt:
                     type: string
                     format: date-time
@@ -1040,8 +1327,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_21
-                properties: *ref_22
+                required: *ref_25
+                properties: *ref_26
         '401':
           description: Missing or invalid access token.
           content: *ref_12
@@ -1074,14 +1361,14 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_58
+              required: &ref_67
                 - name
                 - mapId
                 - team
                 - bots
                 - steps
                 - version
-              properties: &ref_59
+              properties: &ref_68
                 name:
                   type: string
                   minLength: 1
@@ -1092,22 +1379,22 @@ paths:
                 team:
                   type: object
                   additionalProperties: false
-                  required: *ref_23
-                  properties: *ref_24
+                  required: *ref_27
+                  properties: *ref_28
                 bots:
                   type: array
                   items:
                     type: object
                     additionalProperties: false
-                    required: *ref_17
-                    properties: *ref_18
+                    required: *ref_21
+                    properties: *ref_22
                 steps:
                   type: array
                   items:
                     type: object
                     additionalProperties: false
-                    required: *ref_19
-                    properties: *ref_20
+                    required: *ref_23
+                    properties: *ref_24
                 version:
                   type: integer
                   minimum: 1
@@ -1119,8 +1406,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_21
-                properties: *ref_22
+                required: *ref_25
+                properties: *ref_26
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1205,10 +1492,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_60
+              required: &ref_69
                 - name
                 - order
-              properties: &ref_61
+              properties: &ref_70
                 name:
                   type: string
                   minLength: 1
@@ -1220,8 +1507,12 @@ paths:
                   items:
                     type: object
                     additionalProperties: false
-                    required: *ref_25
-                    properties: *ref_26
+                    required: *ref_29
+                    properties: *ref_30
+                actions:
+                  type: array
+                  items:
+                    oneOf: *ref_31
       responses:
         '200':
           description: Updated strategy.
@@ -1230,8 +1521,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_21
-                properties: *ref_22
+                required: *ref_25
+                properties: *ref_26
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1278,7 +1569,7 @@ paths:
       tags:
         - Strategies
       operationId: updatePlayer
-      summary: Update a player's color or utility loadout in a strategy
+      summary: Update a player's color in a strategy
       security:
         - bearerAuth: []
       requestBody:
@@ -1289,15 +1580,10 @@ paths:
               type: object
               additionalProperties: false
               minProperties: 1
-              properties: &ref_62
+              properties: &ref_71
                 color:
                   type: string
                   pattern: ^#[0-9a-fA-F]{6}$
-                utilities:
-                  type: array
-                  items:
-                    type: string
-                    enum: *ref_16
       responses:
         '200':
           description: Updated strategy.
@@ -1306,8 +1592,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_21
-                properties: *ref_22
+                required: *ref_25
+                properties: *ref_26
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1369,10 +1655,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_27
+              required: &ref_32
                 - position
                 - version
-              properties: &ref_28
+              properties: &ref_33
                 position:
                   type: object
                   additionalProperties: false
@@ -1389,8 +1675,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_21
-                properties: *ref_22
+                required: *ref_25
+                properties: *ref_26
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1452,8 +1738,8 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: *ref_27
-              properties: *ref_28
+              required: *ref_32
+              properties: *ref_33
       responses:
         '200':
           description: Updated strategy.
@@ -1462,8 +1748,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_21
-                properties: *ref_22
+                required: *ref_25
+                properties: *ref_26
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1512,7 +1798,7 @@ paths:
                 items:
                   type: object
                   additionalProperties: false
-                  required: &ref_29
+                  required: &ref_34
                     - id
                     - name
                     - ownerId
@@ -1520,7 +1806,7 @@ paths:
                     - createdAt
                     - updatedAt
                     - version
-                  properties: &ref_30
+                  properties: &ref_35
                     id:
                       type: string
                     name:
@@ -1532,14 +1818,14 @@ paths:
                       items:
                         type: object
                         additionalProperties: false
-                        required: &ref_63
+                        required: &ref_72
                           - userId
                           - userNumber
                           - name
                           - email
                           - role
                           - joinedAt
-                        properties: &ref_64
+                        properties: &ref_73
                           userId:
                             type: string
                           userNumber:
@@ -1590,9 +1876,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_65
+              required: &ref_74
                 - name
-              properties: &ref_66
+              properties: &ref_75
                 name:
                   type: string
                   minLength: 1
@@ -1605,8 +1891,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_29
-                properties: *ref_30
+                required: *ref_34
+                properties: *ref_35
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1641,8 +1927,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_29
-                properties: *ref_30
+                required: *ref_34
+                properties: *ref_35
         '401':
           description: Missing or invalid access token.
           content: *ref_12
@@ -1675,10 +1961,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_67
+              required: &ref_76
                 - name
                 - version
-              properties: &ref_68
+              properties: &ref_77
                 name:
                   type: string
                   minLength: 1
@@ -1694,8 +1980,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_29
-                properties: *ref_30
+                required: *ref_34
+                properties: *ref_35
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1775,9 +2061,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_69
+              required: &ref_78
                 - identifier
-              properties: &ref_70
+              properties: &ref_79
                 identifier:
                   type: string
                   minLength: 1
@@ -1790,8 +2076,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_29
-                properties: *ref_30
+                required: *ref_34
+                properties: *ref_35
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1849,8 +2135,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_29
-                properties: *ref_30
+                required: *ref_34
+                properties: *ref_35
         '400':
           description: The owner cannot be removed.
           content:
@@ -1895,9 +2181,9 @@ components:
   schemas:
     SignUpRequest:
       type: object
-      required: *ref_31
+      required: *ref_36
       additionalProperties: true
-      properties: *ref_32
+      properties: *ref_37
     Message:
       type: object
       required: *ref_6
@@ -1910,9 +2196,9 @@ components:
       properties: *ref_1
     SignInRequest:
       type: object
-      required: *ref_33
+      required: *ref_38
       additionalProperties: true
-      properties: *ref_34
+      properties: *ref_39
     User:
       type: object
       required: *ref_10
@@ -1922,14 +2208,14 @@ components:
       properties: *ref_11
     SignInResponse:
       type: object
-      required: *ref_35
+      required: *ref_40
       additionalProperties: false
-      properties: *ref_36
+      properties: *ref_41
     RefreshResponse:
       type: object
-      required: *ref_37
+      required: *ref_42
       additionalProperties: false
-      properties: *ref_38
+      properties: *ref_43
     EmailRequest:
       type: object
       required: *ref_8
@@ -1937,9 +2223,9 @@ components:
       properties: *ref_9
     ResetPasswordRequest:
       type: object
-      required: *ref_39
+      required: *ref_44
       additionalProperties: true
-      properties: *ref_40
+      properties: *ref_45
     AccountUpdateRequest:
       type: object
       minProperties: 1
@@ -1947,36 +2233,36 @@ components:
       description: |
         At least one of `name`, `email` or `password` is required. Unknown
         fields are rejected by the existing account validation middleware.
-      properties: *ref_41
+      properties: *ref_46
     AccountUpdateResult:
       type: object
       description: |
         Result of a partially successful account update. `messages` contains
         successful fields, `errorMessages` contains business conflicts, and
         `updated` lists the fields that were changed.
-      required: *ref_42
+      required: *ref_47
       additionalProperties: false
-      properties: *ref_43
+      properties: *ref_48
     ConfirmEmailChangeResponse:
       type: object
-      required: *ref_44
+      required: *ref_49
       additionalProperties: false
-      properties: *ref_45
+      properties: *ref_50
     StrategySummary:
       type: object
       additionalProperties: false
-      required: *ref_46
-      properties: *ref_47
+      required: *ref_51
+      properties: *ref_52
     StrategyTeamCreate:
       type: object
       additionalProperties: false
-      required: *ref_48
-      properties: *ref_49
+      required: *ref_53
+      properties: *ref_54
     StrategyBot:
       type: object
       additionalProperties: false
-      required: *ref_17
-      properties: *ref_18
+      required: *ref_21
+      properties: *ref_22
     StrategyPosition:
       type: object
       additionalProperties: false
@@ -1985,91 +2271,113 @@ components:
     StrategyPlayerPosition:
       type: object
       additionalProperties: false
-      required: *ref_50
-      properties: *ref_51
+      required: *ref_55
+      properties: *ref_56
     StrategyBotPosition:
       type: object
       additionalProperties: false
-      required: *ref_52
-      properties: *ref_53
+      required: *ref_57
+      properties: *ref_58
+    StrategyWeaponInventory:
+      type: object
+      additionalProperties: false
+      required: *ref_16
+      properties: *ref_17
     StrategyUtilityType:
       type: string
-      enum: *ref_16
-    StrategyUtility:
+      enum: *ref_20
+    StrategyUtilityInventory:
       type: object
       additionalProperties: false
-      required: *ref_25
-      properties: *ref_26
-    StrategyStep:
+      required: *ref_18
+      properties: *ref_19
+    StrategyPlayerState:
       type: object
       additionalProperties: false
-      required: *ref_19
-      properties: *ref_20
-    StrategyCreateRequest:
+      required: *ref_59
+      properties: *ref_60
+    StrategyBotState:
       type: object
       additionalProperties: false
-      required: *ref_54
-      properties: *ref_55
-    StrategyTeamPlayer:
-      type: object
-      additionalProperties: false
-      required: *ref_56
-      properties: *ref_57
-    StrategyTeam:
-      type: object
-      additionalProperties: false
-      required: *ref_23
-      properties: *ref_24
-    Strategy:
-      type: object
-      additionalProperties: false
-      required: *ref_21
-      properties: *ref_22
-    StrategyUpdateRequest:
-      type: object
-      additionalProperties: false
-      required: *ref_58
-      properties: *ref_59
-    StrategyStepUpdateRequest:
-      type: object
-      additionalProperties: false
-      required: *ref_60
-      properties: *ref_61
-    StrategyPlayerUpdateRequest:
-      type: object
-      additionalProperties: false
-      minProperties: 1
+      required: *ref_61
       properties: *ref_62
-    StrategyPositionUpdateRequest:
-      type: object
-      additionalProperties: false
-      required: *ref_27
-      properties: *ref_28
-    TeamMember:
-      type: object
-      additionalProperties: false
-      required: *ref_63
-      properties: *ref_64
-    Team:
+    StrategyUtility:
       type: object
       additionalProperties: false
       required: *ref_29
       properties: *ref_30
-    TeamCreateRequest:
+    StrategyPlayerAction:
+      oneOf: *ref_31
+    StrategyStep:
+      type: object
+      additionalProperties: false
+      required: *ref_23
+      properties: *ref_24
+    StrategyCreateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_63
+      properties: *ref_64
+    StrategyTeamPlayer:
       type: object
       additionalProperties: false
       required: *ref_65
       properties: *ref_66
-    TeamUpdateRequest:
+    StrategyTeam:
+      type: object
+      additionalProperties: false
+      required: *ref_27
+      properties: *ref_28
+    Strategy:
+      type: object
+      additionalProperties: false
+      required: *ref_25
+      properties: *ref_26
+    StrategyUpdateRequest:
       type: object
       additionalProperties: false
       required: *ref_67
       properties: *ref_68
-    TeamMemberAddRequest:
+    StrategyStepUpdateRequest:
       type: object
       additionalProperties: false
       required: *ref_69
       properties: *ref_70
+    StrategyPlayerUpdateRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties: *ref_71
+    StrategyPositionUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_32
+      properties: *ref_33
+    TeamMember:
+      type: object
+      additionalProperties: false
+      required: *ref_72
+      properties: *ref_73
+    Team:
+      type: object
+      additionalProperties: false
+      required: *ref_34
+      properties: *ref_35
+    TeamCreateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_74
+      properties: *ref_75
+    TeamUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_76
+      properties: *ref_77
+    TeamMemberAddRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_78
+      properties: *ref_79
   responses:
     BadRequest:
       description: Invalid input.

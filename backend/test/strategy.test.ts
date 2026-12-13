@@ -195,7 +195,7 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(response.body.version, 1);
         assert.equal(response.body.ownerId, undefined);
         assert.deepEqual(response.body.team.players, [
-            { id: String(aliceId), name: 'strategy-alice', color: '#f59e0b', utilities: [] },
+            { id: String(aliceId), name: 'strategy-alice', color: '#f59e0b' },
         ]);
         assert.equal(response.body.steps[0].playerPositions[0].playerId, String(aliceId));
 
@@ -239,7 +239,34 @@ test('Strategy-API', async (t: TestContext) => {
                 order: 0,
                 playerPositions: [{ playerId: String(aliceId), position: null }],
                 botPositions: [],
+                playerStates: [
+                    {
+                        playerId: String(aliceId),
+                        health: 100,
+                        armor: 0,
+                        money: 800,
+                        helmet: false,
+                        defuseKit: false,
+                        weapons: [],
+                        utilities: [],
+                        activeWeaponId: null,
+                    },
+                ],
+                botStates: [
+                    {
+                        botId: 'bot-1',
+                        health: 100,
+                        armor: 0,
+                        money: 800,
+                        helmet: false,
+                        defuseKit: false,
+                        weapons: [],
+                        utilities: [],
+                        activeWeaponId: null,
+                    },
+                ],
                 utilities: [],
+                actions: [],
             },
         ]);
 
@@ -547,7 +574,7 @@ test('Strategy-API', async (t: TestContext) => {
             },
             {
                 id: 'utility-2',
-                type: 'flash',
+                type: 'flashbang',
                 position: { x: 0.6, y: 0.4 },
                 playerId: null,
             },
@@ -617,9 +644,113 @@ test('Strategy-API', async (t: TestContext) => {
                     },
                     {
                         id: 'utility-1',
-                        type: 'flash',
+                        type: 'flashbang',
                         position: { x: 0.3, y: 0.3 },
                         playerId: null,
+                    },
+                ],
+            },
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('wendet Actions an und berechnet den Folgeschritt', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                    {
+                        id: 'step-2',
+                        name: 'Execute',
+                        order: 1,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const response = await api(`/strategies/${created.body.id}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: {
+                name: 'Setup',
+                order: 0,
+                actions: [
+                    {
+                        type: 'buy_weapon',
+                        playerId: String(aliceId),
+                        weaponId: 'glock',
+                    },
+                ],
+            },
+        });
+
+        assert.equal(response.status, 200, response.text);
+
+        const state = response.body.steps[1].playerStates.find(
+            (entry: { playerId: string }) => entry.playerId === String(aliceId)
+        );
+
+        assert.equal(state.money, 600);
+        assert.deepEqual(state.weapons, [
+            { weaponId: 'glock', ammoInMagazine: 20, ammoInReserve: 120 },
+        ]);
+        assert.equal(state.activeWeaponId, 'glock');
+    });
+
+    await t.test('lehnt Actions ohne genug Geld ab', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                    {
+                        id: 'step-2',
+                        name: 'Execute',
+                        order: 1,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const response = await api(`/strategies/${created.body.id}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: {
+                name: 'Setup',
+                order: 0,
+                actions: [
+                    {
+                        type: 'buy_weapon',
+                        playerId: String(aliceId),
+                        weaponId: 'awp',
                     },
                 ],
             },
@@ -734,44 +865,13 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(document!.team.players[0]!.color, '#38bdf8');
     });
 
-    await t.test('aktualisiert das Utility-Loadout eines Spielers', async () => {
+    await t.test('lehnt ein Utility-Loadout im Spieler-Update ab', async () => {
         const response = await api(
             `/strategies/${strategyId}/players/${String(aliceId)}`,
             {
                 method: 'PATCH',
                 token: aliceToken,
-                body: { utilities: ['smoke', 'flash'] },
-            }
-        );
-
-        assert.equal(response.status, 200, response.text);
-        assert.deepEqual(response.body.team.players[0].utilities, ['smoke', 'flash']);
-
-        const document = await strategies.findOne({ _id: strategyId });
-
-        assert.deepEqual(document!.team.players[0]!.utilities, ['smoke', 'flash']);
-    });
-
-    await t.test('lehnt ungültige Utility-Typen im Loadout mit 400 ab', async () => {
-        const response = await api(
-            `/strategies/${strategyId}/players/${String(aliceId)}`,
-            {
-                method: 'PATCH',
-                token: aliceToken,
-                body: { utilities: ['smoke', 'nade'] },
-            }
-        );
-
-        assert.equal(response.status, 400);
-    });
-
-    await t.test('lehnt doppelte Utility-Typen im Loadout mit 400 ab', async () => {
-        const response = await api(
-            `/strategies/${strategyId}/players/${String(aliceId)}`,
-            {
-                method: 'PATCH',
-                token: aliceToken,
-                body: { utilities: ['smoke', 'smoke'] },
+                body: { utilities: ['smoke', 'flashbang'] },
             }
         );
 
@@ -883,7 +983,7 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(aliceStrategy.status, 201);
         assert.equal(bobStrategy.status, 201, bobStrategy.text);
         assert.deepEqual(bobStrategy.body.team.players, [
-            { id: String(bobId), name: 'strategy-bob', color: '#f59e0b', utilities: [] },
+            { id: String(bobId), name: 'strategy-bob', color: '#f59e0b' },
         ]);
 
         const aliceDocument = await strategies.findOne({ _id: aliceStrategy.body.id });

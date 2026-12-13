@@ -6,13 +6,14 @@ import { useRoute } from 'vue-router'
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type { Step } from '../../domain/entities/strategy/Step'
 import type { Strategy } from '../../domain/entities/strategy/Strategy'
-import type { UtilityType } from '../../domain/valueObjects/Utility'
 import { Editor, OFFLINE_PLAYER_ID } from '../../canvas/Editor'
 import { StrategyController } from '../../interface-adapters/controllers/StrategyController'
 import { StrategyApiGateway } from '../../interface-adapters/gateways/StrategyApiGateway'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
+import BuyMenuModal from '../components/BuyMenuModal.vue'
 import StepPropertiesPanel from '../components/StepPropertiesPanel.vue'
+import { BUY_MENU_BUDGET } from '../items/buyMenuItems'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -32,8 +33,7 @@ const stepError = shallowRef('')
 const stepNotice = shallowRef('')
 const savingPlayerColor = shallowRef(false)
 const playerColorError = shallowRef('')
-const savingPlayerUtilities = shallowRef(false)
-const playerUtilityError = shallowRef('')
+const buyMenuOpen = shallowRef(false)
 const strategyGateway = new StrategyApiGateway()
 const strategyController = new StrategyController(
   strategyGateway,
@@ -54,16 +54,43 @@ const currentStep = computed<Step | null>(() => {
 
 watch(currentStepId, () => {
   selectedPlayerId.value = null
+  buyMenuOpen.value = false
 })
 
 function togglePlayerSelection(playerId: string): void {
   selectedPlayerId.value = selectedPlayerId.value === playerId ? null : playerId
   playerColorError.value = ''
-  playerUtilityError.value = ''
+
+  if (!selectedPlayerId.value) {
+    buyMenuOpen.value = false
+  }
 }
+
+function openBuyMenu(): void {
+  if (selectedPlayerId.value) {
+    buyMenuOpen.value = true
+  }
+}
+
+function closeBuyMenu(): void {
+  buyMenuOpen.value = false
+}
+
+const selectedPlayer = computed(
+  () =>
+    loadedStrategy.value?.team.players.find((player) => player.id === selectedPlayerId.value) ??
+    null,
+)
+
+const selectedPlayerState = computed(
+  () =>
+    currentStep.value?.playerStates.find((state) => state.playerId === selectedPlayerId.value) ??
+    null,
+)
 
 const playerRows = computed(() => {
   const strategy = loadedStrategy.value
+  const step = currentStep.value
 
   if (!strategy) {
     return []
@@ -74,7 +101,7 @@ const playerRows = computed(() => {
     name: player.name,
     status: editorStore.calloutStatusFor(player.id),
     color: player.color,
-    utilities: player.utilities,
+    state: step?.playerStates.find((state) => state.playerId === player.id) ?? null,
   }))
 })
 
@@ -201,47 +228,6 @@ async function savePlayerColor(color: string): Promise<void> {
 
   loadedStrategy.value = result.strategy
   editor?.setPlayerColor(playerId, color)
-}
-
-async function togglePlayerUtility(type: UtilityType): Promise<void> {
-  const strategy = loadedStrategy.value
-  const playerId = selectedPlayerId.value
-
-  if (!strategy || !playerId || savingPlayerUtilities.value) {
-    return
-  }
-
-  const player = strategy.team.players.find((entry) => entry.id === playerId)
-
-  if (!player) {
-    return
-  }
-
-  const utilities = player.utilities.includes(type)
-    ? player.utilities.filter((entry) => entry !== type)
-    : [...player.utilities, type]
-
-  savingPlayerUtilities.value = true
-  playerUtilityError.value = ''
-
-  const result = await strategyController.updatePlayer({
-    strategyId: strategy.id,
-    playerId,
-    utilities,
-  })
-
-  savingPlayerUtilities.value = false
-
-  if (disposed) {
-    return
-  }
-
-  if (!result.strategy) {
-    playerUtilityError.value = result.errorKey ? t(result.errorKey) : t('strategies.errors.generic')
-    return
-  }
-
-  loadedStrategy.value = result.strategy
 }
 
 onMounted(async () => {
@@ -374,17 +360,27 @@ onBeforeUnmount(() => {
         :is-first-step="isFirstStep"
         :color-saving="savingPlayerColor"
         :color-error="playerColorError"
-        :utility-saving="savingPlayerUtilities"
-        :utility-error="playerUtilityError"
         :saving="savingStep"
         :error="stepError"
         :notice="stepNotice"
         @save="saveStep"
         @select-player="togglePlayerSelection"
         @select-player-color="savePlayerColor"
-        @toggle-player-utility="togglePlayerUtility"
+        @open-buy-menu="openBuyMenu"
       />
     </div>
+
+    <BuyMenuModal
+      v-if="buyMenuOpen"
+      :player-name="selectedPlayer?.name"
+      :budget="selectedPlayerState?.money ?? BUY_MENU_BUDGET"
+      :owned-utilities="
+        selectedPlayerState?.utilities
+          .filter((utility) => utility.amount > 0)
+          .map((entry) => entry.type) ?? []
+      "
+      @close="closeBuyMenu"
+    />
   </section>
 </template>
 

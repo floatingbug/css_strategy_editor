@@ -4,12 +4,10 @@ import type { StrategyPlayerUpdateInput, StrategyResponse } from '../types.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
 import { isValidPlayerColor } from './playerColor.js';
 import toStrategyResponse from './toStrategyResponse.js';
-import validateUtilityLoadout from './utilityLoadout.js';
 
 /**
- * Aktualisiert Farbe und/oder Utility-Loadout eines Spielers. Es wird immer der
- * frische Strategie-Stand geladen; bei einem Schreibkonflikt wird einmal erneut
- * versucht, damit parallele Positionsänderungen den Save nicht blockieren.
+ * Aktualisiert die Farbe eines Spielers. Spielzustände gehören in die
+ * `playerStates` der Schritte und werden dort über Actions verändert.
  */
 export default async ({
     strategyId,
@@ -22,19 +20,12 @@ export default async ({
     playerId: string;
     input: StrategyPlayerUpdateInput;
 }): Promise<StrategyResponse> => {
-    const hasColor = input.color !== undefined;
-    const hasUtilities = input.utilities !== undefined;
-
-    if (!hasColor && !hasUtilities) {
-        throw new AppError(400, 'Es muss mindestens eine Spieler-Eigenschaft angegeben werden');
+    if (input.color === undefined) {
+        throw new AppError(400, 'Es muss eine Spieler-Eigenschaft angegeben werden');
     }
 
-    if (hasColor && !isValidPlayerColor(input.color!)) {
+    if (!isValidPlayerColor(input.color)) {
         throw new AppError(400, 'Farbe ist ungültig');
-    }
-
-    if (hasUtilities) {
-        validateUtilityLoadout(input.utilities!, playerId);
     }
 
     let lastConflict: AppError | null = null;
@@ -54,13 +45,7 @@ export default async ({
             throw new AppError(404, 'Player not found');
         }
 
-        if (hasColor) {
-            player.color = input.color!;
-        }
-
-        if (hasUtilities) {
-            player.utilities = [...input.utilities!];
-        }
+        player.color = input.color;
 
         const document = await model.replaceStrategy({
             strategyId,

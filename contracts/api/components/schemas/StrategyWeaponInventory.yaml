@@ -1,0 +1,16 @@
+type: object
+additionalProperties: false
+required:
+  - weaponId
+  - ammoInMagazine
+  - ammoInReserve
+properties:
+  weaponId:
+    type: string
+    minLength: 1
+  ammoInMagazine:
+    type: integer
+    minimum: 0
+  ammoInReserve:
+    type: integer
+    minimum: 0

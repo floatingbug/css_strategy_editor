@@ -18,7 +18,6 @@ export function toStrategyData(dto: StrategyDto): StrategyData {
         id: player.id,
         name: player.name,
         color: player.color,
-        utilities: player.utilities ?? [],
       })),
     },
     bots: dto.bots.map((bot) => ({
@@ -52,8 +51,51 @@ export function toStrategyData(dto: StrategyDto): StrategyData {
           x: utility.position.x,
           y: utility.position.y,
         },
+        landingPosition: utility.landingPosition
+          ? {
+              x: utility.landingPosition.x,
+              y: utility.landingPosition.y,
+            }
+          : undefined,
         playerId: utility.playerId,
       })),
+      playerStates: (step.playerStates ?? []).map((state) => ({
+        playerId: state.playerId,
+        health: state.health,
+        armor: state.armor,
+        money: state.money,
+        helmet: state.helmet,
+        defuseKit: state.defuseKit,
+        weapons: state.weapons.map((weapon) => ({
+          weaponId: weapon.weaponId,
+          ammoInMagazine: weapon.ammoInMagazine,
+          ammoInReserve: weapon.ammoInReserve,
+        })),
+        utilities: state.utilities.map((utility) => ({
+          type: utility.type,
+          amount: utility.amount,
+        })),
+        activeWeaponId: state.activeWeaponId,
+      })),
+      botStates: (step.botStates ?? []).map((state) => ({
+        botId: state.botId,
+        health: state.health,
+        armor: state.armor,
+        money: state.money,
+        helmet: state.helmet,
+        defuseKit: state.defuseKit,
+        weapons: state.weapons.map((weapon) => ({
+          weaponId: weapon.weaponId,
+          ammoInMagazine: weapon.ammoInMagazine,
+          ammoInReserve: weapon.ammoInReserve,
+        })),
+        utilities: state.utilities.map((utility) => ({
+          type: utility.type,
+          amount: utility.amount,
+        })),
+        activeWeaponId: state.activeWeaponId,
+      })),
+      actions: (step.actions ?? []).map((action) => ({ ...action })),
     })),
     createdAt: dto.createdAt,
     updatedAt: dto.updatedAt,

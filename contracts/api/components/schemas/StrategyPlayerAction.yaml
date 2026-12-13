@@ -1,0 +1,154 @@
+oneOf:
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+      - utilityType
+    properties:
+      type:
+        type: string
+        enum:
+          - throw_utility
+      playerId:
+        type: string
+        minLength: 1
+      utilityType:
+        $ref: StrategyUtilityType.yaml
+      placedUtilityId:
+        type: string
+        minLength: 1
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+      - weaponId
+      - shots
+    properties:
+      type:
+        type: string
+        enum:
+          - fire_weapon
+      playerId:
+        type: string
+        minLength: 1
+      weaponId:
+        type: string
+        minLength: 1
+      shots:
+        type: integer
+        minimum: 1
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+      - healthDamage
+      - armorDamage
+    properties:
+      type:
+        type: string
+        enum:
+          - take_damage
+      playerId:
+        type: string
+        minLength: 1
+      healthDamage:
+        type: integer
+        minimum: 0
+      armorDamage:
+        type: integer
+        minimum: 0
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+      - weaponId
+    properties:
+      type:
+        type: string
+        enum:
+          - reload
+      playerId:
+        type: string
+        minLength: 1
+      weaponId:
+        type: string
+        minLength: 1
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+      - weaponId
+    properties:
+      type:
+        type: string
+        enum:
+          - buy_weapon
+      playerId:
+        type: string
+        minLength: 1
+      weaponId:
+        type: string
+        minLength: 1
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+      - utilityType
+    properties:
+      type:
+        type: string
+        enum:
+          - buy_utility
+      playerId:
+        type: string
+        minLength: 1
+      utilityType:
+        $ref: StrategyUtilityType.yaml
+      amount:
+        type: integer
+        minimum: 1
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+    properties:
+      type:
+        type: string
+        enum:
+          - buy_armor
+      playerId:
+        type: string
+        minLength: 1
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+    properties:
+      type:
+        type: string
+        enum:
+          - buy_helmet
+      playerId:
+        type: string
+        minLength: 1
+  - type: object
+    additionalProperties: false
+    required:
+      - type
+      - playerId
+    properties:
+      type:
+        type: string
+        enum:
+          - buy_defuse_kit
+      playerId:
+        type: string
+        minLength: 1

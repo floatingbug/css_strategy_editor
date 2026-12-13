@@ -5,17 +5,17 @@ import { useI18n } from 'vue-i18n'
 import Button from '@/shared/components/Button.vue'
 import Input from '@/shared/components/Input.vue'
 
+import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import type { Step } from '../../domain/entities/strategy/Step'
 import type { UtilityType } from '../../domain/valueObjects/Utility'
 import { PLAYER_COLORS } from '../items/playerColors'
-import { PLAYER_UTILITIES } from '../items/playerUtilities'
 
 interface PlayerPositionRow {
   readonly id: string
   readonly name: string
   readonly status: string
   readonly color: string
-  readonly utilities: readonly UtilityType[]
+  readonly state: PlayerState | null
 }
 
 interface BotPositionRow {
@@ -33,8 +33,6 @@ const props = defineProps<{
   isFirstStep?: boolean
   colorSaving?: boolean
   colorError?: string
-  utilitySaving?: boolean
-  utilityError?: string
   saving?: boolean
   error?: string
   notice?: string
@@ -44,7 +42,7 @@ const emit = defineEmits<{
   save: [name: string]
   selectPlayer: [playerId: string]
   selectPlayerColor: [color: string]
-  togglePlayerUtility: [type: UtilityType]
+  openBuyMenu: []
 }>()
 
 const { t } = useI18n()
@@ -53,7 +51,15 @@ const name = shallowRef(props.step.name)
 const selectedPlayer = computed(
   () => props.playerRows.find((player) => player.id === props.selectedPlayerId) ?? null,
 )
-const selectedUtilities = computed(() => new Set(selectedPlayer.value?.utilities ?? []))
+const selectedState = computed(() => selectedPlayer.value?.state ?? null)
+
+function formatMoney(money: number): string {
+  return `$${money}`
+}
+
+function utilityLabel(type: UtilityType): string {
+  return t(`editor.utilityTypes.${type}`)
+}
 
 watch(
   () => [props.step.id, props.step.name] as const,
@@ -157,40 +163,67 @@ function save(): void {
               {{ colorError }}
             </p>
 
-            <div
-              v-if="isFirstStep"
-              class="step-panel__utility-group"
-              data-testid="player-utilities"
-            >
+            <div class="step-panel__state" data-testid="player-state">
+              <h4 class="step-panel__detail-title" data-testid="player-state-title">
+                {{ t('editor.playerStateTitle') }}
+              </h4>
+              <dl class="step-panel__state-grid">
+                <div class="step-panel__state-row">
+                  <dt>{{ t('editor.health') }}</dt>
+                  <dd data-testid="player-state-health">{{ selectedState?.health ?? '–' }}</dd>
+                </div>
+                <div class="step-panel__state-row">
+                  <dt>{{ t('editor.armor') }}</dt>
+                  <dd data-testid="player-state-armor">{{ selectedState?.armor ?? '–' }}</dd>
+                </div>
+                <div class="step-panel__state-row">
+                  <dt>{{ t('editor.money') }}</dt>
+                  <dd data-testid="player-state-money">
+                    {{ selectedState ? formatMoney(selectedState.money) : '–' }}
+                  </dd>
+                </div>
+                <div class="step-panel__state-row">
+                  <dt>{{ t('editor.helmet') }}</dt>
+                  <dd>{{ selectedState?.helmet ? t('editor.yes') : t('editor.no') }}</dd>
+                </div>
+                <div class="step-panel__state-row">
+                  <dt>{{ t('editor.defuseKit') }}</dt>
+                  <dd>{{ selectedState?.defuseKit ? t('editor.yes') : t('editor.no') }}</dd>
+                </div>
+              </dl>
+
+              <p class="step-panel__label">{{ t('editor.weapons') }}</p>
+              <ul v-if="selectedState?.weapons.length" class="step-panel__state-list">
+                <li v-for="weapon in selectedState.weapons" :key="weapon.weaponId">
+                  <span>{{ t(`editor.buyMenu.items.${weapon.weaponId}`) }}</span>
+                  <span class="step-panel__row-value">
+                    {{
+                      t('editor.ammoValue', {
+                        magazine: weapon.ammoInMagazine,
+                        reserve: weapon.ammoInReserve,
+                      })
+                    }}
+                  </span>
+                </li>
+              </ul>
+              <p v-else class="step-panel__empty">{{ t('editor.noWeapons') }}</p>
+
               <p class="step-panel__label">{{ t('editor.playerUtilities') }}</p>
-              <div
-                class="step-panel__utility-list"
-                role="group"
-                :aria-label="t('editor.playerUtilities')"
-              >
-                <button
-                  v-for="utility in PLAYER_UTILITIES"
-                  :key="utility.id"
-                  type="button"
-                  class="step-panel__utility"
-                  :class="{
-                    'step-panel__utility--selected': selectedUtilities.has(utility.id),
-                  }"
-                  :aria-pressed="selectedUtilities.has(utility.id)"
-                  :disabled="utilitySaving"
-                  :data-testid="`player-utility-${utility.id}`"
-                  @click="emit('togglePlayerUtility', utility.id)"
-                >
-                  {{ t(`editor.utilityTypes.${utility.id}`) }}
-                </button>
-              </div>
-              <p
-                v-if="utilityError"
-                class="step-panel__message step-panel__message--error"
-                role="alert"
-              >
-                {{ utilityError }}
-              </p>
+              <ul v-if="selectedState?.utilities.length" class="step-panel__state-list">
+                <li v-for="utility in selectedState.utilities" :key="utility.type">
+                  <span>{{ utilityLabel(utility.type) }}</span>
+                  <span class="step-panel__row-value">×{{ utility.amount }}</span>
+                </li>
+              </ul>
+              <p v-else class="step-panel__empty">{{ t('editor.noUtilities') }}</p>
+
+              <Button
+                v-if="isFirstStep"
+                :label="t('editor.buyUtilities')"
+                severity="secondary"
+                data-testid="open-buy-menu"
+                @click="emit('openBuyMenu')"
+              />
             </div>
           </div>
         </li>
@@ -385,7 +418,7 @@ function save(): void {
     0 0 0 4px var(--color-primary);
 }
 
-.step-panel__utility-group {
+.step-panel__state {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -399,44 +432,46 @@ function save(): void {
   font-weight: var(--font-weight-medium);
 }
 
-.step-panel__utility-list {
+.step-panel__state-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs) var(--space-md);
+  margin: 0;
+}
+
+.step-panel__state-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-xs);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
 }
 
-.step-panel__utility {
-  padding: var(--space-xs) var(--space-sm);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  transition:
-    background-color var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard);
+.step-panel__state-row dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
 }
 
-.step-panel__utility:hover:not(:disabled) {
-  background-color: var(--color-bg-muted);
+.step-panel__state-row dd {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 
-.step-panel__utility:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+.step-panel__state-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.step-panel__utility:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.step-panel__utility--selected,
-.step-panel__utility--selected:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  background-color: var(--color-bg-muted);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+.step-panel__state-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
 }
 
 .step-panel__row-name {

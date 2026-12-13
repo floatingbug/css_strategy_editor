@@ -3,7 +3,10 @@ import { mount } from '@vue/test-utils'
 
 import i18n from '@/app/i18n'
 
+import { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import { Step } from '../../domain/entities/strategy/Step'
+import { UtilityInventory } from '../../domain/valueObjects/UtilityInventory'
+import { WeaponInventory } from '../../domain/valueObjects/WeaponInventory'
 import StepPropertiesPanel from './StepPropertiesPanel.vue'
 
 interface PanelProps {
@@ -13,15 +16,13 @@ interface PanelProps {
     name: string
     status: string
     color: string
-    utilities: readonly ('smoke' | 'flash' | 'molotov' | 'he')[]
+    state: PlayerState | null
   }[]
   botRows: readonly { id: string; name: string; x: number; y: number }[]
   selectedPlayerId?: string | null
   isFirstStep?: boolean
   colorSaving?: boolean
   colorError?: string
-  utilitySaving?: boolean
-  utilityError?: string
   saving?: boolean
   error?: string
   notice?: string
@@ -37,7 +38,7 @@ function mountPanel(overrides: Partial<PanelProps> = {}) {
           name: 'Entry',
           status: 'Callout: Middle',
           color: '#f59e0b',
-          utilities: [],
+          state: null,
         },
       ],
       botRows: [{ id: 'bot-1', name: 'CT 1', x: 0.75, y: 0.35 }],
@@ -45,6 +46,20 @@ function mountPanel(overrides: Partial<PanelProps> = {}) {
     },
     global: { plugins: [i18n] },
   })
+}
+
+function playerState(): PlayerState {
+  return new PlayerState(
+    'player-1',
+    60,
+    80,
+    3200,
+    true,
+    false,
+    [new WeaponInventory('ak47', 20, 90)],
+    [new UtilityInventory('smoke', 1), new UtilityInventory('flashbang', 2)],
+    'ak47',
+  )
 }
 
 describe('StepPropertiesPanel', () => {
@@ -226,15 +241,7 @@ describe('StepPropertiesPanel', () => {
     wrapper.unmount()
   })
 
-  it('zeigt die Utility-Auswahl nur im ersten Schritt', () => {
-    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
-
-    expect(wrapper.find('[data-testid="player-utilities"]').exists()).toBe(false)
-
-    wrapper.unmount()
-  })
-
-  it('zeigt das Utility-Loadout des ausgewählten Spielers', () => {
+  it('zeigt den Spielerzustand des ausgewählten Spielers', () => {
     const wrapper = mountPanel({
       selectedPlayerId: 'player-1',
       isFirstStep: true,
@@ -244,47 +251,63 @@ describe('StepPropertiesPanel', () => {
           name: 'Entry',
           status: 'Callout: Middle',
           color: '#f59e0b',
-          utilities: ['smoke', 'flash'],
+          state: playerState(),
         },
       ],
     })
 
-    expect(wrapper.findAll('.step-panel__utility')).toHaveLength(4)
-    expect(wrapper.get('[data-testid="player-utility-smoke"]').attributes('aria-pressed')).toBe(
-      'true',
+    expect(wrapper.get('[data-testid="player-state-title"]').text()).toBe(
+      i18n.global.t('editor.playerStateTitle'),
     )
-    expect(wrapper.get('[data-testid="player-utility-flash"]').attributes('aria-pressed')).toBe(
-      'true',
+    expect(wrapper.get('[data-testid="player-state-health"]').text()).toBe('60')
+    expect(wrapper.get('[data-testid="player-state-armor"]').text()).toBe('80')
+    expect(wrapper.get('[data-testid="player-state-money"]').text()).toBe('$3200')
+    expect(wrapper.get('[data-testid="player-state"]').text()).toContain(
+      i18n.global.t('editor.buyMenu.items.ak47'),
     )
-    expect(wrapper.get('[data-testid="player-utility-he"]').attributes('aria-pressed')).toBe(
-      'false',
+    expect(wrapper.get('[data-testid="player-state"]').text()).toContain(
+      i18n.global.t('editor.ammoValue', { magazine: 20, reserve: 90 }),
+    )
+    expect(wrapper.get('[data-testid="player-state"]').text()).toContain(
+      i18n.global.t('editor.utilityTypes.smoke'),
+    )
+    expect(wrapper.get('[data-testid="player-state"]').text()).toContain('×2')
+
+    wrapper.unmount()
+  })
+
+  it('zeigt Hinweise, wenn kein Zustand vorliegt', () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    expect(wrapper.get('[data-testid="player-state-health"]').text()).toBe('–')
+    expect(wrapper.get('[data-testid="player-state"]').text()).toContain(
+      i18n.global.t('editor.noWeapons'),
+    )
+    expect(wrapper.get('[data-testid="player-state"]').text()).toContain(
+      i18n.global.t('editor.noUtilities'),
     )
 
     wrapper.unmount()
   })
 
-  it('emittiert den gewählten Utility-Typ', async () => {
+  it('zeigt den Kaufmenü-Button nur im ersten Schritt', () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    expect(wrapper.find('[data-testid="open-buy-menu"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('emittiert das Öffnen des Kaufmenüs', async () => {
     const wrapper = mountPanel({ selectedPlayerId: 'player-1', isFirstStep: true })
 
-    await wrapper.get('[data-testid="player-utility-molotov"]').trigger('click')
+    const button = wrapper.get('[data-testid="open-buy-menu"]')
 
-    expect(wrapper.emitted('togglePlayerUtility')).toEqual([['molotov']])
+    expect(button.text()).toBe(i18n.global.t('editor.buyUtilities'))
 
-    wrapper.unmount()
-  })
+    await button.trigger('click')
 
-  it('deaktiviert die Utility-Auswahl während des Speicherns und zeigt Fehler', () => {
-    const wrapper = mountPanel({
-      selectedPlayerId: 'player-1',
-      isFirstStep: true,
-      utilitySaving: true,
-      utilityError: i18n.global.t('strategies.errors.conflict'),
-    })
-
-    expect(wrapper.get('[data-testid="player-utility-smoke"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.get('[data-testid="player-utilities"] [role="alert"]').text()).toBe(
-      i18n.global.t('strategies.errors.conflict'),
-    )
+    expect(wrapper.emitted('openBuyMenu')).toEqual([[]])
 
     wrapper.unmount()
   })

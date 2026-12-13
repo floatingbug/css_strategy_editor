@@ -2,7 +2,6 @@ import { getStrategyErrorKey } from '@/features/strategies/services/strategyErro
 
 import type { LoadStrategyResult } from '../../application/models/LoadStrategyResult'
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
-import type { UtilityType } from '../../domain/valueObjects/Utility'
 import type {
   StrategyDtoLoader,
   StrategyPlayerSaver,
@@ -64,18 +63,16 @@ export class StrategyController {
     strategyId,
     playerId,
     color,
-    utilities,
   }: {
     strategyId: string
     playerId: string
-    color?: string
-    utilities?: readonly UtilityType[]
+    color: string
   }): Promise<LoadStrategyResult> {
     try {
       const strategyDto = await this.strategyPlayerSaver.updatePlayer({
         strategyId,
         playerId,
-        payload: { color, utilities: utilities ? [...utilities] : undefined },
+        payload: { color },
       })
       const strategyData = toStrategyData(strategyDto)
       const strategy = this.createStrategyEntityUseCase.execute(strategyData)

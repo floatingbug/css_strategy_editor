@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { StrategyData } from '../models/StrategyData'
 import { Bot } from '../../domain/entities/strategy/Bot'
+import { BotState } from '../../domain/entities/strategy/BotState'
+import { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import { Step } from '../../domain/entities/strategy/Step'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Team } from '../../domain/entities/strategy/Team'
@@ -10,6 +12,8 @@ import { BotPosition } from '../../domain/valueObjects/BotPosition'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
 import { Utility } from '../../domain/valueObjects/Utility'
+import { UtilityInventory } from '../../domain/valueObjects/UtilityInventory'
+import { WeaponInventory } from '../../domain/valueObjects/WeaponInventory'
 import { CreateStrategyEntityUseCase } from './CreateStrategyEntityUseCase'
 
 function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
@@ -21,7 +25,7 @@ function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
       id: 'team-1',
       side: 'CT',
       players: [
-        { id: 'player-1', name: 'Entry', color: '#38bdf8', utilities: ['smoke', 'flash'] },
+        { id: 'player-1', name: 'Entry', color: '#38bdf8' },
         { id: 'player-2', name: 'Support' },
       ],
     },
@@ -36,6 +40,33 @@ function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
         utilities: [
           { id: 'utility-1', type: 'smoke', position: { x: 0.4, y: 0.6 }, playerId: 'player-1' },
         ],
+        playerStates: [
+          {
+            playerId: 'player-1',
+            health: 100,
+            armor: 0,
+            money: 800,
+            helmet: false,
+            defuseKit: false,
+            weapons: [{ weaponId: 'glock', ammoInMagazine: 20, ammoInReserve: 120 }],
+            utilities: [{ type: 'smoke', amount: 1 }],
+            activeWeaponId: 'glock',
+          },
+        ],
+        botStates: [
+          {
+            botId: 'bot-1',
+            health: 100,
+            armor: 0,
+            money: 800,
+            helmet: false,
+            defuseKit: false,
+            weapons: [],
+            utilities: [],
+            activeWeaponId: null,
+          },
+        ],
+        actions: [{ type: 'buy_weapon', playerId: 'player-1', weaponId: 'glock' }],
       },
       {
         id: 'step-2',
@@ -44,6 +75,9 @@ function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
         playerPositions: [{ playerId: 'player-2', position: { x: 0.6, y: 0.4 } }],
         botPositions: [],
         utilities: [],
+        playerStates: [],
+        botStates: [],
+        actions: [],
       },
     ],
     createdAt: '2026-12-12T10:00:00.000Z',
@@ -70,7 +104,6 @@ describe('CreateStrategyEntityUseCase', () => {
     expect(entity.team.players[0]).toBeInstanceOf(TeamPlayer)
     expect(entity.team.players[0]?.name).toBe('Entry')
     expect(entity.team.players[0]?.color).toBe('#38bdf8')
-    expect(entity.team.players[0]?.utilities).toEqual(['smoke', 'flash'])
     expect(entity.team.players[1]?.color).toBe('#f59e0b')
 
     expect(entity.bots[0]).toBeInstanceOf(Bot)
@@ -87,6 +120,22 @@ describe('CreateStrategyEntityUseCase', () => {
     expect(entity.steps[0]?.utilities[0]?.type).toBe('smoke')
     expect(entity.steps[0]?.utilities[0]?.position).toBeInstanceOf(Position)
     expect(entity.steps[0]?.utilities[0]?.playerId).toBe('player-1')
+
+    const playerState = entity.steps[0]?.playerStates[0]
+
+    expect(playerState).toBeInstanceOf(PlayerState)
+    expect(playerState?.money).toBe(800)
+    expect(playerState?.weapons[0]).toBeInstanceOf(WeaponInventory)
+    expect(playerState?.utilities[0]).toBeInstanceOf(UtilityInventory)
+    expect(playerState?.utilities[0]?.type).toBe('smoke')
+    expect(playerState?.activeWeaponId).toBe('glock')
+
+    expect(entity.steps[0]?.botStates[0]).toBeInstanceOf(BotState)
+    expect(entity.steps[0]?.actions[0]).toEqual({
+      type: 'buy_weapon',
+      playerId: 'player-1',
+      weaponId: 'glock',
+    })
   })
 
   it('erzeugt für null-Positionen keine Position', () => {
@@ -100,6 +149,9 @@ describe('CreateStrategyEntityUseCase', () => {
             playerPositions: [{ playerId: 'player-1', position: null }],
             botPositions: [],
             utilities: [],
+            playerStates: [],
+            botStates: [],
+            actions: [],
           },
         ],
       }),

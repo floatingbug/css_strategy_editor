@@ -1,31 +1,22 @@
-import { AppError } from '../../../types/errors.js';
 import type { StrategyUtilityType } from '../types.js';
 
-export const UTILITY_TYPES: readonly StrategyUtilityType[] = ['smoke', 'flash', 'molotov', 'he'];
+export const UTILITY_TYPES: readonly StrategyUtilityType[] = [
+    'smoke',
+    'flashbang',
+    'he',
+    'molotov',
+    'incendiary',
+    'decoy',
+];
 
 export function isUtilityType(value: string): value is StrategyUtilityType {
     return (UTILITY_TYPES as readonly string[]).includes(value);
 }
 
 /**
- * Prüft das Utility-Loadout eines Spielers: nur bekannte Typen und jeden Typ
- * höchstens einmal.
+ * Übersetzt den alten `flash`-Wert in die aktuelle ID. Bestehende Dokumente
+ * werden zusätzlich per Migration bereinigt.
  */
-export default function validateUtilityLoadout(
-    utilities: readonly StrategyUtilityType[],
-    playerId: string
-): void {
-    const seen = new Set<string>();
-
-    for (const utility of utilities) {
-        if (!isUtilityType(utility)) {
-            throw new AppError(400, `Utility-Typ von ${playerId} ist ungültig`);
-        }
-
-        if (seen.has(utility)) {
-            throw new AppError(400, `Utility-Typen von ${playerId} müssen eindeutig sein`);
-        }
-
-        seen.add(utility);
-    }
+export function normalizeUtilityType(value: string): StrategyUtilityType {
+    return value === 'flash' ? 'flashbang' : value as StrategyUtilityType;
 }

@@ -13,6 +13,8 @@ properties:
     $ref: StrategyUtilityType.yaml
   position:
     $ref: StrategyPosition.yaml
+  landingPosition:
+    $ref: StrategyPosition.yaml
   playerId:
     oneOf:
       - type: string

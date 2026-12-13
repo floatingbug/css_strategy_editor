@@ -1,0 +1,11 @@
+type: object
+additionalProperties: false
+required:
+  - type
+  - amount
+properties:
+  type:
+    $ref: StrategyUtilityType.yaml
+  amount:
+    type: integer
+    minimum: 0

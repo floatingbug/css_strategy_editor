@@ -1,4 +1,5 @@
 import type { TeamSide } from '../../domain/entities/strategy/Team'
+import type { PlayerAction } from '../../domain/valueObjects/PlayerAction'
 import type { UtilityType } from '../../domain/valueObjects/Utility'
 
 export interface StrategyPositionData {
@@ -10,7 +11,6 @@ export interface StrategyTeamPlayerData {
   readonly id: string
   readonly name: string
   readonly color?: string
-  readonly utilities?: readonly UtilityType[]
 }
 
 export interface StrategyBotData {
@@ -32,7 +32,43 @@ export interface StrategyUtilityData {
   readonly id: string
   readonly type: UtilityType
   readonly position: StrategyPositionData
+  readonly landingPosition?: StrategyPositionData
   readonly playerId: string | null
+}
+
+export interface StrategyWeaponInventoryData {
+  readonly weaponId: string
+  readonly ammoInMagazine: number
+  readonly ammoInReserve: number
+}
+
+export interface StrategyUtilityInventoryData {
+  readonly type: UtilityType
+  readonly amount: number
+}
+
+export interface StrategyPlayerStateData {
+  readonly playerId: string
+  readonly health: number
+  readonly armor: number
+  readonly money: number
+  readonly helmet: boolean
+  readonly defuseKit: boolean
+  readonly weapons: readonly StrategyWeaponInventoryData[]
+  readonly utilities: readonly StrategyUtilityInventoryData[]
+  readonly activeWeaponId: string | null
+}
+
+export interface StrategyBotStateData {
+  readonly botId: string
+  readonly health: number
+  readonly armor: number
+  readonly money: number
+  readonly helmet: boolean
+  readonly defuseKit: boolean
+  readonly weapons: readonly StrategyWeaponInventoryData[]
+  readonly utilities: readonly StrategyUtilityInventoryData[]
+  readonly activeWeaponId: string | null
 }
 
 export interface StrategyStepData {
@@ -42,6 +78,9 @@ export interface StrategyStepData {
   readonly playerPositions: readonly StrategyPlayerPositionData[]
   readonly botPositions: readonly StrategyBotPositionData[]
   readonly utilities: readonly StrategyUtilityData[]
+  readonly playerStates: readonly StrategyPlayerStateData[]
+  readonly botStates: readonly StrategyBotStateData[]
+  readonly actions: readonly PlayerAction[]
 }
 
 export interface StrategyTeamData {

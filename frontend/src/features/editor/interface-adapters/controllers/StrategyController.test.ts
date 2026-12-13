@@ -154,31 +154,9 @@ describe('StrategyController', () => {
     expect(playerSaver.updatePlayer).toHaveBeenCalledWith({
       strategyId: 'strategy-1',
       playerId: 'player-1',
-      payload: { color: '#38bdf8', utilities: undefined },
+      payload: { color: '#38bdf8' },
     })
     expect(result.errorKey).toBeNull()
     expect(result.strategy?.team.players[0]?.color).toBe('#38bdf8')
-  })
-
-  it('speichert das Utility-Loadout eines Spielers', async () => {
-    const { controller, playerSaver } = createController()
-    const updated = strategyDto()
-
-    updated.team.players[0]!.utilities = ['smoke', 'flash']
-    vi.mocked(playerSaver.updatePlayer).mockResolvedValue(updated)
-
-    const result = await controller.updatePlayer({
-      strategyId: 'strategy-1',
-      playerId: 'player-1',
-      utilities: ['smoke', 'flash'],
-    })
-
-    expect(playerSaver.updatePlayer).toHaveBeenCalledWith({
-      strategyId: 'strategy-1',
-      playerId: 'player-1',
-      payload: { color: undefined, utilities: ['smoke', 'flash'] },
-    })
-    expect(result.errorKey).toBeNull()
-    expect(result.strategy?.team.players[0]?.utilities).toEqual(['smoke', 'flash'])
   })
 })

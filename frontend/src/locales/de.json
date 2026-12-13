@@ -104,10 +104,24 @@
     "playerUtilities": "Utilities",
     "utilityTypes": {
       "smoke": "Rauch",
-      "flash": "Flash",
+      "flashbang": "Blitz",
+      "he": "HE",
       "molotov": "Molotov",
-      "he": "HE"
+      "incendiary": "Brand",
+      "decoy": "Köder"
     },
+    "playerStateTitle": "Spielerzustand",
+    "health": "HP",
+    "armor": "Armor",
+    "money": "Geld",
+    "helmet": "Helm",
+    "defuseKit": "Defuse-Kit",
+    "weapons": "Waffen",
+    "ammoValue": "{magazine} / {reserve}",
+    "noWeapons": "Keine Waffen",
+    "noUtilities": "Keine Utilities",
+    "yes": "Ja",
+    "no": "Nein",
     "playerColors": {
       "orange": "Orange",
       "sky": "Himmelblau",
@@ -122,7 +136,48 @@
     "saveStep": "Schritt speichern",
     "savingStep": "Speichern …",
     "stepSaved": "Schritt gespeichert.",
-    "stepNameRequired": "Bitte gib einen Namen ein."
+    "stepNameRequired": "Bitte gib einen Namen ein.",
+    "buyUtilities": "Utilities kaufen",
+    "buyMenu": {
+      "title": "Ausrüstung kaufen",
+      "subtitle": "Ausrüstung für {name} auswählen.",
+      "subtitleGeneric": "Ausrüstung auswählen.",
+      "categoriesLabel": "Kategorien",
+      "categories": {
+        "utilities": "Utilities",
+        "weapons": "Waffen",
+        "armor": "Rüstung",
+        "equipment": "Ausrüstung"
+      },
+      "items": {
+        "smoke": "Rauchgranate",
+        "flashbang": "Blendgranate",
+        "he": "HE-Granate",
+        "molotov": "Molotov",
+        "incendiary": "Brandgranate",
+        "decoy": "Ködergranate",
+        "ak47": "AK-47",
+        "m4a1s": "M4A1-S",
+        "awp": "AWP",
+        "deagle": "Desert Eagle",
+        "glock": "Glock-18",
+        "mp9": "MP9",
+        "kevlar": "Kevlar",
+        "kevlarHelmet": "Kevlar + Helm",
+        "defuseKit": "Defuse-Kit",
+        "zeus": "Zeus x27"
+      },
+      "budget": "Budget",
+      "spent": "Ausgegeben",
+      "remaining": "Verbleibend",
+      "owned": "Vorhanden",
+      "cancel": "Abbrechen",
+      "done": "Fertig",
+      "hint": "Die Auswahl dient nur zur Planung und wird nicht gespeichert."
+    }
+  },
+  "modal": {
+    "close": "Schließen"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

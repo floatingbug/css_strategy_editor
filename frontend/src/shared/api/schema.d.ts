@@ -314,7 +314,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a player's color or utility loadout in a strategy */
+        /** Update a player's color in a strategy */
         patch: operations["updatePlayer"];
         trace?: never;
     };
@@ -582,17 +582,118 @@ export interface components {
                 y: number;
             };
         };
+        StrategyWeaponInventory: {
+            weaponId: string;
+            ammoInMagazine: number;
+            ammoInReserve: number;
+        };
         /** @enum {string} */
-        StrategyUtilityType: "smoke" | "flash" | "molotov" | "he";
+        StrategyUtilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+        StrategyUtilityInventory: {
+            /** @enum {string} */
+            type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+            amount: number;
+        };
+        StrategyPlayerState: {
+            playerId: string;
+            health: number;
+            armor: number;
+            money: number;
+            helmet: boolean;
+            defuseKit: boolean;
+            weapons: {
+                weaponId: string;
+                ammoInMagazine: number;
+                ammoInReserve: number;
+            }[];
+            utilities: {
+                /** @enum {string} */
+                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                amount: number;
+            }[];
+            activeWeaponId: string | null;
+        };
+        StrategyBotState: {
+            botId: string;
+            health: number;
+            armor: number;
+            money: number;
+            helmet: boolean;
+            defuseKit: boolean;
+            weapons: {
+                weaponId: string;
+                ammoInMagazine: number;
+                ammoInReserve: number;
+            }[];
+            utilities: {
+                /** @enum {string} */
+                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                amount: number;
+            }[];
+            activeWeaponId: string | null;
+        };
         StrategyUtility: {
             id: string;
             /** @enum {string} */
-            type: "smoke" | "flash" | "molotov" | "he";
+            type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
             position: {
                 x: number;
                 y: number;
             };
+            landingPosition?: {
+                x: number;
+                y: number;
+            };
             playerId: string | null;
+        };
+        StrategyPlayerAction: {
+            /** @enum {string} */
+            type: "throw_utility";
+            playerId: string;
+            /** @enum {string} */
+            utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+            placedUtilityId?: string;
+        } | {
+            /** @enum {string} */
+            type: "fire_weapon";
+            playerId: string;
+            weaponId: string;
+            shots: number;
+        } | {
+            /** @enum {string} */
+            type: "take_damage";
+            playerId: string;
+            healthDamage: number;
+            armorDamage: number;
+        } | {
+            /** @enum {string} */
+            type: "reload";
+            playerId: string;
+            weaponId: string;
+        } | {
+            /** @enum {string} */
+            type: "buy_weapon";
+            playerId: string;
+            weaponId: string;
+        } | {
+            /** @enum {string} */
+            type: "buy_utility";
+            playerId: string;
+            /** @enum {string} */
+            utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+            amount?: number;
+        } | {
+            /** @enum {string} */
+            type: "buy_armor";
+            playerId: string;
+        } | {
+            /** @enum {string} */
+            type: "buy_helmet";
+            playerId: string;
+        } | {
+            /** @enum {string} */
+            type: "buy_defuse_kit";
+            playerId: string;
         };
         StrategyStep: {
             id: string;
@@ -612,16 +713,107 @@ export interface components {
                     y: number;
                 };
             }[];
+            playerStates?: {
+                playerId: string;
+                health: number;
+                armor: number;
+                money: number;
+                helmet: boolean;
+                defuseKit: boolean;
+                weapons: {
+                    weaponId: string;
+                    ammoInMagazine: number;
+                    ammoInReserve: number;
+                }[];
+                utilities: {
+                    /** @enum {string} */
+                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    amount: number;
+                }[];
+                activeWeaponId: string | null;
+            }[];
+            botStates?: {
+                botId: string;
+                health: number;
+                armor: number;
+                money: number;
+                helmet: boolean;
+                defuseKit: boolean;
+                weapons: {
+                    weaponId: string;
+                    ammoInMagazine: number;
+                    ammoInReserve: number;
+                }[];
+                utilities: {
+                    /** @enum {string} */
+                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    amount: number;
+                }[];
+                activeWeaponId: string | null;
+            }[];
             utilities: {
                 id: string;
                 /** @enum {string} */
-                type: "smoke" | "flash" | "molotov" | "he";
+                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                 position: {
+                    x: number;
+                    y: number;
+                };
+                landingPosition?: {
                     x: number;
                     y: number;
                 };
                 playerId: string | null;
             }[];
+            actions?: ({
+                /** @enum {string} */
+                type: "throw_utility";
+                playerId: string;
+                /** @enum {string} */
+                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                placedUtilityId?: string;
+            } | {
+                /** @enum {string} */
+                type: "fire_weapon";
+                playerId: string;
+                weaponId: string;
+                shots: number;
+            } | {
+                /** @enum {string} */
+                type: "take_damage";
+                playerId: string;
+                healthDamage: number;
+                armorDamage: number;
+            } | {
+                /** @enum {string} */
+                type: "reload";
+                playerId: string;
+                weaponId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_weapon";
+                playerId: string;
+                weaponId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_utility";
+                playerId: string;
+                /** @enum {string} */
+                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                amount?: number;
+            } | {
+                /** @enum {string} */
+                type: "buy_armor";
+                playerId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_helmet";
+                playerId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_defuse_kit";
+                playerId: string;
+            })[];
         };
         StrategyCreateRequest: {
             name: string;
@@ -653,23 +845,113 @@ export interface components {
                         y: number;
                     };
                 }[];
+                playerStates?: {
+                    playerId: string;
+                    health: number;
+                    armor: number;
+                    money: number;
+                    helmet: boolean;
+                    defuseKit: boolean;
+                    weapons: {
+                        weaponId: string;
+                        ammoInMagazine: number;
+                        ammoInReserve: number;
+                    }[];
+                    utilities: {
+                        /** @enum {string} */
+                        type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount: number;
+                    }[];
+                    activeWeaponId: string | null;
+                }[];
+                botStates?: {
+                    botId: string;
+                    health: number;
+                    armor: number;
+                    money: number;
+                    helmet: boolean;
+                    defuseKit: boolean;
+                    weapons: {
+                        weaponId: string;
+                        ammoInMagazine: number;
+                        ammoInReserve: number;
+                    }[];
+                    utilities: {
+                        /** @enum {string} */
+                        type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount: number;
+                    }[];
+                    activeWeaponId: string | null;
+                }[];
                 utilities: {
                     id: string;
                     /** @enum {string} */
-                    type: "smoke" | "flash" | "molotov" | "he";
+                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                     position: {
+                        x: number;
+                        y: number;
+                    };
+                    landingPosition?: {
                         x: number;
                         y: number;
                     };
                     playerId: string | null;
                 }[];
+                actions?: ({
+                    /** @enum {string} */
+                    type: "throw_utility";
+                    playerId: string;
+                    /** @enum {string} */
+                    utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    placedUtilityId?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "fire_weapon";
+                    playerId: string;
+                    weaponId: string;
+                    shots: number;
+                } | {
+                    /** @enum {string} */
+                    type: "take_damage";
+                    playerId: string;
+                    healthDamage: number;
+                    armorDamage: number;
+                } | {
+                    /** @enum {string} */
+                    type: "reload";
+                    playerId: string;
+                    weaponId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_weapon";
+                    playerId: string;
+                    weaponId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_utility";
+                    playerId: string;
+                    /** @enum {string} */
+                    utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    amount?: number;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_armor";
+                    playerId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_helmet";
+                    playerId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_defuse_kit";
+                    playerId: string;
+                })[];
             }[];
         };
         StrategyTeamPlayer: {
             id: string;
             name: string;
             color?: string;
-            utilities?: ("smoke" | "flash" | "molotov" | "he")[];
         };
         StrategyTeam: {
             id: string;
@@ -679,7 +961,6 @@ export interface components {
                 id: string;
                 name: string;
                 color?: string;
-                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
             }[];
         };
         Strategy: {
@@ -694,7 +975,6 @@ export interface components {
                     id: string;
                     name: string;
                     color?: string;
-                    utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                 }[];
             };
             bots: {
@@ -719,16 +999,107 @@ export interface components {
                         y: number;
                     };
                 }[];
+                playerStates?: {
+                    playerId: string;
+                    health: number;
+                    armor: number;
+                    money: number;
+                    helmet: boolean;
+                    defuseKit: boolean;
+                    weapons: {
+                        weaponId: string;
+                        ammoInMagazine: number;
+                        ammoInReserve: number;
+                    }[];
+                    utilities: {
+                        /** @enum {string} */
+                        type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount: number;
+                    }[];
+                    activeWeaponId: string | null;
+                }[];
+                botStates?: {
+                    botId: string;
+                    health: number;
+                    armor: number;
+                    money: number;
+                    helmet: boolean;
+                    defuseKit: boolean;
+                    weapons: {
+                        weaponId: string;
+                        ammoInMagazine: number;
+                        ammoInReserve: number;
+                    }[];
+                    utilities: {
+                        /** @enum {string} */
+                        type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount: number;
+                    }[];
+                    activeWeaponId: string | null;
+                }[];
                 utilities: {
                     id: string;
                     /** @enum {string} */
-                    type: "smoke" | "flash" | "molotov" | "he";
+                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                     position: {
+                        x: number;
+                        y: number;
+                    };
+                    landingPosition?: {
                         x: number;
                         y: number;
                     };
                     playerId: string | null;
                 }[];
+                actions?: ({
+                    /** @enum {string} */
+                    type: "throw_utility";
+                    playerId: string;
+                    /** @enum {string} */
+                    utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    placedUtilityId?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "fire_weapon";
+                    playerId: string;
+                    weaponId: string;
+                    shots: number;
+                } | {
+                    /** @enum {string} */
+                    type: "take_damage";
+                    playerId: string;
+                    healthDamage: number;
+                    armorDamage: number;
+                } | {
+                    /** @enum {string} */
+                    type: "reload";
+                    playerId: string;
+                    weaponId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_weapon";
+                    playerId: string;
+                    weaponId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_utility";
+                    playerId: string;
+                    /** @enum {string} */
+                    utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    amount?: number;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_armor";
+                    playerId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_helmet";
+                    playerId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_defuse_kit";
+                    playerId: string;
+                })[];
             }[];
             /** Format: date-time */
             createdAt: string;
@@ -747,7 +1118,6 @@ export interface components {
                     id: string;
                     name: string;
                     color?: string;
-                    utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                 }[];
             };
             bots: {
@@ -772,16 +1142,107 @@ export interface components {
                         y: number;
                     };
                 }[];
+                playerStates?: {
+                    playerId: string;
+                    health: number;
+                    armor: number;
+                    money: number;
+                    helmet: boolean;
+                    defuseKit: boolean;
+                    weapons: {
+                        weaponId: string;
+                        ammoInMagazine: number;
+                        ammoInReserve: number;
+                    }[];
+                    utilities: {
+                        /** @enum {string} */
+                        type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount: number;
+                    }[];
+                    activeWeaponId: string | null;
+                }[];
+                botStates?: {
+                    botId: string;
+                    health: number;
+                    armor: number;
+                    money: number;
+                    helmet: boolean;
+                    defuseKit: boolean;
+                    weapons: {
+                        weaponId: string;
+                        ammoInMagazine: number;
+                        ammoInReserve: number;
+                    }[];
+                    utilities: {
+                        /** @enum {string} */
+                        type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount: number;
+                    }[];
+                    activeWeaponId: string | null;
+                }[];
                 utilities: {
                     id: string;
                     /** @enum {string} */
-                    type: "smoke" | "flash" | "molotov" | "he";
+                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                     position: {
+                        x: number;
+                        y: number;
+                    };
+                    landingPosition?: {
                         x: number;
                         y: number;
                     };
                     playerId: string | null;
                 }[];
+                actions?: ({
+                    /** @enum {string} */
+                    type: "throw_utility";
+                    playerId: string;
+                    /** @enum {string} */
+                    utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    placedUtilityId?: string;
+                } | {
+                    /** @enum {string} */
+                    type: "fire_weapon";
+                    playerId: string;
+                    weaponId: string;
+                    shots: number;
+                } | {
+                    /** @enum {string} */
+                    type: "take_damage";
+                    playerId: string;
+                    healthDamage: number;
+                    armorDamage: number;
+                } | {
+                    /** @enum {string} */
+                    type: "reload";
+                    playerId: string;
+                    weaponId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_weapon";
+                    playerId: string;
+                    weaponId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_utility";
+                    playerId: string;
+                    /** @enum {string} */
+                    utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    amount?: number;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_armor";
+                    playerId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_helmet";
+                    playerId: string;
+                } | {
+                    /** @enum {string} */
+                    type: "buy_defuse_kit";
+                    playerId: string;
+                })[];
             }[];
             version: number;
         };
@@ -791,17 +1252,69 @@ export interface components {
             utilities?: {
                 id: string;
                 /** @enum {string} */
-                type: "smoke" | "flash" | "molotov" | "he";
+                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                 position: {
+                    x: number;
+                    y: number;
+                };
+                landingPosition?: {
                     x: number;
                     y: number;
                 };
                 playerId: string | null;
             }[];
+            actions?: ({
+                /** @enum {string} */
+                type: "throw_utility";
+                playerId: string;
+                /** @enum {string} */
+                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                placedUtilityId?: string;
+            } | {
+                /** @enum {string} */
+                type: "fire_weapon";
+                playerId: string;
+                weaponId: string;
+                shots: number;
+            } | {
+                /** @enum {string} */
+                type: "take_damage";
+                playerId: string;
+                healthDamage: number;
+                armorDamage: number;
+            } | {
+                /** @enum {string} */
+                type: "reload";
+                playerId: string;
+                weaponId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_weapon";
+                playerId: string;
+                weaponId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_utility";
+                playerId: string;
+                /** @enum {string} */
+                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                amount?: number;
+            } | {
+                /** @enum {string} */
+                type: "buy_armor";
+                playerId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_helmet";
+                playerId: string;
+            } | {
+                /** @enum {string} */
+                type: "buy_defuse_kit";
+                playerId: string;
+            })[];
         };
         StrategyPlayerUpdateRequest: {
             color?: string;
-            utilities?: ("smoke" | "flash" | "molotov" | "he")[];
         };
         StrategyPositionUpdateRequest: {
             position: {
@@ -1886,16 +2399,107 @@ export interface operations {
                                 y: number;
                             };
                         }[];
+                        playerStates?: {
+                            playerId: string;
+                            health: number;
+                            armor: number;
+                            money: number;
+                            helmet: boolean;
+                            defuseKit: boolean;
+                            weapons: {
+                                weaponId: string;
+                                ammoInMagazine: number;
+                                ammoInReserve: number;
+                            }[];
+                            utilities: {
+                                /** @enum {string} */
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount: number;
+                            }[];
+                            activeWeaponId: string | null;
+                        }[];
+                        botStates?: {
+                            botId: string;
+                            health: number;
+                            armor: number;
+                            money: number;
+                            helmet: boolean;
+                            defuseKit: boolean;
+                            weapons: {
+                                weaponId: string;
+                                ammoInMagazine: number;
+                                ammoInReserve: number;
+                            }[];
+                            utilities: {
+                                /** @enum {string} */
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount: number;
+                            }[];
+                            activeWeaponId: string | null;
+                        }[];
                         utilities: {
                             id: string;
                             /** @enum {string} */
-                            type: "smoke" | "flash" | "molotov" | "he";
+                            type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                             position: {
+                                x: number;
+                                y: number;
+                            };
+                            landingPosition?: {
                                 x: number;
                                 y: number;
                             };
                             playerId: string | null;
                         }[];
+                        actions?: ({
+                            /** @enum {string} */
+                            type: "throw_utility";
+                            playerId: string;
+                            /** @enum {string} */
+                            utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                            placedUtilityId?: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "fire_weapon";
+                            playerId: string;
+                            weaponId: string;
+                            shots: number;
+                        } | {
+                            /** @enum {string} */
+                            type: "take_damage";
+                            playerId: string;
+                            healthDamage: number;
+                            armorDamage: number;
+                        } | {
+                            /** @enum {string} */
+                            type: "reload";
+                            playerId: string;
+                            weaponId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_weapon";
+                            playerId: string;
+                            weaponId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_utility";
+                            playerId: string;
+                            /** @enum {string} */
+                            utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                            amount?: number;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_armor";
+                            playerId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_helmet";
+                            playerId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_defuse_kit";
+                            playerId: string;
+                        })[];
                     }[];
                 };
             };
@@ -1919,7 +2523,6 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
-                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -1944,16 +2547,107 @@ export interface operations {
                                     y: number;
                                 };
                             }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
                             utilities: {
                                 id: string;
                                 /** @enum {string} */
-                                type: "smoke" | "flash" | "molotov" | "he";
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
                                     x: number;
                                     y: number;
                                 };
                                 playerId: string | null;
                             }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
                         }[];
                         /** Format: date-time */
                         createdAt: string;
@@ -2038,7 +2732,6 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
-                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2063,16 +2756,107 @@ export interface operations {
                                     y: number;
                                 };
                             }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
                             utilities: {
                                 id: string;
                                 /** @enum {string} */
-                                type: "smoke" | "flash" | "molotov" | "he";
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
                                     x: number;
                                     y: number;
                                 };
                                 playerId: string | null;
                             }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
                         }[];
                         /** Format: date-time */
                         createdAt: string;
@@ -2150,7 +2934,6 @@ export interface operations {
                             id: string;
                             name: string;
                             color?: string;
-                            utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                         }[];
                     };
                     bots: {
@@ -2175,16 +2958,107 @@ export interface operations {
                                 y: number;
                             };
                         }[];
+                        playerStates?: {
+                            playerId: string;
+                            health: number;
+                            armor: number;
+                            money: number;
+                            helmet: boolean;
+                            defuseKit: boolean;
+                            weapons: {
+                                weaponId: string;
+                                ammoInMagazine: number;
+                                ammoInReserve: number;
+                            }[];
+                            utilities: {
+                                /** @enum {string} */
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount: number;
+                            }[];
+                            activeWeaponId: string | null;
+                        }[];
+                        botStates?: {
+                            botId: string;
+                            health: number;
+                            armor: number;
+                            money: number;
+                            helmet: boolean;
+                            defuseKit: boolean;
+                            weapons: {
+                                weaponId: string;
+                                ammoInMagazine: number;
+                                ammoInReserve: number;
+                            }[];
+                            utilities: {
+                                /** @enum {string} */
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount: number;
+                            }[];
+                            activeWeaponId: string | null;
+                        }[];
                         utilities: {
                             id: string;
                             /** @enum {string} */
-                            type: "smoke" | "flash" | "molotov" | "he";
+                            type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                             position: {
+                                x: number;
+                                y: number;
+                            };
+                            landingPosition?: {
                                 x: number;
                                 y: number;
                             };
                             playerId: string | null;
                         }[];
+                        actions?: ({
+                            /** @enum {string} */
+                            type: "throw_utility";
+                            playerId: string;
+                            /** @enum {string} */
+                            utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                            placedUtilityId?: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "fire_weapon";
+                            playerId: string;
+                            weaponId: string;
+                            shots: number;
+                        } | {
+                            /** @enum {string} */
+                            type: "take_damage";
+                            playerId: string;
+                            healthDamage: number;
+                            armorDamage: number;
+                        } | {
+                            /** @enum {string} */
+                            type: "reload";
+                            playerId: string;
+                            weaponId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_weapon";
+                            playerId: string;
+                            weaponId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_utility";
+                            playerId: string;
+                            /** @enum {string} */
+                            utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                            amount?: number;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_armor";
+                            playerId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_helmet";
+                            playerId: string;
+                        } | {
+                            /** @enum {string} */
+                            type: "buy_defuse_kit";
+                            playerId: string;
+                        })[];
                     }[];
                     version: number;
                 };
@@ -2209,7 +3083,6 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
-                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2234,16 +3107,107 @@ export interface operations {
                                     y: number;
                                 };
                             }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
                             utilities: {
                                 id: string;
                                 /** @enum {string} */
-                                type: "smoke" | "flash" | "molotov" | "he";
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
                                     x: number;
                                     y: number;
                                 };
                                 playerId: string | null;
                             }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
                         }[];
                         /** Format: date-time */
                         createdAt: string;
@@ -2403,13 +3367,66 @@ export interface operations {
                     utilities?: {
                         id: string;
                         /** @enum {string} */
-                        type: "smoke" | "flash" | "molotov" | "he";
+                        type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                         position: {
+                            x: number;
+                            y: number;
+                        };
+                        landingPosition?: {
                             x: number;
                             y: number;
                         };
                         playerId: string | null;
                     }[];
+                    actions?: ({
+                        /** @enum {string} */
+                        type: "throw_utility";
+                        playerId: string;
+                        /** @enum {string} */
+                        utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        placedUtilityId?: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "fire_weapon";
+                        playerId: string;
+                        weaponId: string;
+                        shots: number;
+                    } | {
+                        /** @enum {string} */
+                        type: "take_damage";
+                        playerId: string;
+                        healthDamage: number;
+                        armorDamage: number;
+                    } | {
+                        /** @enum {string} */
+                        type: "reload";
+                        playerId: string;
+                        weaponId: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "buy_weapon";
+                        playerId: string;
+                        weaponId: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "buy_utility";
+                        playerId: string;
+                        /** @enum {string} */
+                        utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount?: number;
+                    } | {
+                        /** @enum {string} */
+                        type: "buy_armor";
+                        playerId: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "buy_helmet";
+                        playerId: string;
+                    } | {
+                        /** @enum {string} */
+                        type: "buy_defuse_kit";
+                        playerId: string;
+                    })[];
                 };
             };
         };
@@ -2432,7 +3449,6 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
-                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2457,16 +3473,107 @@ export interface operations {
                                     y: number;
                                 };
                             }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
                             utilities: {
                                 id: string;
                                 /** @enum {string} */
-                                type: "smoke" | "flash" | "molotov" | "he";
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
                                     x: number;
                                     y: number;
                                 };
                                 playerId: string | null;
                             }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
                         }[];
                         /** Format: date-time */
                         createdAt: string;
@@ -2558,7 +3665,6 @@ export interface operations {
             content: {
                 "application/json": {
                     color?: string;
-                    utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                 };
             };
         };
@@ -2581,7 +3687,6 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
-                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2606,16 +3711,107 @@ export interface operations {
                                     y: number;
                                 };
                             }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
                             utilities: {
                                 id: string;
                                 /** @enum {string} */
-                                type: "smoke" | "flash" | "molotov" | "he";
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
                                     x: number;
                                     y: number;
                                 };
                                 playerId: string | null;
                             }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
                         }[];
                         /** Format: date-time */
                         createdAt: string;
@@ -2734,7 +3930,6 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
-                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2759,16 +3954,107 @@ export interface operations {
                                     y: number;
                                 };
                             }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
                             utilities: {
                                 id: string;
                                 /** @enum {string} */
-                                type: "smoke" | "flash" | "molotov" | "he";
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
                                     x: number;
                                     y: number;
                                 };
                                 playerId: string | null;
                             }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
                         }[];
                         /** Format: date-time */
                         createdAt: string;
@@ -2887,7 +4173,6 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
-                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2912,16 +4197,107 @@ export interface operations {
                                     y: number;
                                 };
                             }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
                             utilities: {
                                 id: string;
                                 /** @enum {string} */
-                                type: "smoke" | "flash" | "molotov" | "he";
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
                                     x: number;
                                     y: number;
                                 };
                                 playerId: string | null;
                             }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
                         }[];
                         /** Format: date-time */
                         createdAt: string;

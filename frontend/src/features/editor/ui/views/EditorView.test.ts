@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
 
+import { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Step } from '../../domain/entities/strategy/Step'
 import { Team } from '../../domain/entities/strategy/Team'
@@ -103,7 +104,7 @@ class ResizeObserverStub {
 
 function mountView() {
   return mount(EditorView, {
-    global: { plugins: [i18n, createPinia()] },
+    global: { plugins: [i18n, createPinia()], stubs: { teleport: true } },
   })
 }
 
@@ -112,7 +113,15 @@ function strategyEntity({
   players = [new TeamPlayer('player-1', 'Entry'), new TeamPlayer('player-2', 'Support')],
   steps = [
     new Step('step-2', 'Execute', 2, [new PlayerPosition('player-2', new Position(0.8, 0.2))]),
-    new Step('step-1', 'Setup', 1, [new PlayerPosition('player-1', new Position(0.25, 0.75))]),
+    new Step(
+      'step-1',
+      'Setup',
+      1,
+      [new PlayerPosition('player-1', new Position(0.25, 0.75))],
+      [],
+      [],
+      [new PlayerState('player-1', 100, 0, 3200, false, false, [], [], null)],
+    ),
   ],
 }: {
   mapId?: string
@@ -312,19 +321,10 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('speichert das Utility-Loadout des ausgewählten Spielers', async () => {
+  it('zeigt den Spielerzustand des ausgewählten Spielers', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
     strategyControllerMock.loadStrategy.mockResolvedValue({
       strategy: strategyEntity(),
-      errorKey: null,
-    })
-    strategyControllerMock.updatePlayer.mockResolvedValue({
-      strategy: strategyEntity({
-        players: [
-          new TeamPlayer('player-1', 'Entry', '#f59e0b', ['smoke']),
-          new TeamPlayer('player-2', 'Support'),
-        ],
-      }),
       errorKey: null,
     })
 
@@ -333,17 +333,35 @@ describe('EditorView', () => {
     await flushPromises()
 
     await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
-    await wrapper.get('[data-testid="player-utility-smoke"]').trigger('click')
+
+    expect(wrapper.get('[data-testid="player-state-health"]').text()).toBe('100')
+    expect(wrapper.get('[data-testid="player-state-money"]').text()).toBe('$3200')
+
+    wrapper.unmount()
+  })
+
+  it('öffnet das Kaufmenü für den ausgewählten Spieler', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
     await flushPromises()
 
-    expect(strategyControllerMock.updatePlayer).toHaveBeenCalledWith({
-      strategyId: 'strategy-1',
-      playerId: 'player-1',
-      utilities: ['smoke'],
-    })
-    expect(wrapper.get('[data-testid="player-utility-smoke"]').attributes('aria-pressed')).toBe(
-      'true',
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain(i18n.global.t('editor.buyMenu.title'))
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      i18n.global.t('editor.buyMenu.subtitle', { name: 'Entry' }),
     )
+
+    await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 
     wrapper.unmount()
   })

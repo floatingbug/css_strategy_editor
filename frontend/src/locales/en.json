@@ -104,10 +104,24 @@
     "playerUtilities": "Utilities",
     "utilityTypes": {
       "smoke": "Smoke",
-      "flash": "Flash",
+      "flashbang": "Flashbang",
+      "he": "HE",
       "molotov": "Molotov",
-      "he": "HE"
+      "incendiary": "Incendiary",
+      "decoy": "Decoy"
     },
+    "playerStateTitle": "Player state",
+    "health": "HP",
+    "armor": "Armor",
+    "money": "Money",
+    "helmet": "Helmet",
+    "defuseKit": "Defuse kit",
+    "weapons": "Weapons",
+    "ammoValue": "{magazine} / {reserve}",
+    "noWeapons": "No weapons",
+    "noUtilities": "No utilities",
+    "yes": "Yes",
+    "no": "No",
     "playerColors": {
       "orange": "Orange",
       "sky": "Sky blue",
@@ -122,7 +136,48 @@
     "saveStep": "Save step",
     "savingStep": "Saving …",
     "stepSaved": "Step saved.",
-    "stepNameRequired": "Please enter a name."
+    "stepNameRequired": "Please enter a name.",
+    "buyUtilities": "Buy utilities",
+    "buyMenu": {
+      "title": "Buy equipment",
+      "subtitle": "Select equipment for {name}.",
+      "subtitleGeneric": "Select equipment.",
+      "categoriesLabel": "Categories",
+      "categories": {
+        "utilities": "Utilities",
+        "weapons": "Weapons",
+        "armor": "Armor",
+        "equipment": "Equipment"
+      },
+      "items": {
+        "smoke": "Smoke grenade",
+        "flashbang": "Flashbang",
+        "he": "HE grenade",
+        "molotov": "Molotov",
+        "incendiary": "Incendiary grenade",
+        "decoy": "Decoy grenade",
+        "ak47": "AK-47",
+        "m4a1s": "M4A1-S",
+        "awp": "AWP",
+        "deagle": "Desert Eagle",
+        "glock": "Glock-18",
+        "mp9": "MP9",
+        "kevlar": "Kevlar",
+        "kevlarHelmet": "Kevlar + helmet",
+        "defuseKit": "Defuse kit",
+        "zeus": "Zeus x27"
+      },
+      "budget": "Budget",
+      "spent": "Spent",
+      "remaining": "Remaining",
+      "owned": "Owned",
+      "cancel": "Cancel",
+      "done": "Done",
+      "hint": "This selection is for planning only and is not saved."
+    }
+  },
+  "modal": {
+    "close": "Close"
   },
   "notFound": {
     "title": "Page not found",

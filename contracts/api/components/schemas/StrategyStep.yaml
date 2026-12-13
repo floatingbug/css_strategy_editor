@@ -25,7 +25,19 @@ properties:
     type: array
     items:
       $ref: StrategyBotPosition.yaml
+  playerStates:
+    type: array
+    items:
+      $ref: StrategyPlayerState.yaml
+  botStates:
+    type: array
+    items:
+      $ref: StrategyBotState.yaml
   utilities:
     type: array
     items:
       $ref: StrategyUtility.yaml
+  actions:
+    type: array
+    items:
+      $ref: StrategyPlayerAction.yaml

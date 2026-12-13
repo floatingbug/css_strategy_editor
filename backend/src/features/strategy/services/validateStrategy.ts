@@ -1,7 +1,8 @@
 import { AppError } from '../../../types/errors.js';
 import type { StrategyInput, StrategyPosition } from '../types.js';
+import applyPlayerActions from './applyPlayerActions.js';
 import validateUtilities from './validateUtilities.js';
-import validateUtilityLoadout from './utilityLoadout.js';
+import { validateBotStates, validatePlayerStates } from './validateStates.js';
 
 function assert(condition: unknown, message: string): asserts condition {
     if (!condition) {
@@ -35,10 +36,6 @@ export default function validateStrategyInput(input: StrategyInput): void {
     for (const player of input.team.players) {
         assert(player.id.trim().length > 0, 'Player-ID darf nicht leer sein');
         assert(player.name.trim().length > 0, 'Player-Name darf nicht leer sein');
-
-        if (player.utilities !== undefined) {
-            validateUtilityLoadout(player.utilities, player.id);
-        }
     }
 
     assertUnique(input.bots.map((bot) => bot.id), 'Bot-IDs');
@@ -81,6 +78,14 @@ export default function validateStrategyInput(input: StrategyInput): void {
             assertPosition(entry.position, `Position von ${entry.botId}`);
         }
 
-        validateUtilities(step.utilities, playerIds, step.id);
+        validatePlayerStates(step.playerStates ?? [], playerIds, step.id);
+        validateBotStates(step.botStates ?? [], botIds, step.id);
+
+        validateUtilities(step.utilities ?? [], playerIds, step.id);
+
+        applyPlayerActions({
+            playerStates: step.playerStates ?? [],
+            actions: step.actions ?? [],
+        });
     }
 }

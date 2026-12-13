@@ -1,10 +1,39 @@
-import type { StrategyStep, StrategyTeam } from '../types.js';
+import type { StrategyBot, StrategyBotState, StrategyPlayerState, StrategyStep, StrategyTeam } from '../types.js';
+import { MAX_HEALTH, STARTING_MONEY } from './equipmentRules.js';
+
+export function createPlayerState(playerId: string): StrategyPlayerState {
+    return {
+        playerId,
+        health: MAX_HEALTH,
+        armor: 0,
+        money: STARTING_MONEY,
+        helmet: false,
+        defuseKit: false,
+        weapons: [],
+        utilities: [],
+        activeWeaponId: null,
+    };
+}
+
+export function createBotState(botId: string): StrategyBotState {
+    return {
+        botId,
+        health: MAX_HEALTH,
+        armor: 0,
+        money: STARTING_MONEY,
+        helmet: false,
+        defuseKit: false,
+        weapons: [],
+        utilities: [],
+        activeWeaponId: null,
+    };
+}
 
 /**
- * Erzeugt den leeren Startschritt einer neuen Strategie. Alle Team-Spieler
- * sind enthalten, ihre Position wird erst im Editor gesetzt.
+ * Erzeugt den leeren Startschritt einer neuen Strategie. Alle Team-Spieler und
+ * Bots sind enthalten, ihre Position wird erst im Editor gesetzt.
  */
-export default function createSetupStep(team: StrategyTeam): StrategyStep {
+export default function createSetupStep(team: StrategyTeam, bots: readonly StrategyBot[] = []): StrategyStep {
     return {
         id: 'step-1',
         name: 'Setup',
@@ -14,6 +43,9 @@ export default function createSetupStep(team: StrategyTeam): StrategyStep {
             position: null,
         })),
         botPositions: [],
+        playerStates: team.players.map((player) => createPlayerState(player.id)),
+        botStates: bots.map((bot) => createBotState(bot.id)),
         utilities: [],
+        actions: [],
     };
 }
