@@ -34,6 +34,9 @@ async function start(): Promise<void> {
     });
 
     if (config.env === "production") {
+        // nginx terminates TLS and is the only proxy in front of the app.
+        // Without this every request looks like 127.0.0.1 to the rate limiter.
+        app.set('trust proxy', 1);
         app.use(helmet(config.helmetConfig));
         app.use(cors(config.corsConfig.production));
         app.use(rateLimit(config.rateLimitConfig.global));

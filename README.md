@@ -36,12 +36,16 @@ Das Frontend läuft auf `http://localhost:5173` und spricht das Backend über `V
 
 ## Deployment
 
-Das Frontend wird über Vercel mit Git-Integration deployed: Push auf `main` löst einen Production-Deploy aus, Pull Requests erzeugen Preview-Deploys.
+- **Frontend**: Vercel mit Git-Integration (Projekt `css-strategy-editor`). Push auf `main`
+  löst einen Production-Deploy aus, Pull Requests erzeugen Preview-Deploys.
+  - Root Directory `frontend`, Framework-Preset Vite (Build `npm run build`, Output `dist`)
+  - Production Branch: `main`
+  - Environment Variable `VITE_API_URL`: Basis-URL des Backends (ohne abschließenden Slash)
+  - SPA-Fallback und Cache-Header: `frontend/vercel.json`
+- **Backend**: VPS `194.195.241.51` unter `https://api.cs-strategy.tasse-voll-code.de`,
+  pm2-App `css-strategy-api` hinter nginx. Der Deploy läuft über GitHub Actions
+  (`.github/workflows/ci.yml`): Push auf `main`, CI grün, dann SSH → `deploy/deploy.sh`
+  (Pull, `npm ci`, Build, `pm2 reload`, Health-Check, automatischer Rollback).
+- **CI**: Type-Check, Tests und Build für Frontend und Backend; Formatierung nur im Frontend.
 
-- Vercel-Projekt: Root Directory `frontend`, Framework-Preset Vite (Build `npm run build`, Output `dist`)
-- Production Branch: `main`
-- Environment Variable `VITE_API_URL`: Basis-URL des Backends (ohne abschließenden Slash)
-- SPA-Fallback und Cache-Header: `frontend/vercel.json`
-- CI (Type-Check, Tests, Build, Formatierung): `.github/workflows/ci.yml`
-
-Aktuell ist nur das Frontend deployed. Die Auth-Seiten (Login, Registrierung, Passwort-Reset) sind daher im MVP nicht funktionsfähig; der Editor arbeitet ohne Backend.
+Details, Secrets und einmaliges Server-Setup: `docs/deployment.md`.

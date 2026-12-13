@@ -1,11 +1,11 @@
-import dotenv from 'dotenv';
+// Must stay the first import: `dotenv/config` fills process.env before the
+// sibling config modules below read their values at module scope.
+import 'dotenv/config';
 import helmetConfig from './helmetConfig.js';
 import rateLimitConfig from './rateLimitConfig.js';
 import corsConfig from './corsConfig.js';
 import coolDownConfig from './coolDownConfig.js';
 import authConfig from './authConfig.js';
-
-dotenv.config();
 
 const env = process.env.NODE_ENV || 'development';
 
