@@ -85,10 +85,20 @@ Ausgangslage: Ubuntu mit nginx, Certbot und pm2, Node über nvm unter
    `CLIENT_BASE_URL=https://css-strategy-editor.vercel.app` und
    `CORS_ORIGINS=https://css-strategy-editor.vercel.app`.
    Beide JWT-Secrets mit `openssl rand -hex 32` erzeugen.
-4. nginx-Site `/etc/nginx/sites-available/api.cs-strategy` anlegen (Proxy auf
-   `127.0.0.1:3004` inklusive `Upgrade`/`Connection`-Header für Socket.IO), nach
-   `sites-enabled` verlinken, `nginx -t` und reload.
-5. Zertifikat: `sudo certbot --nginx -d api.cs-strategy.tasse-voll-code.de`.
+4. nginx-Site installieren (Vorlage im Repo: `deploy/nginx-api.conf`):
+
+   ```bash
+   sudo cp /home/tom/projects/css_strategy_editor/deploy/nginx-api.conf \
+     /etc/nginx/sites-available/api.cs-strategy
+   sudo ln -s /etc/nginx/sites-available/api.cs-strategy /etc/nginx/sites-enabled/api.cs-strategy
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+   Die Vorlage proxyt auf `127.0.0.1:3004` und setzt die `Upgrade`/`Connection`-Header
+   für Socket.IO. Der `map`-Name ist projektspezifisch, damit er nicht mit dem Map der
+   anderen Sites kollidiert.
+5. Zertifikat: `sudo certbot --nginx -d api.cs-strategy.tasse-voll-code.de` (ergänzt
+   TLS-Listener und HTTP→HTTPS-Redirect in derselben Datei).
 6. pm2: `bash deploy/deploy.sh` startet die App; `pm2 save` im Script sorgt dafür, dass
    `pm2-boot.sh` sie nach einem Reboot wieder hochfährt.
 
