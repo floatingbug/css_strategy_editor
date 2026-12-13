@@ -10,8 +10,8 @@ describe('PlacePlayersAtSpawnUseCase', () => {
   const useCase = new PlacePlayersAtSpawnUseCase()
 
   it('platziert nur Spieler ohne Position auf den Spawn-Punkten', () => {
-    const placed = new Player('player-1', 'de_mirage', new Position(0.9, 0.9))
-    const unplaced = new Player('player-2', 'de_mirage')
+    const placed = new Player('player-1', 'Entry', 'de_mirage', new Position(0.9, 0.9))
+    const unplaced = new Player('player-2', 'Support', 'de_mirage')
 
     useCase.execute([placed, unplaced], spawns)
 
@@ -23,9 +23,9 @@ describe('PlacePlayersAtSpawnUseCase', () => {
 
   it('vergibt die Spawn-Punkte in Reihenfolge und wiederverwendet sie zyklisch', () => {
     const players = [
-      new Player('player-1', 'de_mirage'),
-      new Player('player-2', 'de_mirage'),
-      new Player('player-3', 'de_mirage'),
+      new Player('player-1', 'Entry', 'de_mirage'),
+      new Player('player-2', 'Support', 'de_mirage'),
+      new Player('player-3', 'Anchor', 'de_mirage'),
     ]
 
     useCase.execute(players, spawns)
@@ -37,7 +37,7 @@ describe('PlacePlayersAtSpawnUseCase', () => {
   })
 
   it('lässt Spieler ohne Spawn-Punkte unverändert', () => {
-    const player = new Player('player-1', 'de_mirage')
+    const player = new Player('player-1', 'Entry', 'de_mirage')
 
     useCase.execute([player], [])
 

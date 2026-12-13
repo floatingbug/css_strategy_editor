@@ -6,6 +6,7 @@ import { TeamPlayer } from '../../domain/entities/strategy/TeamPlayer'
 import { BotPosition } from '../../domain/valueObjects/BotPosition'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
+import { Utility } from '../../domain/valueObjects/Utility'
 import type { StrategyData } from '../models/StrategyData'
 
 /**
@@ -20,7 +21,7 @@ export class CreateStrategyEntityUseCase {
       new Team(
         data.team.id,
         data.team.side,
-        data.team.players.map((player) => new TeamPlayer(player.id, player.name)),
+        data.team.players.map((player) => new TeamPlayer(player.id, player.name, player.color)),
       ),
       data.bots.map((bot) => new Bot(bot.id, bot.name)),
       data.steps.map(
@@ -39,6 +40,15 @@ export class CreateStrategyEntityUseCase {
             step.botPositions.map(
               (entry) =>
                 new BotPosition(entry.botId, new Position(entry.position.x, entry.position.y)),
+            ),
+            step.utilities.map(
+              (utility) =>
+                new Utility(
+                  utility.id,
+                  utility.type,
+                  new Position(utility.position.x, utility.position.y),
+                  utility.playerId,
+                ),
             ),
           ),
       ),

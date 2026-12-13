@@ -38,6 +38,7 @@ export interface EditorOptions {
   readonly realtime?: StrategyRealtimePort
   readonly socketUrl?: string
   readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
+  readonly onPlayerSelect?: (playerId: string) => void
 }
 
 // Pixi needs positive dimensions; fall back to 1px for hidden hosts.
@@ -57,6 +58,7 @@ export class Editor {
   private renderer: Renderer | null = null
   private ticker: Ticker | null = null
   private mapContainer: MapContainer | null = null
+  private playersContainer: PlayersContainer | null = null
   private realtime: StrategyRealtimePort | null = null
   private unsubscribePositionUpdate: (() => void) | null = null
   private unsubscribePositionRejected: (() => void) | null = null
@@ -100,11 +102,11 @@ export class Editor {
     this.renderer = renderer
 
     const strategyId = strategy?.id ?? OFFLINE_STRATEGY_ID
-    const step = strategy ? this.findFirstStep(strategy) : null
+    const step = strategy?.firstStep ?? null
     const stepId = step?.id ?? OFFLINE_STEP_ID
     const players = strategy
       ? this.createStrategyPlayers(strategy, step, mapId)
-      : [new Player(OFFLINE_PLAYER_ID, mapId, this.options.initialPosition ?? null)]
+      : [new Player(OFFLINE_PLAYER_ID, '', mapId, this.options.initialPosition ?? null)]
 
     if (strategy) {
       new PlacePlayersAtSpawnUseCase().execute(
@@ -138,9 +140,15 @@ export class Editor {
           this.onPlayerPositionChange(change)
         }
       },
+      onPlayerSelect: (playerId) => {
+        if (!this.destroyed) {
+          this.options.onPlayerSelect?.(playerId)
+        }
+      },
     })
 
     this.realtime = realtime
+    this.playersContainer = playersContainer
     this.unsubscribePositionUpdate = realtime.onPlayerPositionUpdated((message) => {
       playersContainer.applyPositionUpdate(message)
     })
@@ -187,6 +195,10 @@ export class Editor {
     this.mapContainer?.resize()
   }
 
+  setPlayerColor(playerId: string, color: string): void {
+    this.playersContainer?.setPlayerColor(playerId, color)
+  }
+
   destroy(): void {
     // Stop rendering and realtime updates before tearing down the stage.
     this.destroyed = true
@@ -201,12 +213,9 @@ export class Editor {
     this.ticker = null
     this.mapContainer?.destroy()
     this.mapContainer = null
+    this.playersContainer = null
     this.renderer?.destroy({ removeView: true })
     this.renderer = null
-  }
-
-  private findFirstStep(strategy: Strategy): Step | null {
-    return [...strategy.steps].sort((first, second) => first.order - second.order)[0] ?? null
   }
 
   private createStrategyPlayers(strategy: Strategy, step: Step | null, mapId: string): Player[] {
@@ -218,7 +227,7 @@ export class Editor {
       const position =
         step.playerPositions.find((entry) => entry.playerId === teamPlayer.id)?.position ?? null
 
-      return new Player(teamPlayer.id, mapId, position)
+      return new Player(teamPlayer.id, teamPlayer.name, mapId, position, teamPlayer.color)
     })
   }
 

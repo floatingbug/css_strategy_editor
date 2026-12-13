@@ -75,6 +75,7 @@ const playersContainerMock = vi.hoisted(() => {
   const applyMoveRejected = vi.fn()
   const emitInitialPositions = vi.fn()
   const requestInitialCallouts = vi.fn()
+  const setPlayerColor = vi.fn()
 
   class PlayersContainer {
     static instances: PlayersContainer[] = []
@@ -84,6 +85,7 @@ const playersContainerMock = vi.hoisted(() => {
     readonly applyMoveRejected = applyMoveRejected
     readonly emitInitialPositions = emitInitialPositions
     readonly requestInitialCallouts = requestInitialCallouts
+    readonly setPlayerColor = setPlayerColor
 
     constructor(options: unknown) {
       this.options = options
@@ -97,6 +99,7 @@ const playersContainerMock = vi.hoisted(() => {
     applyMoveRejected,
     emitInitialPositions,
     requestInitialCallouts,
+    setPlayerColor,
   }
 })
 
@@ -211,16 +214,18 @@ describe('Editor', () => {
     const host = createHost()
     const { renderer, canvas } = mockRenderer()
     const onPlayerPositionChange = vi.fn()
+    const onPlayerSelect = vi.fn()
     const { realtime } = createRealtime()
-    const editor = new Editor({ onPlayerPositionChange, realtime })
+    const editor = new Editor({ onPlayerPositionChange, onPlayerSelect, realtime })
 
     await editor.init(host)
 
     const mapContainer = mapMock.instances[0]
     const playersContainer = playersContainerMock.PlayersContainer.instances[0]
     const options = playersContainer?.options as {
-      players: Array<{ id: string; position: Position | null }>
+      players: Array<{ id: string; name: string; position: Position | null }>
       onPlayerPositionChange: (change: unknown) => void
+      onPlayerSelect: (playerId: string) => void
     }
 
     expect(pixiMock.autoDetectRenderer).toHaveBeenCalledWith(
@@ -238,6 +243,7 @@ describe('Editor', () => {
     expect(mapContainer?.playersContainer).toBe(playersContainer)
     expect(options.players).toHaveLength(1)
     expect(options.players[0]?.id).toBe('player-1')
+    expect(options.players[0]?.name).toBe('')
     expect(options.players[0]?.position).toBeNull()
     expect(mapMock.createMapContainer).toHaveBeenCalledWith(
       'de_mirage',
@@ -252,6 +258,9 @@ describe('Editor', () => {
 
     options.onPlayerPositionChange({ playerId: 'player-1' })
     expect(onPlayerPositionChange).toHaveBeenCalledWith({ playerId: 'player-1' })
+
+    options.onPlayerSelect('player-1')
+    expect(onPlayerSelect).toHaveBeenCalledWith('player-1')
   })
 
   it('erzeugt alle Team-Spieler aus der Strategy', async () => {
@@ -263,14 +272,16 @@ describe('Editor', () => {
     await editor.init(createHost())
 
     const options = playersContainerMock.PlayersContainer.instances[0]!.options as {
-      players: Array<{ id: string; position: Position | null }>
+      players: Array<{ id: string; name: string; position: Position | null }>
     }
 
     expect(options.players).toHaveLength(2)
     expect(options.players[0]?.id).toBe('player-1')
+    expect(options.players[0]?.name).toBe('Entry')
     expect(options.players[0]?.position?.x).toBeCloseTo(0.25)
     expect(options.players[0]?.position?.y).toBeCloseTo(0.75)
     expect(options.players[1]?.id).toBe('player-2')
+    expect(options.players[1]?.name).toBe('Support')
     expect(options.players[1]?.position?.x).toBeCloseTo(0.8)
     expect(options.players[1]?.position?.y).toBeCloseTo(0.2)
     expect(mapMock.createMapContainer).toHaveBeenCalledWith(
@@ -278,6 +289,19 @@ describe('Editor', () => {
       expect.anything(),
       expect.anything(),
     )
+  })
+
+  it('setzt die Spielerfarbe über den Players-Container', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const strategy = strategyEntity()
+    const editor = new Editor({ strategy, realtime })
+
+    await editor.init(createHost())
+
+    editor.setPlayerColor('player-1', '#38bdf8')
+
+    expect(playersContainerMock.setPlayerColor).toHaveBeenCalledWith('player-1', '#38bdf8')
   })
 
   it('platziert Spieler ohne Position auf den Spawn-Punkten der Seite', async () => {

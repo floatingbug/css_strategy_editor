@@ -211,6 +211,7 @@ before(async () => {
                         { playerId: String(aliceId), position: { x: 0.25, y: 0.45 } },
                     ],
                     botPositions: [],
+                    utilities: [],
                 },
             ],
         },

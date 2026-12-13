@@ -40,6 +40,14 @@ export class PlayerController {
     return this.options.player.id
   }
 
+  get playerName(): string {
+    return this.options.player.name
+  }
+
+  get playerColor(): string {
+    return this.options.player.color
+  }
+
   /**
    * Sendet eine gedrosselte Vorschau und liefert die normalisierte Position
    * für die optimistische Darstellung.

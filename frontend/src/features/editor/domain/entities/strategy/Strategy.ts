@@ -17,4 +17,11 @@ export class Strategy {
     readonly updatedAt: string,
     readonly version: number,
   ) {}
+
+  /**
+   * Der Schritt, den der Editor beim Öffnen anzeigt: der kleinste nach `order`.
+   */
+  get firstStep(): Step | null {
+    return [...this.steps].sort((first, second) => first.order - second.order)[0] ?? null
+  }
 }

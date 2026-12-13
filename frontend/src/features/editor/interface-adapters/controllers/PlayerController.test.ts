@@ -38,7 +38,7 @@ function createPort() {
 
 function createController(initialPosition: Position | null = new Position(0.5, 0.5)) {
   const { port, movePlayer, commitPlayerMove, requestPlayerCallout } = createPort()
-  const player = new Player('player-1', 'de_test', initialPosition)
+  const player = new Player('player-1', 'Entry', 'de_test', initialPosition)
   const applyUseCase = new ApplyPlayerPositionUpdateUseCase('strategy-1', 'step-1')
   let now = 0
   const moveUseCase = new MovePlayerUseCase(port, 'strategy-1', 'step-1', () => (now += 100))
@@ -79,6 +79,14 @@ function message(
 describe('PlayerController', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('liefert ID, Namen und Farbe des Spielers', () => {
+    const { controller } = createController()
+
+    expect(controller.playerId).toBe('player-1')
+    expect(controller.playerName).toBe('Entry')
+    expect(controller.playerColor).toBe('#f59e0b')
   })
 
   it('rechnet Pixi-Punkte um und sendet eine Vorschau', () => {

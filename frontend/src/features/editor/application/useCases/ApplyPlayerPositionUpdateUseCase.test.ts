@@ -24,7 +24,7 @@ describe('ApplyPlayerPositionUpdateUseCase', () => {
   const useCase = new ApplyPlayerPositionUpdateUseCase('strategy-1', 'step-1')
 
   it('übernimmt eine bestätigte Position in den lokalen Spieler', () => {
-    const player = new Player('player-1', 'de_test')
+    const player = new Player('player-1', 'Entry', 'de_test')
 
     const change = useCase.execute(player, message({ callout: 'Middle' }))
 
@@ -38,7 +38,7 @@ describe('ApplyPlayerPositionUpdateUseCase', () => {
   })
 
   it('übernimmt auch vorläufige Positionen', () => {
-    const player = new Player('player-1', 'de_test')
+    const player = new Player('player-1', 'Entry', 'de_test')
 
     const change = useCase.execute(player, message({ confirmed: false }))
 
@@ -47,7 +47,7 @@ describe('ApplyPlayerPositionUpdateUseCase', () => {
   })
 
   it('ignoriert Nachrichten für andere Spieler, Schritte oder Strategien', () => {
-    const player = new Player('player-1', 'de_test')
+    const player = new Player('player-1', 'Entry', 'de_test')
 
     expect(useCase.execute(player, message({ playerId: 'player-2' }))).toBeNull()
     expect(useCase.execute(player, message({ stepId: 'step-2' }))).toBeNull()

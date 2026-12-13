@@ -11,7 +11,8 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
-const showFooter = computed(() => route.name !== 'editor')
+const isEditor = computed(() => route.name === 'editor')
+const showFooter = computed(() => !isEditor.value)
 
 const routes: Record<string, string> = {
   signIn: '/auth/sign-in',
@@ -34,7 +35,7 @@ async function onAuthButtonActions({ action }: { action: string }) {
 </script>
 
 <template>
-  <div class="topbar-container">
+  <div class="topbar-container" :class="{ 'topbar-container--editor': isEditor }">
     <header>
       <Topbar>
         <template #start>
@@ -87,6 +88,16 @@ async function onAuthButtonActions({ action }: { action: string }) {
   display: grid;
   grid-template-rows: auto 1fr auto;
   grid-template-columns: 1fr;
+}
+
+.topbar-container--editor {
+  height: 100dvh;
+  grid-template-rows: auto 1fr;
+}
+
+.topbar-container--editor main {
+  min-height: 0;
+  overflow: hidden;
 }
 
 header {

@@ -117,6 +117,7 @@ function strategyPayload(teamId: string): Record<string, unknown> {
                     { playerId: String(bobId), position: { x: 0.2, y: 0.3 } },
                 ],
                 botPositions: [],
+                utilities: [],
             },
         ],
     };

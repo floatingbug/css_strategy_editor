@@ -6,6 +6,7 @@ required:
   - order
   - playerPositions
   - botPositions
+  - utilities
 properties:
   id:
     type: string
@@ -24,3 +25,7 @@ properties:
     type: array
     items:
       $ref: StrategyBotPosition.yaml
+  utilities:
+    type: array
+    items:
+      $ref: StrategyUtility.yaml

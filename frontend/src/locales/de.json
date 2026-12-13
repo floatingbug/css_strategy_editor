@@ -95,7 +95,27 @@
     "noPlayerPlaced": "Kein Spieler platziert",
     "noCalloutDetected": "Kein Callout erkannt",
     "calloutDetected": "Callout: {name}",
-    "nearestCalloutDetected": "Nächster Callout: {name}"
+    "nearestCalloutDetected": "Nächster Callout: {name}",
+    "stepPropertiesTitle": "Schritt-Eigenschaften",
+    "stepName": "Name",
+    "playerPositions": "Spielerpositionen",
+    "playerPropertiesTitle": "Spieler-Eigenschaften",
+    "playerColor": "Farbe",
+    "playerColors": {
+      "orange": "Orange",
+      "sky": "Himmelblau",
+      "green": "Grün",
+      "violet": "Violett",
+      "rose": "Rosé",
+      "slate": "Graublau"
+    },
+    "botPositions": "Bot-Positionen",
+    "noBotPositions": "Keine Bot-Positionen in diesem Schritt.",
+    "positionValue": "x {x} · y {y}",
+    "saveStep": "Schritt speichern",
+    "savingStep": "Speichern …",
+    "stepSaved": "Schritt gespeichert.",
+    "stepNameRequired": "Bitte gib einen Namen ein."
   },
   "notFound": {
     "title": "Seite nicht gefunden",

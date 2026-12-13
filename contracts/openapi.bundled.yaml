@@ -44,12 +44,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_28
+              required: &ref_30
                 - name
                 - email
                 - password
               additionalProperties: true
-              properties: &ref_29
+              properties: &ref_31
                 name:
                   type: string
                   minLength: 3
@@ -143,11 +143,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_30
+              required: &ref_32
                 - nameOrEmail
                 - password
               additionalProperties: true
-              properties: &ref_31
+              properties: &ref_33
                 nameOrEmail:
                   type: string
                   description: Email address or display name.
@@ -166,11 +166,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_32
+                required: &ref_34
                   - user
                   - accessToken
                 additionalProperties: false
-                properties: &ref_33
+                properties: &ref_35
                   user:
                     type: object
                     required: &ref_10
@@ -279,10 +279,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_34
+                required: &ref_36
                   - accessToken
                 additionalProperties: false
-                properties: &ref_35
+                properties: &ref_37
                   accessToken:
                     type: string
         '401':
@@ -443,11 +443,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: &ref_36
+              required: &ref_38
                 - token
                 - password
               additionalProperties: true
-              properties: &ref_37
+              properties: &ref_39
                 token:
                   type: string
                 password:
@@ -575,7 +575,7 @@ paths:
               description: |
                 At least one of `name`, `email` or `password` is required. Unknown
                 fields are rejected by the existing account validation middleware.
-              properties: &ref_38
+              properties: &ref_40
                 name:
                   type: string
                   minLength: 3
@@ -605,12 +605,12 @@ paths:
                   Result of a partially successful account update. `messages` contains
                   successful fields, `errorMessages` contains business conflicts, and
                   `updated` lists the fields that were changed.
-                required: &ref_39
+                required: &ref_41
                   - messages
                   - errorMessages
                   - updated
                 additionalProperties: false
-                properties: &ref_40
+                properties: &ref_42
                   messages:
                     type: object
                     additionalProperties: false
@@ -676,12 +676,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: &ref_41
+                required: &ref_43
                   - success
                   - newEmail
                   - message
                 additionalProperties: false
-                properties: &ref_42
+                properties: &ref_44
                   success:
                     type: boolean
                     enum:
@@ -728,13 +728,13 @@ paths:
                 items:
                   type: object
                   additionalProperties: false
-                  required: &ref_43
+                  required: &ref_45
                     - id
                     - name
                     - mapId
                     - updatedAt
                     - version
-                  properties: &ref_44
+                  properties: &ref_46
                     id:
                       type: string
                       minLength: 1
@@ -773,13 +773,13 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_51
+              required: &ref_53
                 - name
                 - mapId
                 - team
                 - bots
                 - steps
-              properties: &ref_52
+              properties: &ref_54
                 name:
                   type: string
                   minLength: 1
@@ -790,10 +790,10 @@ paths:
                 team:
                   type: object
                   additionalProperties: false
-                  required: &ref_45
+                  required: &ref_47
                     - id
                     - side
-                  properties: &ref_46
+                  properties: &ref_48
                     id:
                       type: string
                       minLength: 1
@@ -828,6 +828,7 @@ paths:
                       - order
                       - playerPositions
                       - botPositions
+                      - utilities
                     properties: &ref_19
                       id:
                         type: string
@@ -843,10 +844,10 @@ paths:
                         items:
                           type: object
                           additionalProperties: false
-                          required: &ref_47
+                          required: &ref_49
                             - playerId
                             - position
-                          properties: &ref_48
+                          properties: &ref_50
                             playerId:
                               type: string
                               minLength: 1
@@ -872,10 +873,10 @@ paths:
                         items:
                           type: object
                           additionalProperties: false
-                          required: &ref_49
+                          required: &ref_51
                             - botId
                             - position
-                          properties: &ref_50
+                          properties: &ref_52
                             botId:
                               type: string
                               minLength: 1
@@ -884,6 +885,37 @@ paths:
                               additionalProperties: false
                               required: *ref_14
                               properties: *ref_15
+                      utilities:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: &ref_24
+                            - id
+                            - type
+                            - position
+                            - playerId
+                          properties: &ref_25
+                            id:
+                              type: string
+                              minLength: 1
+                            type:
+                              type: string
+                              enum:
+                                - smoke
+                                - flash
+                                - molotov
+                                - he
+                            position:
+                              type: object
+                              additionalProperties: false
+                              required: *ref_14
+                              properties: *ref_15
+                            playerId:
+                              oneOf:
+                                - type: string
+                                  minLength: 1
+                                - type: 'null'
       responses:
         '201':
           description: Strategy created.
@@ -933,16 +965,19 @@ paths:
                         items:
                           type: object
                           additionalProperties: false
-                          required: &ref_53
+                          required: &ref_55
                             - id
                             - name
-                          properties: &ref_54
+                          properties: &ref_56
                             id:
                               type: string
                               minLength: 1
                             name:
                               type: string
                               minLength: 1
+                            color:
+                              type: string
+                              pattern: ^#[0-9a-fA-F]{6}$
                   bots:
                     type: array
                     items:
@@ -1034,14 +1069,14 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_55
+              required: &ref_57
                 - name
                 - mapId
                 - team
                 - bots
                 - steps
                 - version
-              properties: &ref_56
+              properties: &ref_58
                 name:
                   type: string
                   minLength: 1
@@ -1139,6 +1174,161 @@ paths:
         '500':
           description: Unexpected server error.
           content: *ref_4
+  /strategies/{strategyId}/steps/{stepId}:
+    parameters:
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: stepId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags:
+        - Strategies
+      operationId: updateStep
+      summary: Update a strategy step
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_59
+                - name
+                - order
+              properties: &ref_60
+                name:
+                  type: string
+                  minLength: 1
+                order:
+                  type: integer
+                  minimum: 0
+                utilities:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: *ref_24
+                    properties: *ref_25
+      responses:
+        '200':
+          description: Updated strategy.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_20
+                properties: *ref_21
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy or step not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: Strategy version conflict.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
+  /strategies/{strategyId}/players/{playerId}:
+    parameters:
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: playerId
+        in: path
+        required: true
+        schema:
+          type: string
+    patch:
+      tags:
+        - Strategies
+      operationId: updatePlayerColor
+      summary: Update a player's color in a strategy
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_61
+                - color
+              properties: &ref_62
+                color:
+                  type: string
+                  pattern: ^#[0-9a-fA-F]{6}$
+      responses:
+        '200':
+          description: Updated strategy.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_20
+                properties: *ref_21
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy or player not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: Strategy version conflict.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
   /strategies/{strategyId}/steps/{stepId}/players/{playerId}:
     parameters:
       - name: strategyId
@@ -1170,10 +1360,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_24
+              required: &ref_26
                 - position
                 - version
-              properties: &ref_25
+              properties: &ref_27
                 position:
                   type: object
                   additionalProperties: false
@@ -1253,8 +1443,8 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: *ref_24
-              properties: *ref_25
+              required: *ref_26
+              properties: *ref_27
       responses:
         '200':
           description: Updated strategy.
@@ -1313,7 +1503,7 @@ paths:
                 items:
                   type: object
                   additionalProperties: false
-                  required: &ref_26
+                  required: &ref_28
                     - id
                     - name
                     - ownerId
@@ -1321,7 +1511,7 @@ paths:
                     - createdAt
                     - updatedAt
                     - version
-                  properties: &ref_27
+                  properties: &ref_29
                     id:
                       type: string
                     name:
@@ -1333,14 +1523,14 @@ paths:
                       items:
                         type: object
                         additionalProperties: false
-                        required: &ref_57
+                        required: &ref_63
                           - userId
                           - userNumber
                           - name
                           - email
                           - role
                           - joinedAt
-                        properties: &ref_58
+                        properties: &ref_64
                           userId:
                             type: string
                           userNumber:
@@ -1391,9 +1581,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_59
+              required: &ref_65
                 - name
-              properties: &ref_60
+              properties: &ref_66
                 name:
                   type: string
                   minLength: 1
@@ -1406,8 +1596,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_26
-                properties: *ref_27
+                required: *ref_28
+                properties: *ref_29
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1442,8 +1632,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_26
-                properties: *ref_27
+                required: *ref_28
+                properties: *ref_29
         '401':
           description: Missing or invalid access token.
           content: *ref_12
@@ -1476,10 +1666,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_61
+              required: &ref_67
                 - name
                 - version
-              properties: &ref_62
+              properties: &ref_68
                 name:
                   type: string
                   minLength: 1
@@ -1495,8 +1685,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_26
-                properties: *ref_27
+                required: *ref_28
+                properties: *ref_29
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1576,9 +1766,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_63
+              required: &ref_69
                 - identifier
-              properties: &ref_64
+              properties: &ref_70
                 identifier:
                   type: string
                   minLength: 1
@@ -1591,8 +1781,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_26
-                properties: *ref_27
+                required: *ref_28
+                properties: *ref_29
         '400':
           description: Invalid input.
           content: *ref_2
@@ -1650,8 +1840,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: *ref_26
-                properties: *ref_27
+                required: *ref_28
+                properties: *ref_29
         '400':
           description: The owner cannot be removed.
           content:
@@ -1696,9 +1886,9 @@ components:
   schemas:
     SignUpRequest:
       type: object
-      required: *ref_28
+      required: *ref_30
       additionalProperties: true
-      properties: *ref_29
+      properties: *ref_31
     Message:
       type: object
       required: *ref_6
@@ -1711,9 +1901,9 @@ components:
       properties: *ref_1
     SignInRequest:
       type: object
-      required: *ref_30
+      required: *ref_32
       additionalProperties: true
-      properties: *ref_31
+      properties: *ref_33
     User:
       type: object
       required: *ref_10
@@ -1723,14 +1913,14 @@ components:
       properties: *ref_11
     SignInResponse:
       type: object
-      required: *ref_32
-      additionalProperties: false
-      properties: *ref_33
-    RefreshResponse:
-      type: object
       required: *ref_34
       additionalProperties: false
       properties: *ref_35
+    RefreshResponse:
+      type: object
+      required: *ref_36
+      additionalProperties: false
+      properties: *ref_37
     EmailRequest:
       type: object
       required: *ref_8
@@ -1738,9 +1928,9 @@ components:
       properties: *ref_9
     ResetPasswordRequest:
       type: object
-      required: *ref_36
+      required: *ref_38
       additionalProperties: true
-      properties: *ref_37
+      properties: *ref_39
     AccountUpdateRequest:
       type: object
       minProperties: 1
@@ -1748,31 +1938,31 @@ components:
       description: |
         At least one of `name`, `email` or `password` is required. Unknown
         fields are rejected by the existing account validation middleware.
-      properties: *ref_38
+      properties: *ref_40
     AccountUpdateResult:
       type: object
       description: |
         Result of a partially successful account update. `messages` contains
         successful fields, `errorMessages` contains business conflicts, and
         `updated` lists the fields that were changed.
-      required: *ref_39
-      additionalProperties: false
-      properties: *ref_40
-    ConfirmEmailChangeResponse:
-      type: object
       required: *ref_41
       additionalProperties: false
       properties: *ref_42
-    StrategySummary:
+    ConfirmEmailChangeResponse:
       type: object
-      additionalProperties: false
       required: *ref_43
+      additionalProperties: false
       properties: *ref_44
-    StrategyTeamCreate:
+    StrategySummary:
       type: object
       additionalProperties: false
       required: *ref_45
       properties: *ref_46
+    StrategyTeamCreate:
+      type: object
+      additionalProperties: false
+      required: *ref_47
+      properties: *ref_48
     StrategyBot:
       type: object
       additionalProperties: false
@@ -1786,13 +1976,18 @@ components:
     StrategyPlayerPosition:
       type: object
       additionalProperties: false
-      required: *ref_47
-      properties: *ref_48
+      required: *ref_49
+      properties: *ref_50
     StrategyBotPosition:
       type: object
       additionalProperties: false
-      required: *ref_49
-      properties: *ref_50
+      required: *ref_51
+      properties: *ref_52
+    StrategyUtility:
+      type: object
+      additionalProperties: false
+      required: *ref_24
+      properties: *ref_25
     StrategyStep:
       type: object
       additionalProperties: false
@@ -1801,13 +1996,13 @@ components:
     StrategyCreateRequest:
       type: object
       additionalProperties: false
-      required: *ref_51
-      properties: *ref_52
+      required: *ref_53
+      properties: *ref_54
     StrategyTeamPlayer:
       type: object
       additionalProperties: false
-      required: *ref_53
-      properties: *ref_54
+      required: *ref_55
+      properties: *ref_56
     StrategyTeam:
       type: object
       additionalProperties: false
@@ -1821,38 +2016,48 @@ components:
     StrategyUpdateRequest:
       type: object
       additionalProperties: false
-      required: *ref_55
-      properties: *ref_56
-    StrategyPositionUpdateRequest:
-      type: object
-      additionalProperties: false
-      required: *ref_24
-      properties: *ref_25
-    TeamMember:
-      type: object
-      additionalProperties: false
       required: *ref_57
       properties: *ref_58
-    Team:
-      type: object
-      additionalProperties: false
-      required: *ref_26
-      properties: *ref_27
-    TeamCreateRequest:
+    StrategyStepUpdateRequest:
       type: object
       additionalProperties: false
       required: *ref_59
       properties: *ref_60
-    TeamUpdateRequest:
+    StrategyPlayerColorUpdateRequest:
       type: object
       additionalProperties: false
       required: *ref_61
       properties: *ref_62
-    TeamMemberAddRequest:
+    StrategyPositionUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_26
+      properties: *ref_27
+    TeamMember:
       type: object
       additionalProperties: false
       required: *ref_63
       properties: *ref_64
+    Team:
+      type: object
+      additionalProperties: false
+      required: *ref_28
+      properties: *ref_29
+    TeamCreateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_65
+      properties: *ref_66
+    TeamUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_67
+      properties: *ref_68
+    TeamMemberAddRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_69
+      properties: *ref_70
   responses:
     BadRequest:
       description: Invalid input.

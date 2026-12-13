@@ -1,4 +1,5 @@
 import type { TeamSide } from '../../domain/entities/strategy/Team'
+import type { UtilityType } from '../../domain/valueObjects/Utility'
 
 export interface StrategyPositionData {
   readonly x: number
@@ -8,6 +9,7 @@ export interface StrategyPositionData {
 export interface StrategyTeamPlayerData {
   readonly id: string
   readonly name: string
+  readonly color?: string
 }
 
 export interface StrategyBotData {
@@ -25,12 +27,20 @@ export interface StrategyBotPositionData {
   readonly position: StrategyPositionData
 }
 
+export interface StrategyUtilityData {
+  readonly id: string
+  readonly type: UtilityType
+  readonly position: StrategyPositionData
+  readonly playerId: string | null
+}
+
 export interface StrategyStepData {
   readonly id: string
   readonly name: string
   readonly order: number
   readonly playerPositions: readonly StrategyPlayerPositionData[]
   readonly botPositions: readonly StrategyBotPositionData[]
+  readonly utilities: readonly StrategyUtilityData[]
 }
 
 export interface StrategyTeamData {

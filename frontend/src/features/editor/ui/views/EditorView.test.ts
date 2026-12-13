@@ -18,12 +18,16 @@ const routeMock = vi.hoisted(() => ({
 
 const strategyControllerMock = vi.hoisted(() => {
   const loadStrategy = vi.fn()
+  const updateStep = vi.fn()
+  const updatePlayerColor = vi.fn()
 
   class StrategyController {
     readonly loadStrategy = loadStrategy
+    readonly updateStep = updateStep
+    readonly updatePlayerColor = updatePlayerColor
   }
 
-  return { StrategyController, loadStrategy }
+  return { StrategyController, loadStrategy, updateStep, updatePlayerColor }
 })
 
 vi.mock('vue-router', () => ({
@@ -38,6 +42,7 @@ const editorMock = vi.hoisted(() => {
   const init = vi.fn()
   const resize = vi.fn()
   const destroy = vi.fn()
+  const setPlayerColor = vi.fn()
 
   class Editor {
     static instances: Editor[] = []
@@ -45,16 +50,19 @@ const editorMock = vi.hoisted(() => {
     readonly init = init
     readonly resize = resize
     readonly destroy = destroy
+    readonly setPlayerColor = setPlayerColor
 
     readonly options: {
       strategy?: Strategy
       onPlayerPositionChange?: (change: PlayerPositionChange) => void
+      onPlayerSelect?: (playerId: string) => void
     }
 
     constructor(
       options: {
         strategy?: Strategy
         onPlayerPositionChange?: (change: PlayerPositionChange) => void
+        onPlayerSelect?: (playerId: string) => void
       } = {},
     ) {
       this.options = options
@@ -62,7 +70,7 @@ const editorMock = vi.hoisted(() => {
     }
   }
 
-  return { Editor, init, resize, destroy }
+  return { Editor, init, resize, destroy, setPlayerColor }
 })
 
 vi.mock('../../canvas/Editor', () => ({
@@ -133,6 +141,8 @@ describe('EditorView', () => {
       strategy: null,
       errorKey: 'editor.strategyLoadFailed',
     })
+    strategyControllerMock.updateStep.mockReset()
+    strategyControllerMock.updatePlayerColor.mockReset()
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
@@ -181,6 +191,190 @@ describe('EditorView', () => {
     expect(wrapper.get('.editor-view__map-name').text()).toBe(i18n.global.t('maps.de_dust2'))
     expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain('Entry')
     expect(wrapper.get('[data-testid="callout-status-player-2"]').text()).toContain('Support')
+
+    wrapper.unmount()
+  })
+
+  it('zeigt die Eigenschaften des aktuellen Schritts rechts neben der Karte', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const workspace = wrapper.get('.editor-view__workspace')
+
+    expect(workspace.find('.map-canvas').exists()).toBe(true)
+    expect(workspace.find('.step-panel').exists()).toBe(true)
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup')
+    expect(wrapper.find('#step-order').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain('Entry')
+    expect(wrapper.get('[data-testid="callout-status-player-2"]').text()).toContain('Support')
+    expect(wrapper.find('.step-panel').text()).toContain(i18n.global.t('editor.noBotPositions'))
+
+    wrapper.unmount()
+  })
+
+  it('wählt einen Spieler über das Panel aus und wieder ab', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+      'false',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('wählt einen Spieler über die Karte aus', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+
+    expect(typeof options.onPlayerSelect).toBe('function')
+
+    options.onPlayerSelect?.('player-2')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('[data-testid="callout-status-player-2"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+      'false',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('speichert die Farbe des ausgewählten Spielers', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.updatePlayerColor.mockResolvedValue({
+      strategy: strategyEntity({
+        players: [
+          new TeamPlayer('player-1', 'Entry', '#38bdf8'),
+          new TeamPlayer('player-2', 'Support'),
+        ],
+      }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get(`[aria-label="${i18n.global.t('editor.playerColors.sky')}"]`).trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.updatePlayerColor).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      playerId: 'player-1',
+      color: '#38bdf8',
+    })
+    expect(editorMock.setPlayerColor).toHaveBeenCalledWith('player-1', '#38bdf8')
+    expect(
+      wrapper
+        .get(`[aria-label="${i18n.global.t('editor.playerColors.sky')}"]`)
+        .attributes('aria-pressed'),
+    ).toBe('true')
+
+    wrapper.unmount()
+  })
+
+  it('speichert geänderte Step-Eigenschaften', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.updateStep.mockResolvedValue({
+      strategy: strategyEntity({
+        steps: [
+          new Step('step-2', 'Execute', 2, [
+            new PlayerPosition('player-2', new Position(0.8, 0.2)),
+          ]),
+          new Step('step-1', 'Setup neu', 1, [
+            new PlayerPosition('player-1', new Position(0.25, 0.75)),
+          ]),
+        ],
+      }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('#step-name').setValue('Setup neu')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(strategyControllerMock.updateStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      name: 'Setup neu',
+      order: 1,
+    })
+    expect(wrapper.get('.step-panel').text()).toContain(i18n.global.t('editor.stepSaved'))
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup neu')
+    expect(wrapper.get('.step-panel__row-name').text()).toBe('Entry')
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Fehler, wenn das Speichern des Schritts fehlschlägt', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.updateStep.mockResolvedValue({
+      strategy: null,
+      errorKey: 'strategies.errors.conflict',
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('#step-name').setValue('Execute')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.get('.step-panel__message--error').text()).toBe(
+      i18n.global.t('strategies.errors.conflict'),
+    )
 
     wrapper.unmount()
   })

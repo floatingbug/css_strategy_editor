@@ -58,9 +58,13 @@ const playerContainerMock = vi.hoisted(() => {
     readonly layout = vi.fn()
     readonly placeAt = vi.fn()
     readonly showPosition = vi.fn()
+    readonly setColor = vi.fn()
     readonly destroy = vi.fn()
 
-    constructor(readonly playerController: unknown) {
+    constructor(
+      readonly playerController: unknown,
+      readonly onSelect?: () => void,
+    ) {
       PlayerContainer.instances.push(this)
     }
   }
@@ -81,7 +85,7 @@ vi.mock('./PlayerContainer', () => ({
 import { PlayersContainer } from './PlayersContainer'
 
 function player(id: string, position: Position | null = null): Player {
-  return new Player(id, 'de_test', position)
+  return new Player(id, 'Player', 'de_test', position)
 }
 
 const movePlayerUseCase = {} as MovePlayerUseCase
@@ -129,6 +133,33 @@ describe('PlayersContainer', () => {
     )
     expect(playerContainerMock.PlayerContainer.instances[0]!.playerController).toBe(
       playerControllerMock.PlayerController.instances[0],
+    )
+  })
+
+  it('reicht die Spielerauswahl mit der Player-ID weiter', () => {
+    const onPlayerSelect = vi.fn()
+
+    new PlayersContainer({
+      players: [player('player-1')],
+      movePlayerUseCase,
+      applyPlayerPositionUpdateUseCase,
+      requestPlayerCalloutUseCase,
+      onPlayerPositionChange,
+      onPlayerSelect,
+    })
+
+    playerContainerMock.PlayerContainer.instances[0]!.onSelect?.()
+
+    expect(onPlayerSelect).toHaveBeenCalledWith('player-1')
+  })
+
+  it('setzt die Farbe eines Spielers', () => {
+    const { container } = createContainer([player('player-1')])
+
+    container.setPlayerColor('player-1', '#38bdf8')
+
+    expect(playerContainerMock.PlayerContainer.instances[0]!.setColor).toHaveBeenCalledWith(
+      '#38bdf8',
     )
   })
 

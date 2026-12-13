@@ -1,0 +1,16 @@
+type: object
+additionalProperties: false
+required:
+  - name
+  - order
+properties:
+  name:
+    type: string
+    minLength: 1
+  order:
+    type: integer
+    minimum: 0
+  utilities:
+    type: array
+    items:
+      $ref: StrategyUtility.yaml

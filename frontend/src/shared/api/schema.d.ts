@@ -278,6 +278,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/strategies/{strategyId}/steps/{stepId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a strategy step */
+        patch: operations["updateStep"];
+        trace?: never;
+    };
+    "/strategies/{strategyId}/players/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update a player's color in a strategy */
+        patch: operations["updatePlayerColor"];
+        trace?: never;
+    };
     "/strategies/{strategyId}/steps/{stepId}/players/{playerId}": {
         parameters: {
             query?: never;
@@ -542,6 +582,16 @@ export interface components {
                 y: number;
             };
         };
+        StrategyUtility: {
+            id: string;
+            /** @enum {string} */
+            type: "smoke" | "flash" | "molotov" | "he";
+            position: {
+                x: number;
+                y: number;
+            };
+            playerId: string | null;
+        };
         StrategyStep: {
             id: string;
             name: string;
@@ -559,6 +609,16 @@ export interface components {
                     x: number;
                     y: number;
                 };
+            }[];
+            utilities: {
+                id: string;
+                /** @enum {string} */
+                type: "smoke" | "flash" | "molotov" | "he";
+                position: {
+                    x: number;
+                    y: number;
+                };
+                playerId: string | null;
             }[];
         };
         StrategyCreateRequest: {
@@ -591,11 +651,22 @@ export interface components {
                         y: number;
                     };
                 }[];
+                utilities: {
+                    id: string;
+                    /** @enum {string} */
+                    type: "smoke" | "flash" | "molotov" | "he";
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                    playerId: string | null;
+                }[];
             }[];
         };
         StrategyTeamPlayer: {
             id: string;
             name: string;
+            color?: string;
         };
         StrategyTeam: {
             id: string;
@@ -604,6 +675,7 @@ export interface components {
             players: {
                 id: string;
                 name: string;
+                color?: string;
             }[];
         };
         Strategy: {
@@ -617,6 +689,7 @@ export interface components {
                 players: {
                     id: string;
                     name: string;
+                    color?: string;
                 }[];
             };
             bots: {
@@ -640,6 +713,16 @@ export interface components {
                         x: number;
                         y: number;
                     };
+                }[];
+                utilities: {
+                    id: string;
+                    /** @enum {string} */
+                    type: "smoke" | "flash" | "molotov" | "he";
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                    playerId: string | null;
                 }[];
             }[];
             /** Format: date-time */
@@ -658,6 +741,7 @@ export interface components {
                 players: {
                     id: string;
                     name: string;
+                    color?: string;
                 }[];
             };
             bots: {
@@ -682,8 +766,35 @@ export interface components {
                         y: number;
                     };
                 }[];
+                utilities: {
+                    id: string;
+                    /** @enum {string} */
+                    type: "smoke" | "flash" | "molotov" | "he";
+                    position: {
+                        x: number;
+                        y: number;
+                    };
+                    playerId: string | null;
+                }[];
             }[];
             version: number;
+        };
+        StrategyStepUpdateRequest: {
+            name: string;
+            order: number;
+            utilities?: {
+                id: string;
+                /** @enum {string} */
+                type: "smoke" | "flash" | "molotov" | "he";
+                position: {
+                    x: number;
+                    y: number;
+                };
+                playerId: string | null;
+            }[];
+        };
+        StrategyPlayerColorUpdateRequest: {
+            color: string;
         };
         StrategyPositionUpdateRequest: {
             position: {
@@ -1768,6 +1879,16 @@ export interface operations {
                                 y: number;
                             };
                         }[];
+                        utilities: {
+                            id: string;
+                            /** @enum {string} */
+                            type: "smoke" | "flash" | "molotov" | "he";
+                            position: {
+                                x: number;
+                                y: number;
+                            };
+                            playerId: string | null;
+                        }[];
                     }[];
                 };
             };
@@ -1790,6 +1911,7 @@ export interface operations {
                             players: {
                                 id: string;
                                 name: string;
+                                color?: string;
                             }[];
                         };
                         bots: {
@@ -1813,6 +1935,16 @@ export interface operations {
                                     x: number;
                                     y: number;
                                 };
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flash" | "molotov" | "he";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
                             }[];
                         }[];
                         /** Format: date-time */
@@ -1897,6 +2029,7 @@ export interface operations {
                             players: {
                                 id: string;
                                 name: string;
+                                color?: string;
                             }[];
                         };
                         bots: {
@@ -1920,6 +2053,16 @@ export interface operations {
                                     x: number;
                                     y: number;
                                 };
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flash" | "molotov" | "he";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
                             }[];
                         }[];
                         /** Format: date-time */
@@ -1997,6 +2140,7 @@ export interface operations {
                         players: {
                             id: string;
                             name: string;
+                            color?: string;
                         }[];
                     };
                     bots: {
@@ -2021,6 +2165,16 @@ export interface operations {
                                 y: number;
                             };
                         }[];
+                        utilities: {
+                            id: string;
+                            /** @enum {string} */
+                            type: "smoke" | "flash" | "molotov" | "he";
+                            position: {
+                                x: number;
+                                y: number;
+                            };
+                            playerId: string | null;
+                        }[];
                     }[];
                     version: number;
                 };
@@ -2044,6 +2198,7 @@ export interface operations {
                             players: {
                                 id: string;
                                 name: string;
+                                color?: string;
                             }[];
                         };
                         bots: {
@@ -2067,6 +2222,16 @@ export interface operations {
                                     x: number;
                                     y: number;
                                 };
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flash" | "molotov" | "he";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
                             }[];
                         }[];
                         /** Format: date-time */
@@ -2209,6 +2374,311 @@ export interface operations {
             };
         };
     };
+    updateStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    order: number;
+                    utilities?: {
+                        id: string;
+                        /** @enum {string} */
+                        type: "smoke" | "flash" | "molotov" | "he";
+                        position: {
+                            x: number;
+                            y: number;
+                        };
+                        playerId: string | null;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Updated strategy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                                color?: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flash" | "molotov" | "he";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
+                            }[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy or step not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    updatePlayerColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    color: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated strategy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                                color?: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flash" | "molotov" | "he";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
+                            }[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy or player not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     updatePlayerPosition: {
         parameters: {
             query?: never;
@@ -2249,6 +2719,7 @@ export interface operations {
                             players: {
                                 id: string;
                                 name: string;
+                                color?: string;
                             }[];
                         };
                         bots: {
@@ -2272,6 +2743,16 @@ export interface operations {
                                     x: number;
                                     y: number;
                                 };
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flash" | "molotov" | "he";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
                             }[];
                         }[];
                         /** Format: date-time */
@@ -2390,6 +2871,7 @@ export interface operations {
                             players: {
                                 id: string;
                                 name: string;
+                                color?: string;
                             }[];
                         };
                         bots: {
@@ -2413,6 +2895,16 @@ export interface operations {
                                     x: number;
                                     y: number;
                                 };
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flash" | "molotov" | "he";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
                             }[];
                         }[];
                         /** Format: date-time */

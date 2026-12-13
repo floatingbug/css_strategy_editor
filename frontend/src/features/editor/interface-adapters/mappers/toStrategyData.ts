@@ -17,6 +17,7 @@ export function toStrategyData(dto: StrategyDto): StrategyData {
       players: dto.team.players.map((player) => ({
         id: player.id,
         name: player.name,
+        color: player.color,
       })),
     },
     bots: dto.bots.map((bot) => ({
@@ -42,6 +43,15 @@ export function toStrategyData(dto: StrategyDto): StrategyData {
           x: entry.position.x,
           y: entry.position.y,
         },
+      })),
+      utilities: step.utilities.map((utility) => ({
+        id: utility.id,
+        type: utility.type,
+        position: {
+          x: utility.position.x,
+          y: utility.position.y,
+        },
+        playerId: utility.playerId,
       })),
     })),
     createdAt: dto.createdAt,

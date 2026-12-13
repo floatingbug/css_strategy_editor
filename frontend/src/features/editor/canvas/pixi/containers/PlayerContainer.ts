@@ -1,4 +1,4 @@
-import { Container, Graphics, Point } from 'pixi.js'
+import { Container, Graphics, Point, Text } from 'pixi.js'
 import type { DestroyOptions, FederatedPointerEvent } from 'pixi.js'
 
 import type { PlayerController } from '../../../interface-adapters/controllers/PlayerController'
@@ -6,8 +6,20 @@ import type { Position } from '../../../domain/valueObjects/Position'
 import type { MapViewport } from '../MapViewport'
 
 const OUTER_COLOR = 0x0b1220
-const PLAYER_COLOR = 0xf59e0b
+const FALLBACK_PLAYER_COLOR = 0xf59e0b
 const RADIUS = 10
+const NAME_FONT_SIZE = 12
+const NAME_OFFSET_Y = RADIUS + 8
+
+function toColorNumber(value: string): number {
+  const normalized = value.replace(/^#/, '')
+
+  if (!/^[0-9a-fA-F]{6}$/.test(normalized)) {
+    return FALLBACK_PLAYER_COLOR
+  }
+
+  return Number.parseInt(normalized, 16)
+}
 
 /**
  * Draggbarer Spieler-Marker. Der Container hält den PlayerController und
@@ -15,21 +27,45 @@ const RADIUS = 10
  */
 export class PlayerContainer extends Container {
   private readonly marker = new Graphics()
+  private readonly nameLabel: Text | null
   private viewport: MapViewport | null = null
   private dragging = false
   private lastTarget: Point | null = null
   private readonly dragOffset = new Point()
+  private markerColor: number
 
-  constructor(private readonly playerController: PlayerController) {
+  constructor(
+    private readonly playerController: PlayerController,
+    private readonly onSelect?: () => void,
+  ) {
     super()
 
-    this.marker.circle(0, 0, RADIUS + 2).fill({ color: OUTER_COLOR, alpha: 0.85 })
-    this.marker
-      .circle(0, 0, RADIUS)
-      .fill({ color: PLAYER_COLOR, alpha: 1 })
-      .stroke({ width: 1.5, color: OUTER_COLOR, alpha: 0.9 })
+    this.markerColor = toColorNumber(playerController.playerColor)
+    this.drawMarker()
 
     this.addChild(this.marker)
+
+    const playerName = playerController.playerName.trim()
+
+    if (playerName) {
+      this.nameLabel = new Text({
+        text: playerName,
+        style: {
+          fontFamily: "'Instrument Sans Variable', 'Instrument Sans', sans-serif",
+          fontSize: NAME_FONT_SIZE,
+          fontWeight: '600',
+          fill: 0xffffff,
+          stroke: { color: OUTER_COLOR, width: 3 },
+        },
+      })
+      this.nameLabel.anchor.set(0.5, 1)
+      this.nameLabel.y = -NAME_OFFSET_Y
+      this.nameLabel.eventMode = 'static'
+      this.addChild(this.nameLabel)
+    } else {
+      this.nameLabel = null
+    }
+
     this.eventMode = 'static'
     this.cursor = 'pointer'
     this.visible = false
@@ -41,6 +77,11 @@ export class PlayerContainer extends Container {
 
   get isPlaced(): boolean {
     return this.playerController.getPosition() !== null
+  }
+
+  setColor(color: string): void {
+    this.markerColor = toColorNumber(color)
+    this.drawMarker()
   }
 
   placeAt(point: Point): void {
@@ -76,6 +117,7 @@ export class PlayerContainer extends Container {
     this.off('pointerup', this.onPointerUp)
     this.off('pointerupoutside', this.onPointerUp)
     this.marker.destroy()
+    this.nameLabel?.destroy()
     super.destroy({ children: false })
   }
 
@@ -100,6 +142,15 @@ export class PlayerContainer extends Container {
     const screen = this.viewport.normalizedToScreen(position)
 
     this.applyPosition(new Point(screen.x, screen.y))
+  }
+
+  private drawMarker(): void {
+    this.marker.clear()
+    this.marker.circle(0, 0, RADIUS + 2).fill({ color: OUTER_COLOR, alpha: 0.85 })
+    this.marker
+      .circle(0, 0, RADIUS)
+      .fill({ color: this.markerColor, alpha: 1 })
+      .stroke({ width: 1.5, color: OUTER_COLOR, alpha: 0.9 })
   }
 
   private applyPosition(point: Point): void {
@@ -141,6 +192,8 @@ export class PlayerContainer extends Container {
   private readonly onPointerUp = (): void => {
     if (this.dragging && this.lastTarget && this.viewport) {
       this.playerController.commitMove(this.lastTarget, this.viewport)
+    } else if (this.dragging) {
+      this.onSelect?.()
     }
 
     this.dragging = false

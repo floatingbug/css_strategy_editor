@@ -13,7 +13,7 @@ function strategyDto(overrides: Partial<StrategyDto> = {}): StrategyDto {
       id: 'team-1',
       side: 'CT',
       players: [
-        { id: 'player-1', name: 'Entry' },
+        { id: 'player-1', name: 'Entry', color: '#38bdf8' },
         { id: 'player-2', name: 'Support' },
       ],
     },
@@ -25,6 +25,9 @@ function strategyDto(overrides: Partial<StrategyDto> = {}): StrategyDto {
         order: 1,
         playerPositions: [{ playerId: 'player-1', position: { x: 0.25, y: 0.75 } }],
         botPositions: [{ botId: 'bot-1', position: { x: 0.5, y: 0.5 } }],
+        utilities: [
+          { id: 'utility-1', type: 'smoke', position: { x: 0.4, y: 0.6 }, playerId: 'player-1' },
+        ],
       },
       {
         id: 'step-2',
@@ -32,6 +35,7 @@ function strategyDto(overrides: Partial<StrategyDto> = {}): StrategyDto {
         order: 2,
         playerPositions: [{ playerId: 'player-2', position: { x: 0.6, y: 0.4 } }],
         botPositions: [],
+        utilities: [],
       },
     ],
     createdAt: '2026-12-12T10:00:00.000Z',
@@ -54,7 +58,7 @@ describe('toStrategyData', () => {
         id: 'team-1',
         side: 'CT',
         players: [
-          { id: 'player-1', name: 'Entry' },
+          { id: 'player-1', name: 'Entry', color: '#38bdf8' },
           { id: 'player-2', name: 'Support' },
         ],
       },
@@ -66,6 +70,9 @@ describe('toStrategyData', () => {
           order: 1,
           playerPositions: [{ playerId: 'player-1', position: { x: 0.25, y: 0.75 } }],
           botPositions: [{ botId: 'bot-1', position: { x: 0.5, y: 0.5 } }],
+          utilities: [
+            { id: 'utility-1', type: 'smoke', position: { x: 0.4, y: 0.6 }, playerId: 'player-1' },
+          ],
         },
         {
           id: 'step-2',
@@ -73,6 +80,7 @@ describe('toStrategyData', () => {
           order: 2,
           playerPositions: [{ playerId: 'player-2', position: { x: 0.6, y: 0.4 } }],
           botPositions: [],
+          utilities: [],
         },
       ],
       createdAt: '2026-12-12T10:00:00.000Z',
@@ -97,6 +105,9 @@ describe('toStrategyData', () => {
     expect(data.steps[0]?.playerPositions[0]?.position).not.toBe(
       dto.steps[0]?.playerPositions[0]?.position,
     )
+    expect(data.steps[0]?.utilities).not.toBe(dto.steps[0]?.utilities)
+    expect(data.steps[0]?.utilities[0]).not.toBe(dto.steps[0]?.utilities[0])
+    expect(data.steps[0]?.utilities[0]?.position).not.toBe(dto.steps[0]?.utilities[0]?.position)
   })
 
   it('übernimmt null-Spielerpositionen', () => {
@@ -109,6 +120,7 @@ describe('toStrategyData', () => {
             order: 0,
             playerPositions: [{ playerId: 'player-1', position: null }],
             botPositions: [],
+            utilities: [],
           },
         ],
       }),

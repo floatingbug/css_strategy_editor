@@ -10,6 +10,7 @@ export interface StrategyPosition {
 export interface StrategyTeamPlayer {
     id: string;
     name: string;
+    color?: string;
 }
 
 export interface StrategyTeam {
@@ -33,12 +34,22 @@ export interface StrategyBotPosition {
     position: StrategyPosition;
 }
 
+export type StrategyUtilityType = 'smoke' | 'flash' | 'molotov' | 'he';
+
+export interface StrategyUtility {
+    id: string;
+    type: StrategyUtilityType;
+    position: StrategyPosition;
+    playerId: string | null;
+}
+
 export interface StrategyStep {
     id: string;
     name: string;
     order: number;
     playerPositions: StrategyPlayerPosition[];
     botPositions: StrategyBotPosition[];
+    utilities: StrategyUtility[];
 }
 
 export interface StrategyTeamInput {
@@ -64,6 +75,16 @@ export interface StrategyInput {
 
 export interface StrategyUpdateInput extends StrategyInput {
     version: number;
+}
+
+export interface StrategyStepUpdateInput {
+    name: string;
+    order: number;
+    utilities?: StrategyUtility[];
+}
+
+export interface StrategyPlayerColorUpdateInput {
+    color: string;
 }
 
 export interface StrategyDocument {

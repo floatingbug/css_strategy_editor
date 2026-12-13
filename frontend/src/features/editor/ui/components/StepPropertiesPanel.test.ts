@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+
+import i18n from '@/app/i18n'
+
+import { Step } from '../../domain/entities/strategy/Step'
+import StepPropertiesPanel from './StepPropertiesPanel.vue'
+
+interface PanelProps {
+  step: Step
+  playerRows: readonly { id: string; name: string; status: string; color: string }[]
+  botRows: readonly { id: string; name: string; x: number; y: number }[]
+  selectedPlayerId?: string | null
+  colorSaving?: boolean
+  colorError?: string
+  saving?: boolean
+  error?: string
+  notice?: string
+}
+
+function mountPanel(overrides: Partial<PanelProps> = {}) {
+  return mount(StepPropertiesPanel, {
+    props: {
+      step: new Step('step-1', 'Setup', 1),
+      playerRows: [{ id: 'player-1', name: 'Entry', status: 'Callout: Middle', color: '#f59e0b' }],
+      botRows: [{ id: 'bot-1', name: 'CT 1', x: 0.75, y: 0.35 }],
+      ...overrides,
+    },
+    global: { plugins: [i18n] },
+  })
+}
+
+describe('StepPropertiesPanel', () => {
+  it('zeigt Name und Positionen', () => {
+    const wrapper = mountPanel()
+
+    expect(wrapper.get('.step-panel__title').text()).toBe(
+      i18n.global.t('editor.stepPropertiesTitle'),
+    )
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup')
+    expect(wrapper.find('#step-order').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain(
+      'Callout: Middle',
+    )
+    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain('CT 1')
+    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain(
+      i18n.global.t('editor.positionValue', { x: 0.75, y: 0.35 }),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Hinweis, wenn der Schritt keine Bot-Positionen hat', () => {
+    const wrapper = mountPanel({ botRows: [] })
+
+    expect(wrapper.text()).toContain(i18n.global.t('editor.noBotPositions'))
+
+    wrapper.unmount()
+  })
+
+  it('sendet den Namen beim Speichern', async () => {
+    const wrapper = mountPanel()
+
+    await wrapper.get('#step-name').setValue('  Execute  ')
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.emitted('save')).toEqual([['Execute']])
+
+    wrapper.unmount()
+  })
+
+  it('verhindert das Speichern ohne Namen', async () => {
+    const wrapper = mountPanel()
+
+    await wrapper.get('#step-name').setValue('   ')
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.text()).toContain(i18n.global.t('editor.stepNameRequired'))
+    expect(wrapper.emitted('save')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('deaktiviert das Speichern während des Speicherns', () => {
+    const wrapper = mountPanel({ saving: true })
+
+    expect(wrapper.get('form button').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('form button').text()).toBe(i18n.global.t('editor.savingStep'))
+
+    wrapper.unmount()
+  })
+
+  it('zeigt Fehler- und Erfolgsmeldungen', () => {
+    const wrapper = mountPanel({
+      error: i18n.global.t('strategies.errors.conflict'),
+      notice: i18n.global.t('editor.stepSaved'),
+    })
+
+    expect(wrapper.get('[role="alert"]').text()).toBe(i18n.global.t('strategies.errors.conflict'))
+    expect(wrapper.get('[role="status"]').text()).toBe(i18n.global.t('editor.stepSaved'))
+
+    wrapper.unmount()
+  })
+
+  it('übernimmt die Werte eines anderen Schritts', async () => {
+    const wrapper = mountPanel()
+
+    await wrapper.setProps({ step: new Step('step-2', 'Execute', 4, [], []) })
+
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Execute')
+
+    wrapper.unmount()
+  })
+
+  it('emittiert die Spielerauswahl beim Klick auf eine Zeile', async () => {
+    const wrapper = mountPanel()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+
+    expect(wrapper.emitted('selectPlayer')).toEqual([['player-1']])
+
+    wrapper.unmount()
+  })
+
+  it('markiert den ausgewählten Spieler', () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('markiert ohne Auswahl keinen Spieler', () => {
+    const wrapper = mountPanel()
+
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+      'false',
+    )
+    expect(wrapper.find('[data-testid="player-properties"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('zeigt die Farbpalette für den ausgewählten Spieler', () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    expect(wrapper.get('[data-testid="player-properties"]').text()).toContain(
+      i18n.global.t('editor.playerPropertiesTitle'),
+    )
+    expect(wrapper.findAll('.step-panel__color')).toHaveLength(6)
+    expect(
+      wrapper
+        .get(`[aria-label="${i18n.global.t('editor.playerColors.orange')}"]`)
+        .attributes('aria-pressed'),
+    ).toBe('true')
+
+    wrapper.unmount()
+  })
+
+  it('emittiert die gewählte Spielerfarbe', async () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    await wrapper.get(`[aria-label="${i18n.global.t('editor.playerColors.sky')}"]`).trigger('click')
+
+    expect(wrapper.emitted('selectPlayerColor')).toEqual([['#38bdf8']])
+
+    wrapper.unmount()
+  })
+
+  it('deaktiviert die Farbauswahl während des Speicherns und zeigt Fehler', () => {
+    const wrapper = mountPanel({
+      selectedPlayerId: 'player-1',
+      colorSaving: true,
+      colorError: i18n.global.t('strategies.errors.conflict'),
+    })
+
+    expect(wrapper.get('.step-panel__color').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('.step-panel__message--error').text()).toBe(
+      i18n.global.t('strategies.errors.conflict'),
+    )
+
+    wrapper.unmount()
+  })
+})

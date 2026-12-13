@@ -120,6 +120,7 @@ function createPayload(overrides: Record<string, unknown> = {}): Record<string, 
                 botPositions: [
                     { botId: 'bot-1', position: { x: 0.75, y: 0.35 } },
                 ],
+                utilities: [],
             },
         ],
         ...overrides,
@@ -194,7 +195,7 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(response.body.version, 1);
         assert.equal(response.body.ownerId, undefined);
         assert.deepEqual(response.body.team.players, [
-            { id: String(aliceId), name: 'strategy-alice' },
+            { id: String(aliceId), name: 'strategy-alice', color: '#f59e0b' },
         ]);
         assert.equal(response.body.steps[0].playerPositions[0].playerId, String(aliceId));
 
@@ -238,6 +239,7 @@ test('Strategy-API', async (t: TestContext) => {
                 order: 0,
                 playerPositions: [{ playerId: String(aliceId), position: null }],
                 botPositions: [],
+                utilities: [],
             },
         ]);
 
@@ -253,6 +255,71 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(moved.status, 200, moved.text);
         assert.equal(moved.body.version, 2);
         assert.deepEqual(moved.body.steps[0].playerPositions[0].position, { x: 0.5, y: 0.5 });
+    });
+
+    await t.test('legt eine Strategie mit Utilities an', async () => {
+        const utilities = [
+            {
+                id: 'utility-1',
+                type: 'smoke',
+                position: { x: 0.4, y: 0.6 },
+                playerId: String(aliceId),
+            },
+            {
+                id: 'utility-2',
+                type: 'molotov',
+                position: { x: 0.7, y: 0.3 },
+                playerId: null,
+            },
+        ];
+
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities,
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(response.status, 201, response.text);
+        assert.deepEqual(response.body.steps[0].utilities, utilities);
+    });
+
+    await t.test('lehnt Utilities mit unbekanntem Werfer beim Anlegen ab', async () => {
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [
+                            {
+                                id: 'utility-1',
+                                type: 'he',
+                                position: { x: 0.4, y: 0.6 },
+                                playerId: 'unknown-player',
+                            },
+                        ],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(response.status, 400);
     });
 
     await t.test('liest die eigene Strategie', async () => {
@@ -391,6 +458,7 @@ test('Strategy-API', async (t: TestContext) => {
                             { playerId: String(aliceId), position: { x: 1.5, y: 0.5 } },
                         ],
                         botPositions: [],
+                        utilities: [],
                     },
                 ],
             }),
@@ -413,6 +481,7 @@ test('Strategy-API', async (t: TestContext) => {
                             { playerId: 'unknown-player', position: { x: 0.5, y: 0.5 } },
                         ],
                         botPositions: [],
+                        utilities: [],
                     },
                 ],
             }),
@@ -433,6 +502,7 @@ test('Strategy-API', async (t: TestContext) => {
                         order: 0,
                         playerPositions: [],
                         botPositions: [],
+                        utilities: [],
                     },
                     {
                         id: 'step-1',
@@ -440,12 +510,264 @@ test('Strategy-API', async (t: TestContext) => {
                         order: 1,
                         playerPositions: [],
                         botPositions: [],
+                        utilities: [],
                     },
                 ],
             }),
         });
 
         assert.equal(response.status, 400);
+    });
+
+    await t.test('aktualisiert Name und Reihenfolge eines Schritts', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: 'Setup neu', order: 0 },
+        });
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.version, 5);
+        assert.equal(response.body.steps[0].name, 'Setup neu');
+        assert.equal(response.body.steps[0].order, 0);
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.equal(document!.version, 5);
+        assert.equal(document!.steps[0]!.name, 'Setup neu');
+    });
+
+    await t.test('speichert Utilities eines Schritts', async () => {
+        const utilities = [
+            {
+                id: 'utility-1',
+                type: 'smoke',
+                position: { x: 0.5, y: 0.5 },
+                playerId: String(aliceId),
+            },
+            {
+                id: 'utility-2',
+                type: 'flash',
+                position: { x: 0.6, y: 0.4 },
+                playerId: null,
+            },
+        ];
+
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: 'Setup neu', order: 0, utilities },
+        });
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.version, 6);
+        assert.deepEqual(response.body.steps[0].utilities, utilities);
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.deepEqual(document!.steps[0]!.utilities, utilities);
+    });
+
+    await t.test('behält Utilities bei, wenn sie nicht mitgesendet werden', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: 'Setup neu', order: 0 },
+        });
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.steps[0].utilities.length, 2);
+        assert.equal(response.body.steps[0].utilities[0].id, 'utility-1');
+    });
+
+    await t.test('lehnt Utilities mit unbekanntem Werfer beim Aktualisieren ab', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: {
+                name: 'Setup neu',
+                order: 0,
+                utilities: [
+                    {
+                        id: 'utility-9',
+                        type: 'he',
+                        position: { x: 0.2, y: 0.2 },
+                        playerId: 'player-9',
+                    },
+                ],
+            },
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt doppelte Utility-IDs beim Aktualisieren ab', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: {
+                name: 'Setup neu',
+                order: 0,
+                utilities: [
+                    {
+                        id: 'utility-1',
+                        type: 'smoke',
+                        position: { x: 0.2, y: 0.2 },
+                        playerId: null,
+                    },
+                    {
+                        id: 'utility-1',
+                        type: 'flash',
+                        position: { x: 0.3, y: 0.3 },
+                        playerId: null,
+                    },
+                ],
+            },
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('liefert für Altbestände ohne Utilities eine leere Liste', async () => {
+        await strategies.updateOne(
+            { _id: strategyId },
+            { $unset: { 'steps.0.utilities': 1 } }
+        );
+
+        const response = await api(`/strategies/${strategyId}`, { token: aliceToken });
+
+        assert.equal(response.status, 200, response.text);
+        assert.deepEqual(response.body.steps[0].utilities, []);
+    });
+
+    await t.test('lehnt eine doppelte Reihenfolge mit 400 ab', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                    {
+                        id: 'step-2',
+                        name: 'Execute',
+                        order: 1,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const response = await api(`/strategies/${created.body.id}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: 'Setup', order: 1 },
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt einen leeren Step-Namen mit 400 ab', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: '   ', order: 0 },
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt unbekannte Steps mit 404 ab', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-9`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: 'Setup', order: 0 },
+        });
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('meldet fremde Steps als 404', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: bobToken,
+            body: { name: 'Fremd', order: 0 },
+        });
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('verlangt Authentifizierung für Step-Updates', async () => {
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            body: { name: 'Setup', order: 0 },
+        });
+
+        assert.equal(response.status, 401);
+    });
+
+    await t.test('aktualisiert die Farbe eines Spielers', async () => {
+        const response = await api(
+            `/strategies/${strategyId}/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { color: '#38bdf8' },
+            }
+        );
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.team.players[0].color, '#38bdf8');
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.equal(document!.team.players[0]!.color, '#38bdf8');
+    });
+
+    await t.test('lehnt ungültige Spielerfarben mit 400 ab', async () => {
+        const response = await api(
+            `/strategies/${strategyId}/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { color: 'blue' },
+            }
+        );
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt unbekannte Spielerfarben mit 404 ab', async () => {
+        const response = await api(`/strategies/${strategyId}/players/player-9`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { color: '#38bdf8' },
+        });
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('meldet fremde Spielerfarben als 404', async () => {
+        const response = await api(
+            `/strategies/${strategyId}/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: bobToken,
+                body: { color: '#38bdf8' },
+            }
+        );
+
+        assert.equal(response.status, 404);
     });
 
     await t.test('meldet fremdes Löschen als 404', async () => {
@@ -495,6 +817,7 @@ test('Strategy-API', async (t: TestContext) => {
                             { playerId: String(bobId), position: { x: 0.5, y: 0.5 } },
                         ],
                         botPositions: [],
+                        utilities: [],
                     },
                 ],
             }),
@@ -503,7 +826,7 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(aliceStrategy.status, 201);
         assert.equal(bobStrategy.status, 201, bobStrategy.text);
         assert.deepEqual(bobStrategy.body.team.players, [
-            { id: String(bobId), name: 'strategy-bob' },
+            { id: String(bobId), name: 'strategy-bob', color: '#f59e0b' },
         ]);
 
         const aliceDocument = await strategies.findOne({ _id: aliceStrategy.body.id });

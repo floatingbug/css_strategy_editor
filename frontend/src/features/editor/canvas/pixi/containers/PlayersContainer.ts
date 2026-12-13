@@ -18,6 +18,7 @@ export interface PlayersContainerOptions {
   readonly applyPlayerPositionUpdateUseCase: ApplyPlayerPositionUpdateUseCase
   readonly requestPlayerCalloutUseCase: RequestPlayerCalloutUseCase
   readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
+  readonly onPlayerSelect?: (playerId: string) => void
 }
 
 /**
@@ -39,7 +40,9 @@ export class PlayersContainer extends Container {
         requestPlayerCalloutUseCase: options.requestPlayerCalloutUseCase,
         onPlayerPositionChange: options.onPlayerPositionChange,
       })
-      const playerContainer = new PlayerContainer(controller)
+      const playerContainer = new PlayerContainer(controller, () => {
+        options.onPlayerSelect?.(player.id)
+      })
 
       this.controllers.set(player.id, controller)
       this.containers.set(player.id, playerContainer)
@@ -91,6 +94,10 @@ export class PlayersContainer extends Container {
     }
 
     container.showPosition(controller.applyPlayerMoveRejected(message))
+  }
+
+  setPlayerColor(playerId: string, color: string): void {
+    this.containers.get(playerId)?.setColor(color)
   }
 
   emitInitialPositions(): void {

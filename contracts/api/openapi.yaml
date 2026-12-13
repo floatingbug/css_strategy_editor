@@ -54,6 +54,10 @@ paths:
     $ref: paths/strategies.yaml
   /strategies/{strategyId}:
     $ref: paths/strategies_{strategyId}.yaml
+  /strategies/{strategyId}/steps/{stepId}:
+    $ref: paths/strategies_{strategyId}_steps_{stepId}.yaml
+  /strategies/{strategyId}/players/{playerId}:
+    $ref: paths/strategies_{strategyId}_players_{playerId}.yaml
   /strategies/{strategyId}/steps/{stepId}/players/{playerId}:
     $ref: paths/strategies_{strategyId}_steps_{stepId}_players_{playerId}.yaml
   /strategies/{strategyId}/steps/{stepId}/bots/{botId}:

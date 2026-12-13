@@ -9,6 +9,7 @@ import { TeamPlayer } from '../../domain/entities/strategy/TeamPlayer'
 import { BotPosition } from '../../domain/valueObjects/BotPosition'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
+import { Utility } from '../../domain/valueObjects/Utility'
 import { CreateStrategyEntityUseCase } from './CreateStrategyEntityUseCase'
 
 function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
@@ -20,7 +21,7 @@ function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
       id: 'team-1',
       side: 'CT',
       players: [
-        { id: 'player-1', name: 'Entry' },
+        { id: 'player-1', name: 'Entry', color: '#38bdf8' },
         { id: 'player-2', name: 'Support' },
       ],
     },
@@ -32,6 +33,9 @@ function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
         order: 1,
         playerPositions: [{ playerId: 'player-1', position: { x: 0.25, y: 0.75 } }],
         botPositions: [{ botId: 'bot-1', position: { x: 0.5, y: 0.5 } }],
+        utilities: [
+          { id: 'utility-1', type: 'smoke', position: { x: 0.4, y: 0.6 }, playerId: 'player-1' },
+        ],
       },
       {
         id: 'step-2',
@@ -39,6 +43,7 @@ function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
         order: 2,
         playerPositions: [{ playerId: 'player-2', position: { x: 0.6, y: 0.4 } }],
         botPositions: [],
+        utilities: [],
       },
     ],
     createdAt: '2026-12-12T10:00:00.000Z',
@@ -64,6 +69,8 @@ describe('CreateStrategyEntityUseCase', () => {
     expect(entity.team.side).toBe('CT')
     expect(entity.team.players[0]).toBeInstanceOf(TeamPlayer)
     expect(entity.team.players[0]?.name).toBe('Entry')
+    expect(entity.team.players[0]?.color).toBe('#38bdf8')
+    expect(entity.team.players[1]?.color).toBe('#f59e0b')
 
     expect(entity.bots[0]).toBeInstanceOf(Bot)
     expect(entity.bots[0]?.name).toBe('Bot 1')
@@ -75,6 +82,10 @@ describe('CreateStrategyEntityUseCase', () => {
     expect(entity.steps[0]?.playerPositions[0]?.position?.y).toBeCloseTo(0.75)
     expect(entity.steps[0]?.botPositions[0]).toBeInstanceOf(BotPosition)
     expect(entity.steps[0]?.botPositions[0]?.position).toBeInstanceOf(Position)
+    expect(entity.steps[0]?.utilities[0]).toBeInstanceOf(Utility)
+    expect(entity.steps[0]?.utilities[0]?.type).toBe('smoke')
+    expect(entity.steps[0]?.utilities[0]?.position).toBeInstanceOf(Position)
+    expect(entity.steps[0]?.utilities[0]?.playerId).toBe('player-1')
   })
 
   it('erzeugt für null-Positionen keine Position', () => {
@@ -87,6 +98,7 @@ describe('CreateStrategyEntityUseCase', () => {
             order: 0,
             playerPositions: [{ playerId: 'player-1', position: null }],
             botPositions: [],
+            utilities: [],
           },
         ],
       }),

@@ -14,5 +14,6 @@ export default function createSetupStep(team: StrategyTeam): StrategyStep {
             position: null,
         })),
         botPositions: [],
+        utilities: [],
     };
 }

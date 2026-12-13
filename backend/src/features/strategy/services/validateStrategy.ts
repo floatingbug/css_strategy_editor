@@ -1,5 +1,6 @@
 import { AppError } from '../../../types/errors.js';
 import type { StrategyInput, StrategyPosition } from '../types.js';
+import validateUtilities from './validateUtilities.js';
 
 function assert(condition: unknown, message: string): asserts condition {
     if (!condition) {
@@ -74,5 +75,7 @@ export default function validateStrategyInput(input: StrategyInput): void {
             assert(botIds.has(entry.botId), `Unbekannter Bot ${entry.botId} in ${step.id}`);
             assertPosition(entry.position, `Position von ${entry.botId}`);
         }
+
+        validateUtilities(step.utilities, playerIds, step.id);
     }
 }

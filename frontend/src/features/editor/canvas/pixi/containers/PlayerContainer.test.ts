@@ -85,6 +85,7 @@ const pixiMock = vi.hoisted(() => {
     readonly stroke = vi.fn(function (this: Graphics) {
       return this
     })
+    readonly clear = vi.fn()
     readonly destroy = vi.fn()
 
     constructor() {
@@ -92,13 +93,31 @@ const pixiMock = vi.hoisted(() => {
     }
   }
 
-  return { Point, Container, Graphics }
+  class Text {
+    static instances: Text[] = []
+
+    readonly text: string
+    readonly style: unknown
+    readonly anchor = { set: vi.fn() }
+    y = 0
+    eventMode = 'passive'
+    readonly destroy = vi.fn()
+
+    constructor(options: { text: string; style: unknown }) {
+      this.text = options.text
+      this.style = options.style
+      Text.instances.push(this)
+    }
+  }
+
+  return { Point, Container, Graphics, Text }
 })
 
 vi.mock('pixi.js', () => ({
   Point: pixiMock.Point,
   Container: pixiMock.Container,
   Graphics: pixiMock.Graphics,
+  Text: pixiMock.Text,
 }))
 
 import { PlayerContainer } from './PlayerContainer'
@@ -113,11 +132,16 @@ function pointerEvent(x: number, y: number, button = 0): FederatedPointerEvent {
   } as unknown as FederatedPointerEvent
 }
 
-function createController() {
+function createController({
+  playerName = 'Entry',
+  playerColor = '#f59e0b',
+}: { playerName?: string; playerColor?: string } = {}) {
   const previewMove = vi.fn().mockReturnValue(new Position(0.5, 0.5))
   const commitMove = vi.fn()
   const getPosition = vi.fn<() => Position | null>().mockReturnValue(null)
   const controller = {
+    playerName,
+    playerColor,
     previewMove,
     commitMove,
     getPosition,
@@ -132,14 +156,16 @@ describe('PlayerContainer', () => {
     pixiMock.Point.instances = []
     pixiMock.Container.instances = []
     pixiMock.Graphics.instances = []
+    pixiMock.Text.instances = []
   })
 
-  it('erstellt einen zunächst unsichtbaren, interaktiven Marker', () => {
+  it('erstellt einen zunächst unsichtbaren, interaktiven Marker mit Namen', () => {
     const { controller } = createController()
     const container = new PlayerContainer(controller)
     const marker = pixiMock.Graphics.instances[0]!
+    const nameLabel = pixiMock.Text.instances[0]!
 
-    expect(container.children).toEqual([marker])
+    expect(container.children).toEqual([marker, nameLabel])
     expect(container.visible).toBe(false)
     expect(container.eventMode).toBe('static')
     expect(container.cursor).toBe('pointer')
@@ -147,6 +173,54 @@ describe('PlayerContainer', () => {
     expect(pixiMock.Container.instances[0]!.handlers.has('globalpointermove')).toBe(true)
     expect(pixiMock.Container.instances[0]!.handlers.has('pointerup')).toBe(true)
     expect(pixiMock.Container.instances[0]!.handlers.has('pointerupoutside')).toBe(true)
+  })
+
+  it('zeichnet den Marker in der Spielerfarbe', () => {
+    const { controller } = createController({ playerColor: '#38bdf8' })
+    new PlayerContainer(controller)
+    const marker = pixiMock.Graphics.instances[0]!
+
+    expect(marker.fill).toHaveBeenCalledWith({ color: 0x38bdf8, alpha: 1 })
+  })
+
+  it('aktualisiert die Markerfarbe', () => {
+    const { controller } = createController()
+    const container = new PlayerContainer(controller)
+    const marker = pixiMock.Graphics.instances[0]!
+
+    marker.fill.mockClear()
+    marker.clear.mockClear()
+    container.setColor('#34d399')
+
+    expect(marker.clear).toHaveBeenCalledTimes(1)
+    expect(marker.fill).toHaveBeenCalledWith({ color: 0x34d399, alpha: 1 })
+  })
+
+  it('fällt bei einer ungültigen Farbe auf Orange zurück', () => {
+    const { controller } = createController({ playerColor: 'blue' })
+    new PlayerContainer(controller)
+    const marker = pixiMock.Graphics.instances[0]!
+
+    expect(marker.fill).toHaveBeenCalledWith({ color: 0xf59e0b, alpha: 1 })
+  })
+
+  it('zeigt den Spielernamen oberhalb des Markers', () => {
+    const { controller } = createController()
+    new PlayerContainer(controller)
+    const nameLabel = pixiMock.Text.instances[0]!
+
+    expect(nameLabel.text).toBe('Entry')
+    expect(nameLabel.anchor.set).toHaveBeenCalledWith(0.5, 1)
+    expect(nameLabel.y).toBe(-18)
+    expect(nameLabel.eventMode).toBe('static')
+  })
+
+  it('rendert ohne Spielernamen kein Label', () => {
+    const { controller } = createController({ playerName: '   ' })
+    const container = new PlayerContainer(controller)
+
+    expect(pixiMock.Text.instances).toHaveLength(0)
+    expect(container.children).toEqual([pixiMock.Graphics.instances[0]])
   })
 
   it('positioniert sich aus der gespeicherten Controller-Position', () => {
@@ -228,6 +302,35 @@ describe('PlayerContainer', () => {
     expect(commitMove).not.toHaveBeenCalled()
   })
 
+  it('wählt den Spieler bei einem Klick ohne Drag aus', () => {
+    const { controller, commitMove, getPosition } = createController()
+    getPosition.mockReturnValue(new Position(0.5, 0.5))
+    const onSelect = vi.fn()
+    const container = new PlayerContainer(controller, onSelect)
+
+    container.layout(viewport)
+    pixiMock.Container.instances[0]!.handlers.get('pointerdown')!(pointerEvent(410, 230))
+    pixiMock.Container.instances[0]!.handlers.get('pointerup')!(pointerEvent(410, 230))
+
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    expect(commitMove).not.toHaveBeenCalled()
+  })
+
+  it('wählt beim Draggen nicht aus', () => {
+    const { controller, commitMove, getPosition } = createController()
+    getPosition.mockReturnValue(new Position(0.5, 0.5))
+    const onSelect = vi.fn()
+    const container = new PlayerContainer(controller, onSelect)
+
+    container.layout(viewport)
+    pixiMock.Container.instances[0]!.handlers.get('pointerdown')!(pointerEvent(410, 230))
+    pixiMock.Container.instances[0]!.handlers.get('globalpointermove')!(pointerEvent(450, 250))
+    pixiMock.Container.instances[0]!.handlers.get('pointerup')!(pointerEvent(450, 250))
+
+    expect(commitMove).toHaveBeenCalledTimes(1)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   it('setzt den Marker auf eine Serverposition', () => {
     const { controller } = createController()
     const container = new PlayerContainer(controller)
@@ -251,14 +354,16 @@ describe('PlayerContainer', () => {
     expect(container.visible).toBe(false)
   })
 
-  it('entfernt die Events und zerstört den Marker beim Aufräumen', () => {
+  it('entfernt die Events und zerstört Marker und Namen beim Aufräumen', () => {
     const { controller } = createController()
     const container = new PlayerContainer(controller)
+    const nameLabel = pixiMock.Text.instances[0]!
 
     container.destroy()
 
     expect(pixiMock.Container.instances[0]!.handlers.size).toBe(0)
     expect(pixiMock.Graphics.instances[0]!.destroy).toHaveBeenCalledTimes(1)
+    expect(nameLabel.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.Container.instances[0]!.destroyCalls).toBe(1)
   })
 })

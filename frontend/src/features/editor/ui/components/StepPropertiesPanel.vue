@@ -1,0 +1,308 @@
+<script setup lang="ts">
+import { computed, shallowRef, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+import Button from '@/shared/components/Button.vue'
+import Input from '@/shared/components/Input.vue'
+
+import type { Step } from '../../domain/entities/strategy/Step'
+import { PLAYER_COLORS } from '../items/playerColors'
+
+interface PlayerPositionRow {
+  readonly id: string
+  readonly name: string
+  readonly status: string
+  readonly color: string
+}
+
+interface BotPositionRow {
+  readonly id: string
+  readonly name: string
+  readonly x: number
+  readonly y: number
+}
+
+const props = defineProps<{
+  step: Step
+  playerRows: readonly PlayerPositionRow[]
+  botRows: readonly BotPositionRow[]
+  selectedPlayerId?: string | null
+  colorSaving?: boolean
+  colorError?: string
+  saving?: boolean
+  error?: string
+  notice?: string
+}>()
+
+const emit = defineEmits<{
+  save: [name: string]
+  selectPlayer: [playerId: string]
+  selectPlayerColor: [color: string]
+}>()
+
+const { t } = useI18n()
+
+const name = shallowRef(props.step.name)
+const selectedPlayer = computed(
+  () => props.playerRows.find((player) => player.id === props.selectedPlayerId) ?? null,
+)
+
+watch(
+  () => [props.step.id, props.step.name] as const,
+  () => {
+    name.value = props.step.name
+  },
+)
+
+const trimmedName = computed(() => name.value.trim())
+
+const nameError = computed(() => (trimmedName.value ? '' : t('editor.stepNameRequired')))
+const canSave = computed(() => !props.saving && !nameError.value)
+
+function save(): void {
+  if (!canSave.value) {
+    return
+  }
+
+  emit('save', trimmedName.value)
+}
+</script>
+
+<template>
+  <aside class="step-panel" :aria-label="t('editor.stepPropertiesTitle')">
+    <h2 class="step-panel__title">{{ t('editor.stepPropertiesTitle') }}</h2>
+
+    <form class="step-panel__form" @submit.prevent="save">
+      <Input
+        id="step-name"
+        :label="t('editor.stepName')"
+        :model-value="name"
+        :error="nameError"
+        :disabled="saving"
+        required
+        @update:model-value="name = $event"
+      />
+      <p v-if="error" class="step-panel__message step-panel__message--error" role="alert">
+        {{ error }}
+      </p>
+      <p v-if="notice" class="step-panel__message" role="status">{{ notice }}</p>
+      <Button
+        type="submit"
+        :label="saving ? t('editor.savingStep') : t('editor.saveStep')"
+        :disabled="!canSave"
+      />
+    </form>
+
+    <section class="step-panel__section">
+      <h3 class="step-panel__subtitle">{{ t('editor.playerPositions') }}</h3>
+      <ul class="step-panel__list">
+        <li v-for="player in playerRows" :key="player.id" class="step-panel__list-item">
+          <button
+            type="button"
+            class="step-panel__row step-panel__row--button"
+            :class="{ 'step-panel__row--selected': player.id === selectedPlayerId }"
+            :aria-pressed="player.id === selectedPlayerId"
+            :data-testid="`callout-status-${player.id}`"
+            @click="emit('selectPlayer', player.id)"
+          >
+            <span class="step-panel__row-name">{{ player.name }}</span>
+            <span class="step-panel__row-value">{{ player.status }}</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="selectedPlayer" class="step-panel__section" data-testid="player-properties">
+      <h3 class="step-panel__subtitle">{{ t('editor.playerPropertiesTitle') }}</h3>
+      <div class="step-panel__colors" role="group" :aria-label="t('editor.playerColor')">
+        <button
+          v-for="color in PLAYER_COLORS"
+          :key="color.id"
+          type="button"
+          class="step-panel__color"
+          :class="{ 'step-panel__color--selected': color.value === selectedPlayer.color }"
+          :style="{ backgroundColor: color.value }"
+          :aria-label="t(`editor.playerColors.${color.id}`)"
+          :aria-pressed="color.value === selectedPlayer.color"
+          :disabled="colorSaving"
+          @click="emit('selectPlayerColor', color.value)"
+        />
+      </div>
+      <p v-if="colorError" class="step-panel__message step-panel__message--error" role="alert">
+        {{ colorError }}
+      </p>
+    </section>
+
+    <section class="step-panel__section">
+      <h3 class="step-panel__subtitle">{{ t('editor.botPositions') }}</h3>
+      <p v-if="botRows.length === 0" class="step-panel__empty">{{ t('editor.noBotPositions') }}</p>
+      <ul v-else class="step-panel__list">
+        <li
+          v-for="bot in botRows"
+          :key="bot.id"
+          class="step-panel__row"
+          :data-testid="`bot-position-${bot.id}`"
+        >
+          <span class="step-panel__row-name">{{ bot.name }}</span>
+          <span class="step-panel__row-value">
+            {{ t('editor.positionValue', { x: bot.x, y: bot.y }) }}
+          </span>
+        </li>
+      </ul>
+    </section>
+  </aside>
+</template>
+
+<style scoped>
+.step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  border-left: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.step-panel__title,
+.step-panel__subtitle {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.step-panel__title {
+  font-size: var(--font-size-lg);
+}
+
+.step-panel__subtitle {
+  font-size: var(--font-size-base);
+}
+
+.step-panel__form,
+.step-panel__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.step-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-panel__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-xs) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.step-panel__row:last-child {
+  border-bottom: 0;
+}
+
+.step-panel__list-item:last-child .step-panel__row {
+  border-bottom: 0;
+}
+
+.step-panel__row--button {
+  width: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.step-panel__row--button:hover {
+  background-color: var(--color-bg-muted);
+}
+
+.step-panel__row--button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.step-panel__row--selected,
+.step-panel__row--selected:hover {
+  background-color: var(--color-bg-muted);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.step-panel__colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.step-panel__color {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.step-panel__color:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.step-panel__color:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.step-panel__color:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.step-panel__color--selected {
+  border-color: var(--color-text);
+  box-shadow:
+    0 0 0 2px var(--color-surface),
+    0 0 0 4px var(--color-primary);
+}
+
+.step-panel__row-name {
+  font-weight: var(--font-weight-medium);
+}
+
+.step-panel__row-value {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.step-panel__empty,
+.step-panel__message {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.step-panel__empty {
+  color: var(--color-text-muted);
+}
+
+.step-panel__message--error {
+  color: var(--color-danger);
+}
+
+@media (max-width: 900px) {
+  .step-panel {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+}
+</style>

@@ -11,6 +11,7 @@ import type {
 } from '../types.js';
 import assertTeamMembership from './assertTeamMembership.js';
 import createSetupStep from './createSetupStep.js';
+import { DEFAULT_PLAYER_COLOR } from './playerColor.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateStrategyInput from './validateStrategy.js';
 
@@ -30,6 +31,7 @@ export default async ({
         players: team.members.map((member) => ({
             id: member.userId,
             name: member.name,
+            color: DEFAULT_PLAYER_COLOR,
         })),
     };
 
