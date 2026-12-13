@@ -126,6 +126,12 @@ Production-API daher nicht.
 | App (stdout/stderr, pino) | `~/.pm2/logs/css-strategy-api-out.log`, `~/.pm2/logs/css-strategy-api-error.log` |
 | pm2-ReBoot | `~/.pm2/logs/resurrect.log` |
 
+Rotation auf dem Server:
+
+- `pm2-logrotate` (pm2-Modul): alle pm2-Logs, 10 MB pro Datei, 14 Dateien, komprimiert.
+- `/etc/logrotate.d/css-strategy-deploy`: Deploy-Log wöchentlich, 8 Dateien, komprimiert,
+  `copytruncate` (das Deploy-Script schreibt ohne Neustart weiter).
+
 ## Troubleshooting
 
 - **Deploy-Job schlägt mit `Permission denied (publickey)` fehl**: Public Key fehlt in
