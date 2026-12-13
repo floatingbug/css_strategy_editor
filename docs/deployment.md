@@ -85,20 +85,18 @@ Ausgangslage: Ubuntu mit nginx, Certbot und pm2, Node über nvm unter
    `CLIENT_BASE_URL=https://css-strategy-editor.vercel.app` und
    `CORS_ORIGINS=https://css-strategy-editor.vercel.app`.
    Beide JWT-Secrets mit `openssl rand -hex 32` erzeugen.
-4. nginx-Site installieren (Vorlage im Repo: `deploy/nginx-api.conf`):
+4. nginx-Site installieren und Zertifikat holen (nach dem DNS-Eintrag):
 
    ```bash
-   sudo cp /home/tom/projects/css_strategy_editor/deploy/nginx-api.conf \
-     /etc/nginx/sites-available/api.cs-strategy
-   sudo ln -s /etc/nginx/sites-available/api.cs-strategy /etc/nginx/sites-enabled/api.cs-strategy
-   sudo nginx -t && sudo systemctl reload nginx
+   ssh vps 'sudo bash /home/tom/projects/css_strategy_editor/deploy/setup-nginx.sh'
    ```
 
-   Die Vorlage proxyt auf `127.0.0.1:3004` und setzt die `Upgrade`/`Connection`-Header
-   für Socket.IO. Der `map`-Name ist projektspezifisch, damit er nicht mit dem Map der
-   anderen Sites kollidiert.
-5. Zertifikat: `sudo certbot --nginx -d api.cs-strategy.tasse-voll-code.de` (ergänzt
-   TLS-Listener und HTTP→HTTPS-Redirect in derselben Datei).
+   Das Script kopiert `deploy/nginx-api.conf` nach
+   `/etc/nginx/sites-available/api.cs-strategy`, verlinkt die Site, prüft die
+   Konfiguration, lädt nginx neu und ruft `certbot --nginx` auf. Die Vorlage proxyt
+   auf `127.0.0.1:3004` und setzt die `Upgrade`/`Connection`-Header für Socket.IO.
+   Der `map`-Name ist projektspezifisch, damit er nicht mit dem Map der anderen Sites
+   kollidiert. Erneutes Ausführen ist unschädlich.
 6. pm2: `bash deploy/deploy.sh` startet die App; `pm2 save` im Script sorgt dafür, dass
    `pm2-boot.sh` sie nach einem Reboot wieder hochfährt.
 
