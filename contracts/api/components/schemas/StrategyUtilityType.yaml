@@ -1,0 +1,6 @@
+type: string
+enum:
+  - smoke
+  - flash
+  - molotov
+  - he

@@ -18,6 +18,7 @@ Bereits umgesetzt:
 - Vorschau während des Draggings ohne Persistenz
 - persistierter Commit beim Loslassen mit Bestätigung an alle Clients
 - serverseitige Callout-Erkennung (exakt und nächstgelegen)
+- Utility-Loadout pro Spieler im Setup-Schritt (Smoke, Flash, Molotov, HE)
 
 Noch nicht umgesetzt:
 

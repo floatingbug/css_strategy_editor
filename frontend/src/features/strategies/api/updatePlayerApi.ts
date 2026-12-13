@@ -1,10 +1,10 @@
 import { apiFetch } from '@/shared/api/apiFetch'
-import type { Strategy as StrategyDto, StrategyPlayerColorUpdateRequest } from '@/shared/api/types'
+import type { Strategy as StrategyDto, StrategyPlayerUpdateRequest } from '@/shared/api/types'
 
-export function updatePlayerColorApi(
+export function updatePlayerApi(
   strategyId: string,
   playerId: string,
-  payload: StrategyPlayerColorUpdateRequest,
+  payload: StrategyPlayerUpdateRequest,
 ): Promise<StrategyDto> {
   return apiFetch<StrategyDto>(
     `/strategies/${encodeURIComponent(strategyId)}/players/${encodeURIComponent(playerId)}`,

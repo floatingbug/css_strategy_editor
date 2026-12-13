@@ -21,7 +21,7 @@ function strategyData(overrides: Partial<StrategyData> = {}): StrategyData {
       id: 'team-1',
       side: 'CT',
       players: [
-        { id: 'player-1', name: 'Entry', color: '#38bdf8' },
+        { id: 'player-1', name: 'Entry', color: '#38bdf8', utilities: ['smoke', 'flash'] },
         { id: 'player-2', name: 'Support' },
       ],
     },
@@ -70,6 +70,7 @@ describe('CreateStrategyEntityUseCase', () => {
     expect(entity.team.players[0]).toBeInstanceOf(TeamPlayer)
     expect(entity.team.players[0]?.name).toBe('Entry')
     expect(entity.team.players[0]?.color).toBe('#38bdf8')
+    expect(entity.team.players[0]?.utilities).toEqual(['smoke', 'flash'])
     expect(entity.team.players[1]?.color).toBe('#f59e0b')
 
     expect(entity.bots[0]).toBeInstanceOf(Bot)

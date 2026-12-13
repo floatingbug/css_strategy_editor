@@ -101,6 +101,13 @@
     "playerPositions": "Player positions",
     "playerPropertiesTitle": "Player properties",
     "playerColor": "Color",
+    "playerUtilities": "Utilities",
+    "utilityTypes": {
+      "smoke": "Smoke",
+      "flash": "Flash",
+      "molotov": "Molotov",
+      "he": "HE"
+    },
     "playerColors": {
       "orange": "Orange",
       "sky": "Sky blue",

@@ -314,8 +314,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update a player's color in a strategy */
-        patch: operations["updatePlayerColor"];
+        /** Update a player's color or utility loadout in a strategy */
+        patch: operations["updatePlayer"];
         trace?: never;
     };
     "/strategies/{strategyId}/steps/{stepId}/players/{playerId}": {
@@ -582,6 +582,8 @@ export interface components {
                 y: number;
             };
         };
+        /** @enum {string} */
+        StrategyUtilityType: "smoke" | "flash" | "molotov" | "he";
         StrategyUtility: {
             id: string;
             /** @enum {string} */
@@ -667,6 +669,7 @@ export interface components {
             id: string;
             name: string;
             color?: string;
+            utilities?: ("smoke" | "flash" | "molotov" | "he")[];
         };
         StrategyTeam: {
             id: string;
@@ -676,6 +679,7 @@ export interface components {
                 id: string;
                 name: string;
                 color?: string;
+                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
             }[];
         };
         Strategy: {
@@ -690,6 +694,7 @@ export interface components {
                     id: string;
                     name: string;
                     color?: string;
+                    utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                 }[];
             };
             bots: {
@@ -742,6 +747,7 @@ export interface components {
                     id: string;
                     name: string;
                     color?: string;
+                    utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                 }[];
             };
             bots: {
@@ -793,8 +799,9 @@ export interface components {
                 playerId: string | null;
             }[];
         };
-        StrategyPlayerColorUpdateRequest: {
-            color: string;
+        StrategyPlayerUpdateRequest: {
+            color?: string;
+            utilities?: ("smoke" | "flash" | "molotov" | "he")[];
         };
         StrategyPositionUpdateRequest: {
             position: {
@@ -1912,6 +1919,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
+                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2030,6 +2038,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
+                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2141,6 +2150,7 @@ export interface operations {
                             id: string;
                             name: string;
                             color?: string;
+                            utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                         }[];
                     };
                     bots: {
@@ -2199,6 +2209,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
+                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2421,6 +2432,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
+                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2532,7 +2544,7 @@ export interface operations {
             };
         };
     };
-    updatePlayerColor: {
+    updatePlayer: {
         parameters: {
             query?: never;
             header?: never;
@@ -2545,7 +2557,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    color: string;
+                    color?: string;
+                    utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                 };
             };
         };
@@ -2568,6 +2581,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
+                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2720,6 +2734,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
+                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {
@@ -2872,6 +2887,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                                 color?: string;
+                                utilities?: ("smoke" | "flash" | "molotov" | "he")[];
                             }[];
                         };
                         bots: {

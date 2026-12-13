@@ -195,7 +195,7 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(response.body.version, 1);
         assert.equal(response.body.ownerId, undefined);
         assert.deepEqual(response.body.team.players, [
-            { id: String(aliceId), name: 'strategy-alice', color: '#f59e0b' },
+            { id: String(aliceId), name: 'strategy-alice', color: '#f59e0b', utilities: [] },
         ]);
         assert.equal(response.body.steps[0].playerPositions[0].playerId, String(aliceId));
 
@@ -734,6 +734,63 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(document!.team.players[0]!.color, '#38bdf8');
     });
 
+    await t.test('aktualisiert das Utility-Loadout eines Spielers', async () => {
+        const response = await api(
+            `/strategies/${strategyId}/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { utilities: ['smoke', 'flash'] },
+            }
+        );
+
+        assert.equal(response.status, 200, response.text);
+        assert.deepEqual(response.body.team.players[0].utilities, ['smoke', 'flash']);
+
+        const document = await strategies.findOne({ _id: strategyId });
+
+        assert.deepEqual(document!.team.players[0]!.utilities, ['smoke', 'flash']);
+    });
+
+    await t.test('lehnt ungültige Utility-Typen im Loadout mit 400 ab', async () => {
+        const response = await api(
+            `/strategies/${strategyId}/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { utilities: ['smoke', 'nade'] },
+            }
+        );
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt doppelte Utility-Typen im Loadout mit 400 ab', async () => {
+        const response = await api(
+            `/strategies/${strategyId}/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { utilities: ['smoke', 'smoke'] },
+            }
+        );
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt leere Spieler-Updates mit 400 ab', async () => {
+        const response = await api(
+            `/strategies/${strategyId}/players/${String(aliceId)}`,
+            {
+                method: 'PATCH',
+                token: aliceToken,
+                body: {},
+            }
+        );
+
+        assert.equal(response.status, 400);
+    });
+
     await t.test('lehnt ungültige Spielerfarben mit 400 ab', async () => {
         const response = await api(
             `/strategies/${strategyId}/players/${String(aliceId)}`,
@@ -826,7 +883,7 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(aliceStrategy.status, 201);
         assert.equal(bobStrategy.status, 201, bobStrategy.text);
         assert.deepEqual(bobStrategy.body.team.players, [
-            { id: String(bobId), name: 'strategy-bob', color: '#f59e0b' },
+            { id: String(bobId), name: 'strategy-bob', color: '#f59e0b', utilities: [] },
         ]);
 
         const aliceDocument = await strategies.findOne({ _id: aliceStrategy.body.id });

@@ -10,6 +10,7 @@ export default (document: StrategyDocument): StrategyResponse => ({
         players: document.team.players.map((player) => ({
             ...player,
             color: normalizePlayerColor(player.color),
+            utilities: player.utilities ?? [],
         })),
     },
     bots: document.bots,

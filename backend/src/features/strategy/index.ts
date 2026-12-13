@@ -20,7 +20,7 @@ router.patch(
     '/:strategyId/players/:playerId',
     authUser,
     ...openApiMiddleware,
-    controller.updatePlayerColor
+    controller.updatePlayer
 );
 router.patch(
     '/:strategyId/steps/:stepId/players/:playerId',

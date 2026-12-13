@@ -6,13 +6,16 @@ import Button from '@/shared/components/Button.vue'
 import Input from '@/shared/components/Input.vue'
 
 import type { Step } from '../../domain/entities/strategy/Step'
+import type { UtilityType } from '../../domain/valueObjects/Utility'
 import { PLAYER_COLORS } from '../items/playerColors'
+import { PLAYER_UTILITIES } from '../items/playerUtilities'
 
 interface PlayerPositionRow {
   readonly id: string
   readonly name: string
   readonly status: string
   readonly color: string
+  readonly utilities: readonly UtilityType[]
 }
 
 interface BotPositionRow {
@@ -27,8 +30,11 @@ const props = defineProps<{
   playerRows: readonly PlayerPositionRow[]
   botRows: readonly BotPositionRow[]
   selectedPlayerId?: string | null
+  isFirstStep?: boolean
   colorSaving?: boolean
   colorError?: string
+  utilitySaving?: boolean
+  utilityError?: string
   saving?: boolean
   error?: string
   notice?: string
@@ -38,6 +44,7 @@ const emit = defineEmits<{
   save: [name: string]
   selectPlayer: [playerId: string]
   selectPlayerColor: [color: string]
+  togglePlayerUtility: [type: UtilityType]
 }>()
 
 const { t } = useI18n()
@@ -46,6 +53,7 @@ const name = shallowRef(props.step.name)
 const selectedPlayer = computed(
   () => props.playerRows.find((player) => player.id === props.selectedPlayerId) ?? null,
 )
+const selectedUtilities = computed(() => new Set(selectedPlayer.value?.utilities ?? []))
 
 watch(
   () => [props.step.id, props.step.name] as const,
@@ -99,38 +107,94 @@ function save(): void {
         <li v-for="player in playerRows" :key="player.id" class="step-panel__list-item">
           <button
             type="button"
-            class="step-panel__row step-panel__row--button"
-            :class="{ 'step-panel__row--selected': player.id === selectedPlayerId }"
-            :aria-pressed="player.id === selectedPlayerId"
+            class="step-panel__player"
+            :aria-expanded="player.id === selectedPlayerId"
+            :aria-controls="`player-properties-${player.id}`"
             :data-testid="`callout-status-${player.id}`"
             @click="emit('selectPlayer', player.id)"
           >
-            <span class="step-panel__row-name">{{ player.name }}</span>
-            <span class="step-panel__row-value">{{ player.status }}</span>
+            <span
+              class="step-panel__player-dot"
+              :style="{ backgroundColor: player.color }"
+              aria-hidden="true"
+            />
+            <span class="step-panel__player-text">
+              <span class="step-panel__row-name">{{ player.name }}</span>
+              <span class="step-panel__row-value">{{ player.status }}</span>
+            </span>
           </button>
+
+          <div
+            v-if="player.id === selectedPlayerId"
+            :id="`player-properties-${player.id}`"
+            class="step-panel__player-detail"
+            role="group"
+            :aria-label="t('editor.playerPropertiesTitle')"
+            data-testid="player-properties"
+          >
+            <h4 class="step-panel__detail-title">{{ t('editor.playerPropertiesTitle') }}</h4>
+
+            <p class="step-panel__label">{{ t('editor.playerColor') }}</p>
+            <div class="step-panel__colors" role="group" :aria-label="t('editor.playerColor')">
+              <button
+                v-for="color in PLAYER_COLORS"
+                :key="color.id"
+                type="button"
+                class="step-panel__color"
+                :class="{ 'step-panel__color--selected': color.value === selectedPlayer?.color }"
+                :style="{ backgroundColor: color.value }"
+                :aria-label="t(`editor.playerColors.${color.id}`)"
+                :aria-pressed="color.value === selectedPlayer?.color"
+                :disabled="colorSaving"
+                @click="emit('selectPlayerColor', color.value)"
+              />
+            </div>
+            <p
+              v-if="colorError"
+              class="step-panel__message step-panel__message--error"
+              role="alert"
+            >
+              {{ colorError }}
+            </p>
+
+            <div
+              v-if="isFirstStep"
+              class="step-panel__utility-group"
+              data-testid="player-utilities"
+            >
+              <p class="step-panel__label">{{ t('editor.playerUtilities') }}</p>
+              <div
+                class="step-panel__utility-list"
+                role="group"
+                :aria-label="t('editor.playerUtilities')"
+              >
+                <button
+                  v-for="utility in PLAYER_UTILITIES"
+                  :key="utility.id"
+                  type="button"
+                  class="step-panel__utility"
+                  :class="{
+                    'step-panel__utility--selected': selectedUtilities.has(utility.id),
+                  }"
+                  :aria-pressed="selectedUtilities.has(utility.id)"
+                  :disabled="utilitySaving"
+                  :data-testid="`player-utility-${utility.id}`"
+                  @click="emit('togglePlayerUtility', utility.id)"
+                >
+                  {{ t(`editor.utilityTypes.${utility.id}`) }}
+                </button>
+              </div>
+              <p
+                v-if="utilityError"
+                class="step-panel__message step-panel__message--error"
+                role="alert"
+              >
+                {{ utilityError }}
+              </p>
+            </div>
+          </div>
         </li>
       </ul>
-    </section>
-
-    <section v-if="selectedPlayer" class="step-panel__section" data-testid="player-properties">
-      <h3 class="step-panel__subtitle">{{ t('editor.playerPropertiesTitle') }}</h3>
-      <div class="step-panel__colors" role="group" :aria-label="t('editor.playerColor')">
-        <button
-          v-for="color in PLAYER_COLORS"
-          :key="color.id"
-          type="button"
-          class="step-panel__color"
-          :class="{ 'step-panel__color--selected': color.value === selectedPlayer.color }"
-          :style="{ backgroundColor: color.value }"
-          :aria-label="t(`editor.playerColors.${color.id}`)"
-          :aria-pressed="color.value === selectedPlayer.color"
-          :disabled="colorSaving"
-          @click="emit('selectPlayerColor', color.value)"
-        />
-      </div>
-      <p v-if="colorError" class="step-panel__message step-panel__message--error" role="alert">
-        {{ colorError }}
-      </p>
     </section>
 
     <section class="step-panel__section">
@@ -182,6 +246,8 @@ function save(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-border);
 }
 
 .step-panel__list {
@@ -209,32 +275,75 @@ function save(): void {
   border-bottom: 0;
 }
 
-.step-panel__row--button {
+.step-panel__player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   width: 100%;
-  padding: var(--space-xs) var(--space-sm);
-  border: 0;
-  border-bottom: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: none;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
-.step-panel__row--button:hover {
+.step-panel__player:hover {
+  border-color: var(--color-border-strong);
   background-color: var(--color-bg-muted);
 }
 
-.step-panel__row--button:focus-visible {
+.step-panel__player:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
 
-.step-panel__row--selected,
-.step-panel__row--selected:hover {
+.step-panel__player[aria-expanded='true'],
+.step-panel__player[aria-expanded='true']:hover {
+  border-color: var(--color-primary);
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
   background-color: var(--color-bg-muted);
-  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.step-panel__player-dot {
+  flex: 0 0 auto;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+}
+
+.step-panel__player-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.step-panel__player-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: -1px;
+  padding: var(--space-md);
+  border: 1px solid var(--color-primary);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background-color: var(--color-bg-muted);
+}
+
+.step-panel__detail-title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
 }
 
 .step-panel__colors {
@@ -276,8 +385,62 @@ function save(): void {
     0 0 0 4px var(--color-primary);
 }
 
-.step-panel__row-name {
+.step-panel__utility-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--color-border);
+}
+
+.step-panel__label {
+  margin: 0;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+}
+
+.step-panel__utility-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.step-panel__utility {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.step-panel__utility:hover:not(:disabled) {
+  background-color: var(--color-bg-muted);
+}
+
+.step-panel__utility:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.step-panel__utility:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.step-panel__utility--selected,
+.step-panel__utility--selected:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background-color: var(--color-bg-muted);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.step-panel__row-name {
+  font-weight: var(--font-weight-semibold);
 }
 
 .step-panel__row-value {

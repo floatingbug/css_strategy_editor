@@ -12,8 +12,8 @@ parameters:
 patch:
   tags:
     - Strategies
-  operationId: updatePlayerColor
-  summary: Update a player's color in a strategy
+  operationId: updatePlayer
+  summary: Update a player's color or utility loadout in a strategy
   security:
     - bearerAuth: []
   requestBody:
@@ -21,7 +21,7 @@ patch:
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/StrategyPlayerColorUpdateRequest.yaml
+          $ref: ../components/schemas/StrategyPlayerUpdateRequest.yaml
   responses:
     '200':
       description: Updated strategy.

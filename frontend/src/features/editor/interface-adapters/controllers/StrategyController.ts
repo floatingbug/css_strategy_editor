@@ -2,9 +2,10 @@ import { getStrategyErrorKey } from '@/features/strategies/services/strategyErro
 
 import type { LoadStrategyResult } from '../../application/models/LoadStrategyResult'
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
+import type { UtilityType } from '../../domain/valueObjects/Utility'
 import type {
   StrategyDtoLoader,
-  StrategyPlayerColorSaver,
+  StrategyPlayerSaver,
   StrategyStepSaver,
 } from '../gateways/StrategyApiGateway'
 import { toStrategyData } from '../mappers/toStrategyData'
@@ -18,7 +19,7 @@ export class StrategyController {
     private readonly strategyDtoLoader: StrategyDtoLoader,
     private readonly createStrategyEntityUseCase: CreateStrategyEntityUseCase,
     private readonly strategyStepSaver: StrategyStepSaver,
-    private readonly strategyPlayerColorSaver: StrategyPlayerColorSaver,
+    private readonly strategyPlayerSaver: StrategyPlayerSaver,
   ) {}
 
   async loadStrategy(strategyId: string): Promise<LoadStrategyResult> {
@@ -59,20 +60,22 @@ export class StrategyController {
     }
   }
 
-  async updatePlayerColor({
+  async updatePlayer({
     strategyId,
     playerId,
     color,
+    utilities,
   }: {
     strategyId: string
     playerId: string
-    color: string
+    color?: string
+    utilities?: readonly UtilityType[]
   }): Promise<LoadStrategyResult> {
     try {
-      const strategyDto = await this.strategyPlayerColorSaver.updatePlayerColor({
+      const strategyDto = await this.strategyPlayerSaver.updatePlayer({
         strategyId,
         playerId,
-        payload: { color },
+        payload: { color, utilities: utilities ? [...utilities] : undefined },
       })
       const strategyData = toStrategyData(strategyDto)
       const strategy = this.createStrategyEntityUseCase.execute(strategyData)

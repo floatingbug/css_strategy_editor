@@ -7,7 +7,7 @@ import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateSt
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import type {
   StrategyDtoLoader,
-  StrategyPlayerColorSaver,
+  StrategyPlayerSaver,
   StrategyStepSaver,
 } from '../gateways/StrategyApiGateway'
 import { StrategyController } from './StrategyController'
@@ -46,17 +46,17 @@ function createController() {
   const stepSaver: StrategyStepSaver = {
     updateStep: vi.fn(),
   }
-  const playerColorSaver: StrategyPlayerColorSaver = {
-    updatePlayerColor: vi.fn(),
+  const playerSaver: StrategyPlayerSaver = {
+    updatePlayer: vi.fn(),
   }
   const controller = new StrategyController(
     loader,
     new CreateStrategyEntityUseCase(),
     stepSaver,
-    playerColorSaver,
+    playerSaver,
   )
 
-  return { controller, loader, stepSaver, playerColorSaver }
+  return { controller, loader, stepSaver, playerSaver }
 }
 
 describe('StrategyController', () => {
@@ -139,24 +139,46 @@ describe('StrategyController', () => {
   })
 
   it('speichert die Spielerfarbe und erzeugt die Entity neu', async () => {
-    const { controller, playerColorSaver } = createController()
+    const { controller, playerSaver } = createController()
     const updated = strategyDto()
 
     updated.team.players[0]!.color = '#38bdf8'
-    vi.mocked(playerColorSaver.updatePlayerColor).mockResolvedValue(updated)
+    vi.mocked(playerSaver.updatePlayer).mockResolvedValue(updated)
 
-    const result = await controller.updatePlayerColor({
+    const result = await controller.updatePlayer({
       strategyId: 'strategy-1',
       playerId: 'player-1',
       color: '#38bdf8',
     })
 
-    expect(playerColorSaver.updatePlayerColor).toHaveBeenCalledWith({
+    expect(playerSaver.updatePlayer).toHaveBeenCalledWith({
       strategyId: 'strategy-1',
       playerId: 'player-1',
-      payload: { color: '#38bdf8' },
+      payload: { color: '#38bdf8', utilities: undefined },
     })
     expect(result.errorKey).toBeNull()
     expect(result.strategy?.team.players[0]?.color).toBe('#38bdf8')
+  })
+
+  it('speichert das Utility-Loadout eines Spielers', async () => {
+    const { controller, playerSaver } = createController()
+    const updated = strategyDto()
+
+    updated.team.players[0]!.utilities = ['smoke', 'flash']
+    vi.mocked(playerSaver.updatePlayer).mockResolvedValue(updated)
+
+    const result = await controller.updatePlayer({
+      strategyId: 'strategy-1',
+      playerId: 'player-1',
+      utilities: ['smoke', 'flash'],
+    })
+
+    expect(playerSaver.updatePlayer).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      playerId: 'player-1',
+      payload: { color: undefined, utilities: ['smoke', 'flash'] },
+    })
+    expect(result.errorKey).toBeNull()
+    expect(result.strategy?.team.players[0]?.utilities).toEqual(['smoke', 'flash'])
   })
 })

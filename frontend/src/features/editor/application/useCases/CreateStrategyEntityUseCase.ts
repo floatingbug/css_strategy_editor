@@ -21,7 +21,9 @@ export class CreateStrategyEntityUseCase {
       new Team(
         data.team.id,
         data.team.side,
-        data.team.players.map((player) => new TeamPlayer(player.id, player.name, player.color)),
+        data.team.players.map(
+          (player) => new TeamPlayer(player.id, player.name, player.color, player.utilities),
+        ),
       ),
       data.bots.map((bot) => new Bot(bot.id, bot.name)),
       data.steps.map(

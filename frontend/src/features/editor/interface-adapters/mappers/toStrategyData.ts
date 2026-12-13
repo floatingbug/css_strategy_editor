@@ -18,6 +18,7 @@ export function toStrategyData(dto: StrategyDto): StrategyData {
         id: player.id,
         name: player.name,
         color: player.color,
+        utilities: player.utilities ?? [],
       })),
     },
     bots: dto.bots.map((bot) => ({

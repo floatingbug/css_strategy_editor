@@ -1,8 +1,7 @@
 import { AppError } from '../../../types/errors.js';
 import type { StrategyUtility, StrategyUtilityType } from '../types.js';
+import { isUtilityType } from './utilityLoadout.js';
 import validatePosition from './validatePosition.js';
-
-const utilityTypes: readonly StrategyUtilityType[] = ['smoke', 'flash', 'molotov', 'he'];
 
 /**
  * Prüft die Utility-Würfe eines Strategie-Schritts: eindeutige IDs, gültiger
@@ -26,7 +25,7 @@ export default function validateUtilities(
 
         ids.add(utility.id);
 
-        if (!utilityTypes.includes(utility.type)) {
+        if (!isUtilityType(utility.type)) {
             throw new AppError(400, `Utility-Typ von ${utility.id} in ${stepId} ist ungültig`);
         }
 

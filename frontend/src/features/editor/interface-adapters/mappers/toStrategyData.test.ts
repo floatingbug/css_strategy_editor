@@ -58,8 +58,8 @@ describe('toStrategyData', () => {
         id: 'team-1',
         side: 'CT',
         players: [
-          { id: 'player-1', name: 'Entry', color: '#38bdf8' },
-          { id: 'player-2', name: 'Support' },
+          { id: 'player-1', name: 'Entry', color: '#38bdf8', utilities: [] },
+          { id: 'player-2', name: 'Support', utilities: [] },
         ],
       },
       bots: [{ id: 'bot-1', name: 'Bot 1' }],

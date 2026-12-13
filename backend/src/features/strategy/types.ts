@@ -11,6 +11,7 @@ export interface StrategyTeamPlayer {
     id: string;
     name: string;
     color?: string;
+    utilities?: StrategyUtilityType[];
 }
 
 export interface StrategyTeam {
@@ -83,8 +84,9 @@ export interface StrategyStepUpdateInput {
     utilities?: StrategyUtility[];
 }
 
-export interface StrategyPlayerColorUpdateInput {
-    color: string;
+export interface StrategyPlayerUpdateInput {
+    color?: string;
+    utilities?: StrategyUtilityType[];
 }
 
 export interface StrategyDocument {

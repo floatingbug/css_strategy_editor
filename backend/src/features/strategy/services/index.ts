@@ -5,7 +5,7 @@ import getStrategy from './getStrategy.js';
 import listStrategies from './listStrategies.js';
 import updateBotPosition from './updateBotPosition.js';
 import updatePlayerPosition from './updatePlayerPosition.js';
-import updatePlayerColor from './updatePlayerColor.js';
+import updatePlayer from './updatePlayer.js';
 import updateStep from './updateStep.js';
 import updateStrategy from './updateStrategy.js';
 
@@ -16,7 +16,7 @@ export default {
     getStrategy,
     listStrategies,
     updateBotPosition,
-    updatePlayerColor,
+    updatePlayer,
     updatePlayerPosition,
     updateStep,
     updateStrategy,

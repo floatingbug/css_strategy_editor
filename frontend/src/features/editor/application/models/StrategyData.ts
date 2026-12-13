@@ -10,6 +10,7 @@ export interface StrategyTeamPlayerData {
   readonly id: string
   readonly name: string
   readonly color?: string
+  readonly utilities?: readonly UtilityType[]
 }
 
 export interface StrategyBotData {

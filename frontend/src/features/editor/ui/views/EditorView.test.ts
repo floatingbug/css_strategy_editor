@@ -19,15 +19,15 @@ const routeMock = vi.hoisted(() => ({
 const strategyControllerMock = vi.hoisted(() => {
   const loadStrategy = vi.fn()
   const updateStep = vi.fn()
-  const updatePlayerColor = vi.fn()
+  const updatePlayer = vi.fn()
 
   class StrategyController {
     readonly loadStrategy = loadStrategy
     readonly updateStep = updateStep
-    readonly updatePlayerColor = updatePlayerColor
+    readonly updatePlayer = updatePlayer
   }
 
-  return { StrategyController, loadStrategy, updateStep, updatePlayerColor }
+  return { StrategyController, loadStrategy, updateStep, updatePlayer }
 })
 
 vi.mock('vue-router', () => ({
@@ -142,7 +142,7 @@ describe('EditorView', () => {
       errorKey: 'editor.strategyLoadFailed',
     })
     strategyControllerMock.updateStep.mockReset()
-    strategyControllerMock.updatePlayerColor.mockReset()
+    strategyControllerMock.updatePlayer.mockReset()
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
@@ -232,13 +232,13 @@ describe('EditorView', () => {
 
     await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
 
-    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-expanded')).toBe(
       'true',
     )
 
     await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
 
-    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-expanded')).toBe(
       'false',
     )
 
@@ -263,10 +263,10 @@ describe('EditorView', () => {
     options.onPlayerSelect?.('player-2')
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.get('[data-testid="callout-status-player-2"]').attributes('aria-pressed')).toBe(
+    expect(wrapper.get('[data-testid="callout-status-player-2"]').attributes('aria-expanded')).toBe(
       'true',
     )
-    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-expanded')).toBe(
       'false',
     )
 
@@ -279,7 +279,7 @@ describe('EditorView', () => {
       strategy: strategyEntity(),
       errorKey: null,
     })
-    strategyControllerMock.updatePlayerColor.mockResolvedValue({
+    strategyControllerMock.updatePlayer.mockResolvedValue({
       strategy: strategyEntity({
         players: [
           new TeamPlayer('player-1', 'Entry', '#38bdf8'),
@@ -297,7 +297,7 @@ describe('EditorView', () => {
     await wrapper.get(`[aria-label="${i18n.global.t('editor.playerColors.sky')}"]`).trigger('click')
     await flushPromises()
 
-    expect(strategyControllerMock.updatePlayerColor).toHaveBeenCalledWith({
+    expect(strategyControllerMock.updatePlayer).toHaveBeenCalledWith({
       strategyId: 'strategy-1',
       playerId: 'player-1',
       color: '#38bdf8',
@@ -308,6 +308,42 @@ describe('EditorView', () => {
         .get(`[aria-label="${i18n.global.t('editor.playerColors.sky')}"]`)
         .attributes('aria-pressed'),
     ).toBe('true')
+
+    wrapper.unmount()
+  })
+
+  it('speichert das Utility-Loadout des ausgewählten Spielers', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.updatePlayer.mockResolvedValue({
+      strategy: strategyEntity({
+        players: [
+          new TeamPlayer('player-1', 'Entry', '#f59e0b', ['smoke']),
+          new TeamPlayer('player-2', 'Support'),
+        ],
+      }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="player-utility-smoke"]').trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.updatePlayer).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      playerId: 'player-1',
+      utilities: ['smoke'],
+    })
+    expect(wrapper.get('[data-testid="player-utility-smoke"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
 
     wrapper.unmount()
   })

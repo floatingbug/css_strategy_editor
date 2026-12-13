@@ -1,13 +1,14 @@
 import { AppError } from '../../../types/errors.js';
 import model from '../models/index.js';
-import type { StrategyPlayerColorUpdateInput, StrategyResponse } from '../types.js';
+import type { StrategyPlayerUpdateInput, StrategyResponse } from '../types.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
 import { isValidPlayerColor } from './playerColor.js';
 import toStrategyResponse from './toStrategyResponse.js';
+import validateUtilityLoadout from './utilityLoadout.js';
 
 /**
- * Aktualisiert die Farbe eines Spielers. Es wird immer der frische
- * Strategie-Stand geladen; bei einem Schreibkonflikt wird einmal erneut
+ * Aktualisiert Farbe und/oder Utility-Loadout eines Spielers. Es wird immer der
+ * frische Strategie-Stand geladen; bei einem Schreibkonflikt wird einmal erneut
  * versucht, damit parallele Positionsänderungen den Save nicht blockieren.
  */
 export default async ({
@@ -19,12 +20,21 @@ export default async ({
     strategyId: string;
     userId: string;
     playerId: string;
-    input: StrategyPlayerColorUpdateInput;
+    input: StrategyPlayerUpdateInput;
 }): Promise<StrategyResponse> => {
-    const { color } = input;
+    const hasColor = input.color !== undefined;
+    const hasUtilities = input.utilities !== undefined;
 
-    if (!isValidPlayerColor(color)) {
+    if (!hasColor && !hasUtilities) {
+        throw new AppError(400, 'Es muss mindestens eine Spieler-Eigenschaft angegeben werden');
+    }
+
+    if (hasColor && !isValidPlayerColor(input.color!)) {
         throw new AppError(400, 'Farbe ist ungültig');
+    }
+
+    if (hasUtilities) {
+        validateUtilityLoadout(input.utilities!, playerId);
     }
 
     let lastConflict: AppError | null = null;
@@ -44,7 +54,13 @@ export default async ({
             throw new AppError(404, 'Player not found');
         }
 
-        player.color = color;
+        if (hasColor) {
+            player.color = input.color!;
+        }
+
+        if (hasUtilities) {
+            player.utilities = [...input.utilities!];
+        }
 
         const document = await model.replaceStrategy({
             strategyId,

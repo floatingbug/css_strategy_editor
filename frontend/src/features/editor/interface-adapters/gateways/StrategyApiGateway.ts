@@ -1,9 +1,9 @@
 import { getStrategyApi } from '@/features/strategies/api/getStrategyApi'
-import { updatePlayerColorApi } from '@/features/strategies/api/updatePlayerColorApi'
+import { updatePlayerApi } from '@/features/strategies/api/updatePlayerApi'
 import { updateStepApi } from '@/features/strategies/api/updateStepApi'
 import type {
   Strategy as StrategyDto,
-  StrategyPlayerColorUpdateRequest,
+  StrategyPlayerUpdateRequest,
   StrategyStepUpdateRequest,
 } from '@/shared/api/types'
 
@@ -19,11 +19,11 @@ export interface StrategyStepSaver {
   }): Promise<StrategyDto>
 }
 
-export interface StrategyPlayerColorSaver {
-  updatePlayerColor(input: {
+export interface StrategyPlayerSaver {
+  updatePlayer(input: {
     strategyId: string
     playerId: string
-    payload: StrategyPlayerColorUpdateRequest
+    payload: StrategyPlayerUpdateRequest
   }): Promise<StrategyDto>
 }
 
@@ -31,7 +31,7 @@ export interface StrategyPlayerColorSaver {
  * Kapselt den HTTP-Zugriff auf eine einzelne Strategie.
  */
 export class StrategyApiGateway
-  implements StrategyDtoLoader, StrategyStepSaver, StrategyPlayerColorSaver
+  implements StrategyDtoLoader, StrategyStepSaver, StrategyPlayerSaver
 {
   loadStrategyDto(strategyId: string): Promise<StrategyDto> {
     return getStrategyApi(strategyId)
@@ -49,15 +49,15 @@ export class StrategyApiGateway
     return updateStepApi(strategyId, stepId, payload)
   }
 
-  updatePlayerColor({
+  updatePlayer({
     strategyId,
     playerId,
     payload,
   }: {
     strategyId: string
     playerId: string
-    payload: StrategyPlayerColorUpdateRequest
+    payload: StrategyPlayerUpdateRequest
   }): Promise<StrategyDto> {
-    return updatePlayerColorApi(strategyId, playerId, payload)
+    return updatePlayerApi(strategyId, playerId, payload)
   }
 }

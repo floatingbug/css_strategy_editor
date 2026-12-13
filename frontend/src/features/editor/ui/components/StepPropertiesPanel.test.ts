@@ -8,11 +8,20 @@ import StepPropertiesPanel from './StepPropertiesPanel.vue'
 
 interface PanelProps {
   step: Step
-  playerRows: readonly { id: string; name: string; status: string; color: string }[]
+  playerRows: readonly {
+    id: string
+    name: string
+    status: string
+    color: string
+    utilities: readonly ('smoke' | 'flash' | 'molotov' | 'he')[]
+  }[]
   botRows: readonly { id: string; name: string; x: number; y: number }[]
   selectedPlayerId?: string | null
+  isFirstStep?: boolean
   colorSaving?: boolean
   colorError?: string
+  utilitySaving?: boolean
+  utilityError?: string
   saving?: boolean
   error?: string
   notice?: string
@@ -22,7 +31,15 @@ function mountPanel(overrides: Partial<PanelProps> = {}) {
   return mount(StepPropertiesPanel, {
     props: {
       step: new Step('step-1', 'Setup', 1),
-      playerRows: [{ id: 'player-1', name: 'Entry', status: 'Callout: Middle', color: '#f59e0b' }],
+      playerRows: [
+        {
+          id: 'player-1',
+          name: 'Entry',
+          status: 'Callout: Middle',
+          color: '#f59e0b',
+          utilities: [],
+        },
+      ],
       botRows: [{ id: 'bot-1', name: 'CT 1', x: 0.75, y: 0.35 }],
       ...overrides,
     },
@@ -125,9 +142,10 @@ describe('StepPropertiesPanel', () => {
   it('markiert den ausgewählten Spieler', () => {
     const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
 
-    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
-      'true',
-    )
+    const row = wrapper.get('[data-testid="callout-status-player-1"]')
+
+    expect(row.attributes('aria-expanded')).toBe('true')
+    expect(row.attributes('aria-controls')).toBe('player-properties-player-1')
 
     wrapper.unmount()
   })
@@ -135,10 +153,34 @@ describe('StepPropertiesPanel', () => {
   it('markiert ohne Auswahl keinen Spieler', () => {
     const wrapper = mountPanel()
 
-    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-pressed')).toBe(
+    expect(wrapper.get('[data-testid="callout-status-player-1"]').attributes('aria-expanded')).toBe(
       'false',
     )
     expect(wrapper.find('[data-testid="player-properties"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('zeigt den Farbpunkt des Spielers in der Zeile', () => {
+    const wrapper = mountPanel()
+
+    const dot = wrapper.get('.step-panel__player-dot')
+
+    expect(dot.attributes('style')).toContain('background-color: rgb(245, 158, 11)')
+
+    wrapper.unmount()
+  })
+
+  it('klappt die Eigenschaften unter der ausgewählten Zeile auf', () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    const row = wrapper.get('[data-testid="callout-status-player-1"]')
+    const properties = wrapper.get('[data-testid="player-properties"]')
+
+    expect(row.element.parentElement).toBe(properties.element.parentElement)
+    expect(properties.attributes('id')).toBe('player-properties-player-1')
+    expect(properties.attributes('role')).toBe('group')
+    expect(wrapper.findAll('.step-panel__section')).toHaveLength(2)
 
     wrapper.unmount()
   })
@@ -178,6 +220,69 @@ describe('StepPropertiesPanel', () => {
 
     expect(wrapper.get('.step-panel__color').attributes('disabled')).toBeDefined()
     expect(wrapper.get('.step-panel__message--error').text()).toBe(
+      i18n.global.t('strategies.errors.conflict'),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt die Utility-Auswahl nur im ersten Schritt', () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    expect(wrapper.find('[data-testid="player-utilities"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('zeigt das Utility-Loadout des ausgewählten Spielers', () => {
+    const wrapper = mountPanel({
+      selectedPlayerId: 'player-1',
+      isFirstStep: true,
+      playerRows: [
+        {
+          id: 'player-1',
+          name: 'Entry',
+          status: 'Callout: Middle',
+          color: '#f59e0b',
+          utilities: ['smoke', 'flash'],
+        },
+      ],
+    })
+
+    expect(wrapper.findAll('.step-panel__utility')).toHaveLength(4)
+    expect(wrapper.get('[data-testid="player-utility-smoke"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+    expect(wrapper.get('[data-testid="player-utility-flash"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
+    expect(wrapper.get('[data-testid="player-utility-he"]').attributes('aria-pressed')).toBe(
+      'false',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('emittiert den gewählten Utility-Typ', async () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1', isFirstStep: true })
+
+    await wrapper.get('[data-testid="player-utility-molotov"]').trigger('click')
+
+    expect(wrapper.emitted('togglePlayerUtility')).toEqual([['molotov']])
+
+    wrapper.unmount()
+  })
+
+  it('deaktiviert die Utility-Auswahl während des Speicherns und zeigt Fehler', () => {
+    const wrapper = mountPanel({
+      selectedPlayerId: 'player-1',
+      isFirstStep: true,
+      utilitySaving: true,
+      utilityError: i18n.global.t('strategies.errors.conflict'),
+    })
+
+    expect(wrapper.get('[data-testid="player-utility-smoke"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="player-utilities"] [role="alert"]').text()).toBe(
       i18n.global.t('strategies.errors.conflict'),
     )
 
