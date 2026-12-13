@@ -111,12 +111,21 @@ REMOTE="$(git rev-parse "origin/$BRANCH")"
 echo "local  $LOCAL"
 echo "remote $REMOTE"
 
+# Also set when nothing changed: a failed health check should rebuild and
+# reload the same commit once before giving up.
+PREVIOUS="$LOCAL"
+
 if [ "$LOCAL" = "$REMOTE" ]; then
     echo "already up to date"
+
+    if [ ! -f "$BACKEND/dist/main.js" ]; then
+        echo "build output missing, building"
+        build_release
+    fi
+
     reload_app
     wait_for_app
 else
-    PREVIOUS="$LOCAL"
     git merge --ff-only "origin/$BRANCH"
     build_release
     reload_app
