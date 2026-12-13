@@ -79,13 +79,27 @@ Ausgangslage: Ubuntu mit nginx, Certbot und pm2, Node über nvm unter
 
 1. DNS: A-Record `api.cs-strategy` → `194.195.241.51`.
 2. Repository klonen: `git clone git@github.com:floatingbug/css_strategy_editor.git ~/projects/css_strategy_editor`.
-3. `backend/.env` anlegen (Vorlage: `backend/.env.example`, Rechte `600`). In Production
-   gesetzt: `NODE_ENV=production`, `PORT=3004`, `MONGO_URI`, `DB_NAME`,
+3. MongoDB-Benutzer: Die Instanz läuft mit `authorization` und Replica-Set `rs0`, jeder
+   App-Zugriff braucht einen eigenen DB-Benutzer (Muster der anderen Projekte:
+   `app_<name>` mit `readWrite` auf genau seine Datenbank). Für dieses Projekt existieren
+
+   ```
+   ~/.config/mongo-app-cs-strategy   # mongodb://app_cs_strategy:…@127.0.0.1:27017/?authSource=cs_stats_editor
+   ~/.config/mongo-admin-uri         # Admin-Zugang, nur für Benutzerverwaltung
+   ```
+
+   (beide Mode `600`). Fehlt der Admin-Zugang, lässt er sich nur über ein kurzes
+   Wartungsfenster neu setzen: `mongod` stoppen, mit deaktivierter `authorization`
+   starten, `csadmin` (root) und `app_cs_strategy` per `createUser`/`changeUserPassword`
+   anlegen bzw. zurücksetzen, danach Original-Config zurück und Dienst starten.
+4. `backend/.env` anlegen (Vorlage: `backend/.env.example`, Rechte `600`). In Production
+   gesetzt: `NODE_ENV=production`, `PORT=3004`, `MONGO_URI` (App-Benutzer aus Schritt 3,
+   inklusive `authSource=cs_stats_editor`), `DB_NAME=cs_stats_editor`,
    `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, SMTP-Zugang,
    `CLIENT_BASE_URL=https://css-strategy-editor.vercel.app` und
    `CORS_ORIGINS=https://css-strategy-editor.vercel.app`.
    Beide JWT-Secrets mit `openssl rand -hex 32` erzeugen.
-4. nginx-Site installieren und Zertifikat holen (nach dem DNS-Eintrag):
+5. nginx-Site installieren und Zertifikat holen (nach dem DNS-Eintrag):
 
    ```bash
    ssh vps 'sudo bash /home/tom/projects/css_strategy_editor/deploy/setup-nginx.sh'
@@ -106,7 +120,7 @@ Ausgangslage: Ubuntu mit nginx, Certbot und pm2, Node über nvm unter
 | --- | --- |
 | `NODE_ENV=production` | aktiviert Helmet, CORS-Origin-Liste, Rate-Limits, sichere Cookies |
 | `PORT=3004` | Port hinter nginx |
-| `MONGO_URI` | `mongodb://127.0.0.1:27017` |
+| `MONGO_URI` | `mongodb://app_cs_strategy:…@127.0.0.1:27017/?authSource=cs_stats_editor` |
 | `DB_NAME` | `cs_stats_editor` |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Token-Signatur, zufällig und lang |
 | `SMTP_*`, `MAIL_FROM` | Mailversand; ohne SMTP wirft der Mailer in Production |
