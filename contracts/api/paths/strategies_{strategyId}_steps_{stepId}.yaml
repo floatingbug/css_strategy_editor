@@ -49,3 +49,37 @@ patch:
       $ref: ../components/responses/TooManyRequests.yaml
     '500':
       $ref: ../components/responses/InternalServerError.yaml
+delete:
+  tags:
+    - Strategies
+  operationId: deleteStep
+  summary: Delete a strategy step
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Step deleted.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Strategy.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Strategy or step not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '409':
+      description: Strategy version conflict.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

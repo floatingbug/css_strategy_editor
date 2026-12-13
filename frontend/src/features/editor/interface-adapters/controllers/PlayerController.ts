@@ -49,6 +49,17 @@ export class PlayerController {
   }
 
   /**
+   * Setzt die Position aus dem aktuell angezeigten Schritt. Die Position wird
+   * gleichzeitig als bestätigt übernommen, damit Ablehnungen korrekt
+   * zurückfallen.
+   */
+  applyStepPosition(position: Position | null): void {
+    this.position = position
+    this.confirmedPosition = position
+    this.options.player.position = position
+  }
+
+  /**
    * Sendet eine gedrosselte Vorschau und liefert die normalisierte Position
    * für die optimistische Darstellung.
    */

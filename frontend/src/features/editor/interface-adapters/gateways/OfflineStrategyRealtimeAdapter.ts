@@ -57,4 +57,8 @@ export class OfflineStrategyRealtimeAdapter implements StrategyRealtimePort {
       this.rejectedListeners.delete(listener)
     }
   }
+
+  onStrategyUpdated(_listener: (strategyId: string) => void): () => void {
+    return () => undefined
+  }
 }

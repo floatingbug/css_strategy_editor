@@ -39,6 +39,7 @@ export interface EditorOptions {
   readonly socketUrl?: string
   readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
   readonly onPlayerSelect?: (playerId: string) => void
+  readonly onStrategyUpdated?: (strategyId: string) => void
 }
 
 // Pixi needs positive dimensions; fall back to 1px for hidden hosts.
@@ -60,8 +61,12 @@ export class Editor {
   private mapContainer: MapContainer | null = null
   private playersContainer: PlayersContainer | null = null
   private realtime: StrategyRealtimePort | null = null
+  private movePlayerUseCase: MovePlayerUseCase | null = null
+  private applyPlayerPositionUpdateUseCase: ApplyPlayerPositionUpdateUseCase | null = null
+  private requestPlayerCalloutUseCase: RequestPlayerCalloutUseCase | null = null
   private unsubscribePositionUpdate: (() => void) | null = null
   private unsubscribePositionRejected: (() => void) | null = null
+  private unsubscribeStrategyUpdated: (() => void) | null = null
   private destroyed = false
 
   constructor(private readonly options: EditorOptions = {}) {
@@ -129,6 +134,10 @@ export class Editor {
       stepId,
     )
 
+    this.movePlayerUseCase = movePlayerUseCase
+    this.applyPlayerPositionUpdateUseCase = applyPlayerPositionUpdateUseCase
+    this.requestPlayerCalloutUseCase = requestPlayerCalloutUseCase
+
     // The players container creates one controller and one Pixi container per player.
     const playersContainer = new PlayersContainer({
       players,
@@ -154,6 +163,11 @@ export class Editor {
     })
     this.unsubscribePositionRejected = realtime.onPlayerMoveRejected((message) => {
       playersContainer.applyMoveRejected(message)
+    })
+    this.unsubscribeStrategyUpdated = realtime.onStrategyUpdated((strategyId) => {
+      if (!this.destroyed) {
+        this.options.onStrategyUpdated?.(strategyId)
+      }
     })
     realtime.connect()
 
@@ -199,6 +213,26 @@ export class Editor {
     this.playersContainer?.setPlayerColor(playerId, color)
   }
 
+  /**
+   * Zeigt die Positionen des übergebenen Schritts an. Realtime-Nachrichten
+   * werden anschließend nur noch für diesen Schritt übernommen.
+   */
+  setStep(step: Step | null): void {
+    if (!this.playersContainer) {
+      return
+    }
+
+    if (step) {
+      this.movePlayerUseCase?.setStepId(step.id)
+      this.applyPlayerPositionUpdateUseCase?.setStepId(step.id)
+      this.requestPlayerCalloutUseCase?.setStepId(step.id)
+    }
+
+    this.playersContainer.applyStep(step)
+    this.playersContainer.emitInitialPositions()
+    void this.playersContainer.requestInitialCallouts()
+  }
+
   destroy(): void {
     // Stop rendering and realtime updates before tearing down the stage.
     this.destroyed = true
@@ -206,6 +240,8 @@ export class Editor {
     this.unsubscribePositionUpdate = null
     this.unsubscribePositionRejected?.()
     this.unsubscribePositionRejected = null
+    this.unsubscribeStrategyUpdated?.()
+    this.unsubscribeStrategyUpdated = null
     this.realtime?.disconnect()
     this.realtime = null
     this.ticker?.stop()
@@ -214,6 +250,9 @@ export class Editor {
     this.mapContainer?.destroy()
     this.mapContainer = null
     this.playersContainer = null
+    this.movePlayerUseCase = null
+    this.applyPlayerPositionUpdateUseCase = null
+    this.requestPlayerCalloutUseCase = null
     this.renderer?.destroy({ removeView: true })
     this.renderer = null
   }

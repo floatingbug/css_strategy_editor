@@ -3,7 +3,10 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
+import { Button, Input, Modal } from '@/shared/components'
+
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
+import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
 import type { Step } from '../../domain/entities/strategy/Step'
 import type { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Editor, OFFLINE_PLAYER_ID } from '../../canvas/Editor'
@@ -11,9 +14,13 @@ import { StrategyController } from '../../interface-adapters/controllers/Strateg
 import { StrategyApiGateway } from '../../interface-adapters/gateways/StrategyApiGateway'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
+import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import BuyMenuModal from '../components/BuyMenuModal.vue'
+import StepNavigation from '../components/StepNavigation.vue'
 import StepPropertiesPanel from '../components/StepPropertiesPanel.vue'
 import { BUY_MENU_BUDGET } from '../items/buyMenuItems'
+
+type StepOperation = 'create' | 'duplicate' | 'delete' | 'rename'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -26,11 +33,18 @@ const unsupportedMapId = shallowRef<string | null>(null)
 const noStrategyPlayer = shallowRef(false)
 const activeMapId = shallowRef(DEFAULT_MAP_ID)
 const loadedStrategy = shallowRef<Strategy | null>(null)
-const currentStepId = shallowRef<string | null>(null)
 const selectedPlayerId = shallowRef<string | null>(null)
 const savingStep = shallowRef(false)
+const stepOperation = shallowRef<StepOperation | null>(null)
 const stepError = shallowRef('')
 const stepNotice = shallowRef('')
+const stepNavigationError = shallowRef('')
+const stepNavigationNotice = shallowRef('')
+const renameTarget = shallowRef<Step | null>(null)
+const renameName = shallowRef('')
+const renameError = shallowRef('')
+const deleteTarget = shallowRef<Step | null>(null)
+const deleteError = shallowRef('')
 const savingPlayerColor = shallowRef(false)
 const playerColorError = shallowRef('')
 const buyMenuOpen = shallowRef(false)
@@ -40,22 +54,20 @@ const strategyController = new StrategyController(
   new CreateStrategyEntityUseCase(),
   strategyGateway,
   strategyGateway,
+  strategyGateway,
 )
 
-const currentStep = computed<Step | null>(() => {
-  const strategy = loadedStrategy.value
+const currentStep = computed<Step | null>(() => editorStore.selectedStep)
+const stepBusy = computed(() => savingStep.value || stepOperation.value !== null)
+const stepNavigationBusy = computed(() => stepBusy.value || loadingStrategy.value)
 
-  if (!strategy || !currentStepId.value) {
-    return null
-  }
-
-  return strategy.steps.find((step) => step.id === currentStepId.value) ?? null
-})
-
-watch(currentStepId, () => {
-  selectedPlayerId.value = null
-  buyMenuOpen.value = false
-})
+watch(
+  () => editorStore.selectedStepId,
+  () => {
+    selectedPlayerId.value = null
+    buyMenuOpen.value = false
+  },
+)
 
 function togglePlayerSelection(playerId: string): void {
   selectedPlayerId.value = selectedPlayerId.value === playerId ? null : playerId
@@ -64,6 +76,30 @@ function togglePlayerSelection(playerId: string): void {
   if (!selectedPlayerId.value) {
     buyMenuOpen.value = false
   }
+}
+
+/**
+ * Hält die Positionen im geladenen Strategie-Stand aktuell. So zeigt ein
+ * erneuter Step-Wechsel nicht die zuletzt per HTTP geladenen, veralteten
+ * Positionen an.
+ */
+function handlePlayerPositionChange(change: PlayerPositionChange): void {
+  editorStore.applyPlayerPositionChange(change)
+
+  const step = currentStep.value
+
+  if (!step) {
+    return
+  }
+
+  const entry = step.playerPositions.find((position) => position.playerId === change.playerId)
+
+  if (entry) {
+    entry.position = change.position
+    return
+  }
+
+  step.playerPositions.push(new PlayerPosition(change.playerId, change.position))
 }
 
 function openBuyMenu(): void {
@@ -157,6 +193,7 @@ const mapName = computed(() => {
 let editor: Editor | null = null
 let resizeObserver: ResizeObserver | null = null
 let disposed = false
+let refreshToken = 0
 
 function readStrategyId(): string | null {
   const value = route.query.strategyId
@@ -164,17 +201,110 @@ function readStrategyId(): string | null {
   return typeof value === 'string' && value ? value : null
 }
 
-async function saveStep(name: string): Promise<void> {
-  const strategy = loadedStrategy.value
-  const step = currentStep.value
+function errorMessage(errorKey: string | null): string {
+  return errorKey ? t(errorKey) : t('strategies.errors.generic')
+}
 
-  if (!strategy || !step || savingStep.value) {
+function showStepToEditor(): void {
+  editorStore.resetCallouts()
+  editor?.setStep(editorStore.selectedStep)
+}
+
+/**
+ * Übernimmt einen frischen Strategie-Stand. Ältere oder gleiche Versionen
+ * werden ignoriert, damit eine verspätete Antwort keine neuere Auswahl
+ * überschreibt.
+ */
+function applyStrategy(strategy: Strategy, preferredStepId?: string | null): boolean {
+  const current = loadedStrategy.value
+
+  if (current && strategy.version < current.version) {
+    return false
+  }
+
+  loadedStrategy.value = strategy
+  editorStore.setSteps(strategy.steps)
+
+  if (preferredStepId) {
+    editorStore.selectStep(preferredStepId)
+  }
+
+  showStepToEditor()
+
+  return true
+}
+
+function selectStep(stepId: string): void {
+  if (stepBusy.value) {
     return
   }
 
-  savingStep.value = true
-  stepError.value = ''
-  stepNotice.value = ''
+  editorStore.selectStep(stepId)
+  stepNavigationError.value = ''
+  stepNavigationNotice.value = ''
+  showStepToEditor()
+}
+
+function selectPrevious(): void {
+  const index = editorStore.selectedIndex
+  const previous = editorStore.steps[index - 1]
+
+  if (index > 0 && previous) {
+    selectStep(previous.id)
+  }
+}
+
+function selectNext(): void {
+  const index = editorStore.selectedIndex
+  const next = editorStore.steps[index + 1]
+
+  if (index >= 0 && next) {
+    selectStep(next.id)
+  }
+}
+
+async function refreshStrategy(strategyId: string): Promise<void> {
+  const token = ++refreshToken
+  const result = await strategyController.loadStrategy(strategyId)
+
+  if (disposed || token !== refreshToken) {
+    return
+  }
+
+  if (!result.strategy) {
+    stepNavigationError.value = errorMessage(result.errorKey)
+    return
+  }
+
+  if (applyStrategy(result.strategy)) {
+    stepNavigationError.value = ''
+  }
+}
+
+async function updateStepName({
+  step,
+  name,
+  source,
+}: {
+  step: Step
+  name: string
+  source: 'panel' | 'navigation'
+}): Promise<void> {
+  const strategy = loadedStrategy.value
+
+  if (!strategy || stepBusy.value) {
+    return
+  }
+
+  if (source === 'panel') {
+    savingStep.value = true
+    stepError.value = ''
+    stepNotice.value = ''
+  } else {
+    stepOperation.value = 'rename'
+    stepNavigationError.value = ''
+    stepNavigationNotice.value = ''
+  }
 
   const result = await strategyController.updateStep({
     strategyId: strategy.id,
@@ -184,18 +314,196 @@ async function saveStep(name: string): Promise<void> {
   })
 
   savingStep.value = false
+  stepOperation.value = null
 
   if (disposed) {
     return
   }
 
   if (!result.strategy) {
-    stepError.value = result.errorKey ? t(result.errorKey) : t('strategies.errors.generic')
+    const message = errorMessage(result.errorKey)
+
+    if (source === 'panel') {
+      stepError.value = message
+    } else {
+      stepNavigationError.value = message
+      renameError.value = message
+    }
+
     return
   }
 
-  loadedStrategy.value = result.strategy
-  stepNotice.value = t('editor.stepSaved')
+  applyStrategy(result.strategy, source === 'panel' ? step.id : undefined)
+
+  if (source === 'panel') {
+    stepNotice.value = t('editor.stepSaved')
+  } else {
+    renameTarget.value = null
+    stepNavigationNotice.value = t('editor.stepNavigation.renamed')
+  }
+}
+
+async function saveStep(name: string): Promise<void> {
+  const step = currentStep.value
+
+  if (!step) {
+    return
+  }
+
+  await updateStepName({ step, name, source: 'panel' })
+}
+
+async function createStep(): Promise<void> {
+  const strategy = loadedStrategy.value
+
+  if (!strategy || stepBusy.value) {
+    return
+  }
+
+  const knownIds = new Set(strategy.steps.map((step) => step.id))
+
+  stepOperation.value = 'create'
+  stepNavigationError.value = ''
+  stepNavigationNotice.value = ''
+
+  const result = await strategyController.createStep({ strategyId: strategy.id })
+
+  stepOperation.value = null
+
+  if (disposed) {
+    return
+  }
+
+  if (!result.strategy) {
+    stepNavigationError.value = errorMessage(result.errorKey)
+    return
+  }
+
+  const added = result.strategy.steps.find((step) => !knownIds.has(step.id)) ?? null
+  const applied = applyStrategy(result.strategy, added?.id)
+
+  if (!applied && added) {
+    editorStore.selectStep(added.id)
+    showStepToEditor()
+  }
+
+  stepNavigationNotice.value = t('editor.stepNavigation.created')
+}
+
+async function duplicateStep(step: Step): Promise<void> {
+  const strategy = loadedStrategy.value
+
+  if (!strategy || stepBusy.value) {
+    return
+  }
+
+  const knownIds = new Set(strategy.steps.map((entry) => entry.id))
+
+  stepOperation.value = 'duplicate'
+  stepNavigationError.value = ''
+  stepNavigationNotice.value = ''
+
+  const result = await strategyController.duplicateStep({
+    strategyId: strategy.id,
+    stepId: step.id,
+  })
+
+  stepOperation.value = null
+
+  if (disposed) {
+    return
+  }
+
+  if (!result.strategy) {
+    stepNavigationError.value = errorMessage(result.errorKey)
+    return
+  }
+
+  const added = result.strategy.steps.find((entry) => !knownIds.has(entry.id)) ?? null
+  const applied = applyStrategy(result.strategy, added?.id)
+
+  if (!applied && added) {
+    editorStore.selectStep(added.id)
+    showStepToEditor()
+  }
+
+  stepNavigationNotice.value = t('editor.stepNavigation.duplicated')
+}
+
+async function confirmDeleteStep(): Promise<void> {
+  const strategy = loadedStrategy.value
+  const step = deleteTarget.value
+
+  if (!strategy || !step || stepBusy.value) {
+    return
+  }
+
+  stepOperation.value = 'delete'
+  stepNavigationError.value = ''
+  stepNavigationNotice.value = ''
+  deleteError.value = ''
+
+  const result = await strategyController.deleteStep({
+    strategyId: strategy.id,
+    stepId: step.id,
+  })
+
+  stepOperation.value = null
+
+  if (disposed) {
+    return
+  }
+
+  if (!result.strategy) {
+    deleteError.value = errorMessage(result.errorKey)
+    return
+  }
+
+  deleteTarget.value = null
+
+  applyStrategy(result.strategy)
+  stepNavigationNotice.value = t('editor.stepNavigation.deleted')
+}
+
+function openRenameDialog(step: Step): void {
+  renameTarget.value = step
+  renameName.value = step.name
+  renameError.value = ''
+  stepNavigationError.value = ''
+}
+
+function closeRenameDialog(): void {
+  renameTarget.value = null
+  renameName.value = ''
+  renameError.value = ''
+}
+
+async function submitRename(): Promise<void> {
+  const step = renameTarget.value
+  const name = renameName.value.trim()
+
+  if (!step) {
+    return
+  }
+
+  if (!name) {
+    renameError.value = t('editor.stepNameRequired')
+    return
+  }
+
+  renameError.value = ''
+  await updateStepName({ step, name, source: 'navigation' })
+}
+
+function openDeleteDialog(step: Step): void {
+  deleteTarget.value = step
+  deleteError.value = ''
+  stepNavigationError.value = ''
+}
+
+function closeDeleteDialog(): void {
+  deleteTarget.value = null
+  deleteError.value = ''
 }
 
 async function savePlayerColor(color: string): Promise<void> {
@@ -257,8 +565,7 @@ onMounted(async () => {
     }
 
     strategy = result.strategy
-    loadedStrategy.value = strategy
-    currentStepId.value = strategy.firstStep?.id ?? null
+    applyStrategy(strategy)
 
     if (!getMapDefinition(strategy.mapId)) {
       unsupportedMapId.value = strategy.mapId
@@ -274,8 +581,11 @@ onMounted(async () => {
 
   const instance = new Editor({
     strategy: strategy ?? undefined,
-    onPlayerPositionChange: editorStore.applyPlayerPositionChange,
+    onPlayerPositionChange: handlePlayerPositionChange,
     onPlayerSelect: togglePlayerSelection,
+    onStrategyUpdated: (updatedStrategyId) => {
+      void refreshStrategy(updatedStrategyId)
+    },
   })
 
   try {
@@ -292,6 +602,12 @@ onMounted(async () => {
   }
 
   editor = instance
+
+  const selected = editorStore.selectedStep
+
+  if (selected && selected.id !== strategy?.firstStep?.id) {
+    showStepToEditor()
+  }
 
   resizeObserver = new ResizeObserver(([entry]) => {
     if (!entry) {
@@ -315,38 +631,56 @@ onBeforeUnmount(() => {
 <template>
   <section class="editor-view">
     <div class="editor-view__workspace">
-      <div class="map-canvas">
-        <div
-          ref="host"
-          class="map-canvas__surface"
-          role="img"
-          :aria-label="t('editor.mapAreaLabel')"
+      <div class="editor-view__main">
+        <StepNavigation
+          class="editor-view__steps"
+          :steps="editorStore.steps"
+          :selected-step-id="editorStore.selectedStepId"
+          :busy="stepNavigationBusy"
+          :error="stepNavigationError"
+          :notice="stepNavigationNotice"
+          @select="selectStep"
+          @previous="selectPrevious"
+          @next="selectNext"
+          @add="createStep"
+          @rename="openRenameDialog"
+          @duplicate="duplicateStep"
+          @delete="openDeleteDialog"
         />
-        <p v-if="loadingStrategy" class="map-canvas__fallback" role="status">
-          {{ t('editor.loadingStrategy') }}
-        </p>
-        <p v-else-if="strategyError" class="map-canvas__fallback" role="alert">
-          {{ strategyError }}
-        </p>
-        <p v-if="renderFailed" class="map-canvas__fallback" role="alert">
-          {{ t('editor.canvasError') }}
-        </p>
 
-        <h1 v-if="mapName && !loadingStrategy && !strategyError" class="editor-view__map-name">
-          {{ mapName }}
-        </h1>
+        <div class="map-canvas">
+          <div
+            ref="host"
+            class="map-canvas__surface"
+            role="img"
+            :aria-label="t('editor.mapAreaLabel')"
+          />
+          <p v-if="loadingStrategy" class="map-canvas__fallback" role="status">
+            {{ t('editor.loadingStrategy') }}
+          </p>
+          <p v-else-if="strategyError" class="map-canvas__fallback" role="alert">
+            {{ strategyError }}
+          </p>
+          <p v-if="renderFailed" class="map-canvas__fallback" role="alert">
+            {{ t('editor.canvasError') }}
+          </p>
 
-        <div
-          v-if="noStrategyPlayer || showOfflineCallout"
-          class="editor-view__status"
-          :aria-live="noStrategyPlayer ? 'polite' : undefined"
-        >
-          <p v-if="noStrategyPlayer" class="editor-view__notice" role="status">
-            {{ t('editor.noStrategyPlayer') }}
-          </p>
-          <p v-if="showOfflineCallout" class="editor-view__callout" data-testid="callout-status">
-            {{ editorStore.calloutStatusFor(OFFLINE_PLAYER_ID) }}
-          </p>
+          <h1 v-if="mapName && !loadingStrategy && !strategyError" class="editor-view__map-name">
+            {{ mapName }}
+          </h1>
+
+          <div
+            v-if="noStrategyPlayer || showOfflineCallout"
+            class="editor-view__status"
+            :aria-live="noStrategyPlayer ? 'polite' : undefined"
+          >
+            <p v-if="noStrategyPlayer" class="editor-view__notice" role="status">
+              {{ t('editor.noStrategyPlayer') }}
+            </p>
+            <p v-if="showOfflineCallout" class="editor-view__callout" data-testid="callout-status">
+              {{ editorStore.calloutStatusFor(OFFLINE_PLAYER_ID) }}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -381,6 +715,65 @@ onBeforeUnmount(() => {
       "
       @close="closeBuyMenu"
     />
+
+    <Modal
+      v-if="renameTarget"
+      :title="t('editor.stepNavigation.renameTitle')"
+      @close="closeRenameDialog"
+    >
+      <form class="step-dialog" @submit.prevent="submitRename">
+        <Input
+          id="rename-step-name"
+          :label="t('editor.stepName')"
+          :model-value="renameName"
+          :error="renameError"
+          :disabled="stepBusy"
+          required
+          @update:model-value="renameName = $event"
+        />
+        <div class="step-dialog__actions">
+          <Button
+            :label="t('editor.stepNavigation.cancel')"
+            severity="secondary"
+            :disabled="stepBusy"
+            @click="closeRenameDialog"
+          />
+          <Button
+            type="submit"
+            :label="stepBusy ? t('editor.stepNavigation.saving') : t('editor.stepNavigation.save')"
+            :disabled="stepBusy || !renameName.trim()"
+          />
+        </div>
+      </form>
+    </Modal>
+
+    <Modal
+      v-if="deleteTarget"
+      :title="t('editor.stepNavigation.deleteTitle')"
+      @close="closeDeleteDialog"
+    >
+      <p class="step-dialog__confirmation">
+        {{ t('editor.stepNavigation.deleteConfirm', { name: deleteTarget.name }) }}
+      </p>
+      <p v-if="deleteError" class="step-dialog__error" role="alert">{{ deleteError }}</p>
+      <div class="step-dialog__actions">
+        <Button
+          :label="t('editor.stepNavigation.cancel')"
+          severity="secondary"
+          :disabled="stepBusy"
+          @click="closeDeleteDialog"
+        />
+        <Button
+          :label="
+            stepBusy ? t('editor.stepNavigation.deleting') : t('editor.stepNavigation.delete')
+          "
+          severity="danger"
+          :disabled="stepBusy"
+          data-testid="confirm-delete-step"
+          @click="confirmDeleteStep"
+        />
+      </div>
+    </Modal>
   </section>
 </template>
 
@@ -401,8 +794,20 @@ onBeforeUnmount(() => {
   min-height: 0;
 }
 
+.editor-view__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-view__steps {
+  flex: 0 0 auto;
+}
+
 .map-canvas {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -475,6 +880,29 @@ onBeforeUnmount(() => {
 .editor-view__notice {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
+}
+
+.step-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.step-dialog__confirmation {
+  margin: 0;
+  line-height: var(--line-height-relaxed);
+}
+
+.step-dialog__error {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-sm);
+}
+
+.step-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
 }
 
 @media (max-width: 900px) {

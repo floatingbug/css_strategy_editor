@@ -2,11 +2,11 @@ import { AppError } from '../../../types/errors.js';
 import model from '../models/index.js';
 import type {
     StrategyResponse,
-    StrategyStep,
     StrategyStepUpdateInput,
 } from '../types.js';
 import applyPlayerActions from './applyPlayerActions.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
+import recomputeFollowingSteps from './recomputeFollowingSteps.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateUtilities from './validateUtilities.js';
 
@@ -22,31 +22,6 @@ function validateStepInput(input: StrategyStepUpdateInput): { name: string; orde
     }
 
     return { name, order: input.order };
-}
-
-/**
- * Berechnet die Snapshots der Folgeschritte aus den Actions des geänderten
- * Schritts neu. Die Zustände sind abgeleitet und werden nicht manuell gepflegt.
- */
-function recomputeFollowingSteps(steps: readonly StrategyStep[], changedStepId: string): void {
-    const ordered = [...steps].sort((first, second) => first.order - second.order);
-    const index = ordered.findIndex((step) => step.id === changedStepId);
-
-    for (let position = index + 1; position < ordered.length; position += 1) {
-        const previous = ordered[position - 1];
-        const current = ordered[position];
-
-        if (!previous || !current || !previous.playerStates?.length) {
-            continue;
-        }
-
-        const { playerStates } = applyPlayerActions({
-            playerStates: previous.playerStates,
-            actions: previous.actions ?? [],
-        });
-
-        current.playerStates = playerStates;
-    }
 }
 
 /**

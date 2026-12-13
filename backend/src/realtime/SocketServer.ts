@@ -4,6 +4,7 @@ import config from '../config/index.js';
 import registerStrategyRealtime from '../features/strategy/realtime/index.js';
 import type { AppServer } from '../types/socket.js';
 import logger from '../utils/logger.js';
+import { setSocketServer } from './registry.js';
 import socketAuth from './socketAuth.js';
 
 /**
@@ -24,6 +25,7 @@ export default function createSocketServer(httpServer: HttpServer): AppServer {
     });
 
     io.use(socketAuth);
+    setSocketServer(io);
 
     io.on('connection', (socket) => {
         logger.debug({ socketId: socket.id, userId: socket.data.userId }, 'Socket connected');

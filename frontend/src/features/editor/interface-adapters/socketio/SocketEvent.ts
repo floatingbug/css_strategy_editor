@@ -5,6 +5,7 @@ import type { CalloutMatchType } from '../../application/models/CalloutMatchType
 export const SocketEvent = {
   JoinStrategy: 'strategy:join',
   LeaveStrategy: 'strategy:leave',
+  StrategyUpdated: 'strategy:updated',
   PlayerMove: 'player:move',
   PlayerMoveEnd: 'player:move:end',
   PlayerCalloutRequest: 'player:callout-request',
@@ -24,6 +25,10 @@ export interface SocketJoinStrategy {
 export interface SocketJoinResponse {
   readonly ok: boolean
   readonly error?: string
+}
+
+export interface SocketStrategyUpdated {
+  readonly strategyId: string
 }
 
 export interface SocketPlayerMove {
@@ -67,6 +72,7 @@ export interface SocketClientToServerEvents {
 }
 
 export interface SocketServerToClientEvents {
+  [SocketEvent.StrategyUpdated]: (payload: SocketStrategyUpdated) => void
   [SocketEvent.PlayerPositionUpdated]: (payload: SocketPlayerPositionUpdated) => void
   [SocketEvent.PlayerMoveRejected]: (payload: SocketPlayerMoveRejected) => void
 }

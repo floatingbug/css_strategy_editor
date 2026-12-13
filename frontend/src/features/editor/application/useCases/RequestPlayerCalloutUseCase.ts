@@ -10,8 +10,12 @@ export class RequestPlayerCalloutUseCase {
   constructor(
     private readonly port: StrategyRealtimePort,
     private readonly strategyId: string,
-    private readonly stepId: string,
+    private stepId: string,
   ) {}
+
+  setStepId(stepId: string): void {
+    this.stepId = stepId
+  }
 
   execute(playerId: string, position: Position): Promise<PlayerCallout | null> {
     return this.port.requestPlayerCallout({

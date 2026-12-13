@@ -927,6 +927,269 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(response.status, 404);
     });
 
+    await t.test('legt einen Folgeschritt aus den Actions des Vorgängers an', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload(),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const updated = await api(`/strategies/${created.body.id}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: {
+                name: 'Setup',
+                order: 0,
+                actions: [
+                    {
+                        type: 'buy_weapon',
+                        playerId: String(aliceId),
+                        weaponId: 'glock',
+                    },
+                ],
+            },
+        });
+
+        assert.equal(updated.status, 200, updated.text);
+
+        const response = await api(`/strategies/${created.body.id}/steps`, {
+            method: 'POST',
+            token: aliceToken,
+        });
+
+        assert.equal(response.status, 201, response.text);
+        assert.equal(response.body.steps.length, 2);
+
+        const added = response.body.steps[1];
+
+        assert.match(added.id, /^step-/);
+        assert.notEqual(added.id, 'step-1');
+        assert.equal(added.name, 'New Step');
+        assert.equal(added.order, 1);
+        assert.deepEqual(added.playerPositions, [
+            { playerId: String(aliceId), position: { x: 0.25, y: 0.45 } },
+        ]);
+        assert.deepEqual(added.botPositions, [
+            { botId: 'bot-1', position: { x: 0.75, y: 0.35 } },
+        ]);
+        assert.deepEqual(added.utilities, []);
+        assert.deepEqual(added.actions, []);
+
+        const state = added.playerStates.find(
+            (entry: { playerId: string }) => entry.playerId === String(aliceId)
+        );
+
+        assert.equal(state.money, 600);
+        assert.deepEqual(state.weapons, [
+            { weaponId: 'glock', ammoInMagazine: 20, ammoInReserve: 120 },
+        ]);
+        assert.equal(added.botStates.length, 1);
+    });
+
+    await t.test('dupliziert einen Schritt mit neuer ID und eigenen Utilities', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Execute',
+                        order: 0,
+                        playerPositions: [
+                            { playerId: String(aliceId), position: { x: 0.4, y: 0.6 } },
+                        ],
+                        botPositions: [],
+                        utilities: [
+                            {
+                                id: 'utility-1',
+                                type: 'smoke',
+                                position: { x: 0.2, y: 0.2 },
+                                playerId: String(aliceId),
+                            },
+                        ],
+                        actions: [
+                            {
+                                type: 'buy_utility',
+                                playerId: String(aliceId),
+                                utilityType: 'smoke',
+                            },
+                            {
+                                type: 'throw_utility',
+                                playerId: String(aliceId),
+                                utilityType: 'smoke',
+                                placedUtilityId: 'utility-1',
+                            },
+                        ],
+                    },
+                    {
+                        id: 'step-2',
+                        name: 'Plant',
+                        order: 1,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const response = await api(`/strategies/${created.body.id}/steps/step-1/duplicate`, {
+            method: 'POST',
+            token: aliceToken,
+        });
+
+        assert.equal(response.status, 201, response.text);
+        assert.equal(response.body.steps.length, 3);
+
+        const original = response.body.steps[0];
+        const duplicate = response.body.steps[1];
+        const following = response.body.steps[2];
+
+        assert.equal(original.id, 'step-1');
+        assert.equal(original.order, 0);
+        assert.equal(original.utilities[0].id, 'utility-1');
+        assert.match(duplicate.id, /^step-/);
+        assert.notEqual(duplicate.id, 'step-1');
+        assert.equal(duplicate.name, 'Execute Copy');
+        assert.equal(duplicate.order, 1);
+        assert.deepEqual(duplicate.playerPositions, original.playerPositions);
+        assert.notEqual(duplicate.utilities[0].id, 'utility-1');
+        assert.equal(duplicate.utilities[0].type, 'smoke');
+        assert.deepEqual(duplicate.utilities[0].position, { x: 0.2, y: 0.2 });
+        assert.equal(duplicate.actions[1].placedUtilityId, duplicate.utilities[0].id);
+        assert.equal(following.id, 'step-2');
+        assert.equal(following.order, 2);
+    });
+
+    await t.test('löscht einen Schritt und berechnet Reihenfolge und Zustände neu', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload({
+                steps: [
+                    {
+                        id: 'step-1',
+                        name: 'Setup',
+                        order: 0,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                    {
+                        id: 'step-2',
+                        name: 'Execute',
+                        order: 1,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                    {
+                        id: 'step-3',
+                        name: 'Plant',
+                        order: 2,
+                        playerPositions: [],
+                        botPositions: [],
+                        utilities: [],
+                    },
+                ],
+            }),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const updated = await api(`/strategies/${created.body.id}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: {
+                name: 'Setup',
+                order: 0,
+                actions: [
+                    {
+                        type: 'buy_weapon',
+                        playerId: String(aliceId),
+                        weaponId: 'glock',
+                    },
+                ],
+            },
+        });
+
+        assert.equal(updated.status, 200, updated.text);
+
+        const response = await api(`/strategies/${created.body.id}/steps/step-2`, {
+            method: 'DELETE',
+            token: aliceToken,
+        });
+
+        assert.equal(response.status, 200, response.text);
+        assert.deepEqual(
+            response.body.steps.map((step: { id: string; order: number }) => [
+                step.id,
+                step.order,
+            ]),
+            [
+                ['step-1', 0],
+                ['step-3', 1],
+            ]
+        );
+
+        const state = response.body.steps[1].playerStates.find(
+            (entry: { playerId: string }) => entry.playerId === String(aliceId)
+        );
+
+        assert.equal(state.money, 600);
+    });
+
+    await t.test('verhindert das Löschen des letzten Schritts', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload(),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const response = await api(`/strategies/${created.body.id}/steps/step-1`, {
+            method: 'DELETE',
+            token: aliceToken,
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('meldet unbekannte Schritte beim Duplizieren und Löschen als 404', async () => {
+        const duplicate = await api(`/strategies/${strategyId}/steps/step-9/duplicate`, {
+            method: 'POST',
+            token: aliceToken,
+        });
+        const deleted = await api(`/strategies/${strategyId}/steps/step-9`, {
+            method: 'DELETE',
+            token: aliceToken,
+        });
+
+        assert.equal(duplicate.status, 404);
+        assert.equal(deleted.status, 404);
+    });
+
+    await t.test('verlangt Authentifizierung für die Step-Verwaltung', async () => {
+        const created = await api(`/strategies/${strategyId}/steps`, { method: 'POST' });
+        const duplicated = await api(
+            `/strategies/${strategyId}/steps/step-1/duplicate`,
+            { method: 'POST' }
+        );
+        const deleted = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'DELETE',
+        });
+
+        assert.equal(created.status, 401);
+        assert.equal(duplicated.status, 401);
+        assert.equal(deleted.status, 401);
+    });
+
     await t.test('meldet fremdes Löschen als 404', async () => {
         const response = await api(`/strategies/${strategyId}`, {
             method: 'DELETE',

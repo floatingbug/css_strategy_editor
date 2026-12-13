@@ -76,6 +76,7 @@ const playersContainerMock = vi.hoisted(() => {
   const emitInitialPositions = vi.fn()
   const requestInitialCallouts = vi.fn()
   const setPlayerColor = vi.fn()
+  const applyStep = vi.fn()
 
   class PlayersContainer {
     static instances: PlayersContainer[] = []
@@ -86,6 +87,7 @@ const playersContainerMock = vi.hoisted(() => {
     readonly emitInitialPositions = emitInitialPositions
     readonly requestInitialCallouts = requestInitialCallouts
     readonly setPlayerColor = setPlayerColor
+    readonly applyStep = applyStep
 
     constructor(options: unknown) {
       this.options = options
@@ -100,6 +102,7 @@ const playersContainerMock = vi.hoisted(() => {
     emitInitialPositions,
     requestInitialCallouts,
     setPlayerColor,
+    applyStep,
   }
 })
 
@@ -119,6 +122,7 @@ import { Editor } from './Editor'
 function createRealtime() {
   const updatedListeners = new Set<(message: PlayerPositionUpdatedMessage) => void>()
   const rejectedListeners = new Set<() => void>()
+  const strategyListeners = new Set<(strategyId: string) => void>()
 
   const realtime: StrategyRealtimePort = {
     connect: vi.fn(),
@@ -141,10 +145,17 @@ function createRealtime() {
         rejectedListeners.delete(listener)
       }
     }),
+    onStrategyUpdated: vi.fn((listener) => {
+      strategyListeners.add(listener)
+
+      return () => {
+        strategyListeners.delete(listener)
+      }
+    }),
     requestPlayerCallout: vi.fn(async () => null),
   }
 
-  return { realtime, updatedListeners, rejectedListeners }
+  return { realtime, updatedListeners, rejectedListeners, strategyListeners }
 }
 
 function createHost(width = 800, height = 450): HTMLDivElement {
@@ -302,6 +313,44 @@ describe('Editor', () => {
     editor.setPlayerColor('player-1', '#38bdf8')
 
     expect(playersContainerMock.setPlayerColor).toHaveBeenCalledWith('player-1', '#38bdf8')
+  })
+
+  it('zeigt beim Step-Wechsel die Positionen des neuen Schritts', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const strategy = strategyEntity()
+    const editor = new Editor({ strategy, realtime })
+    const step = new Step('step-2', 'Execute', 2, [
+      new PlayerPosition('player-1', new Position(0.4, 0.6)),
+    ])
+
+    await editor.init(createHost())
+    vi.clearAllMocks()
+
+    editor.setStep(step)
+
+    expect(playersContainerMock.applyStep).toHaveBeenCalledWith(step)
+    expect(playersContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
+    expect(playersContainerMock.requestInitialCallouts).toHaveBeenCalledTimes(1)
+  })
+
+  it('meldet Strategieänderungen aus dem Realtime-Port', async () => {
+    mockRenderer()
+    const { realtime, strategyListeners } = createRealtime()
+    const onStrategyUpdated = vi.fn()
+    const editor = new Editor({ realtime, onStrategyUpdated })
+
+    await editor.init(createHost())
+
+    for (const listener of strategyListeners) {
+      listener('strategy-1')
+    }
+
+    expect(onStrategyUpdated).toHaveBeenCalledWith('strategy-1')
+
+    editor.destroy()
+
+    expect(strategyListeners.size).toBe(0)
   })
 
   it('platziert Spieler ohne Position auf den Spawn-Punkten der Seite', async () => {

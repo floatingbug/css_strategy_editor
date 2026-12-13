@@ -98,6 +98,22 @@ describe('SocketStrategyRealtimeAdapter', () => {
     })
   })
 
+  it('meldet Strategie-Updates aus dem Room', () => {
+    const { client, handlers } = createClient()
+    const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
+    const listener = vi.fn()
+
+    const unsubscribe = adapter.onStrategyUpdated(listener)
+
+    handlers.get(SocketEvent.StrategyUpdated)?.({ strategyId: 'strategy-1' } as never)
+
+    expect(listener).toHaveBeenCalledWith('strategy-1')
+
+    unsubscribe()
+
+    expect(handlers.has(SocketEvent.StrategyUpdated)).toBe(false)
+  })
+
   it('verbindet und tritt dem Room nach dem Connect bei', () => {
     const { client, connectHandlers } = createClient(false)
     const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')

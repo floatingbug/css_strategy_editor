@@ -8,6 +8,7 @@ import { Strategy } from '../../domain/entities/strategy/Strategy'
 import type {
   StrategyDtoLoader,
   StrategyPlayerSaver,
+  StrategyStepManager,
   StrategyStepSaver,
 } from '../gateways/StrategyApiGateway'
 import { StrategyController } from './StrategyController'
@@ -46,6 +47,11 @@ function createController() {
   const stepSaver: StrategyStepSaver = {
     updateStep: vi.fn(),
   }
+  const stepManager: StrategyStepManager = {
+    createStep: vi.fn(),
+    duplicateStep: vi.fn(),
+    deleteStep: vi.fn(),
+  }
   const playerSaver: StrategyPlayerSaver = {
     updatePlayer: vi.fn(),
   }
@@ -54,9 +60,10 @@ function createController() {
     new CreateStrategyEntityUseCase(),
     stepSaver,
     playerSaver,
+    stepManager,
   )
 
-  return { controller, loader, stepSaver, playerSaver }
+  return { controller, loader, stepSaver, stepManager, playerSaver }
 }
 
 describe('StrategyController', () => {
@@ -133,6 +140,66 @@ describe('StrategyController', () => {
       name: 'Execute',
       order: 2,
     })
+
+    expect(result.strategy).toBeNull()
+    expect(result.errorKey).toBe('strategies.errors.conflict')
+  })
+
+  it('legt einen Schritt an und erzeugt die Entity neu', async () => {
+    const { controller, stepManager } = createController()
+    const updated = strategyDto()
+
+    updated.steps.push({
+      id: 'step-2',
+      name: 'New Step',
+      order: 2,
+      playerPositions: [],
+      botPositions: [],
+      utilities: [],
+    })
+    vi.mocked(stepManager.createStep).mockResolvedValue(updated)
+
+    const result = await controller.createStep({ strategyId: 'strategy-1' })
+
+    expect(stepManager.createStep).toHaveBeenCalledWith('strategy-1')
+    expect(result.errorKey).toBeNull()
+    expect(result.strategy?.steps).toHaveLength(2)
+  })
+
+  it('dupliziert und löscht Schritte über das Gateway', async () => {
+    const { controller, stepManager } = createController()
+    const updated = strategyDto()
+
+    vi.mocked(stepManager.duplicateStep).mockResolvedValue(updated)
+    vi.mocked(stepManager.deleteStep).mockResolvedValue(updated)
+
+    const duplicated = await controller.duplicateStep({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+    })
+    const deleted = await controller.deleteStep({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+    })
+
+    expect(stepManager.duplicateStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+    })
+    expect(stepManager.deleteStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+    })
+    expect(duplicated.strategy).toBeInstanceOf(Strategy)
+    expect(deleted.strategy).toBeInstanceOf(Strategy)
+  })
+
+  it('mappt Fehler beim Anlegen eines Schritts auf einen Fehlerschlüssel', async () => {
+    const { controller, stepManager } = createController()
+
+    vi.mocked(stepManager.createStep).mockRejectedValue(new ApiError('conflict', 409, {}))
+
+    const result = await controller.createStep({ strategyId: 'strategy-1' })
 
     expect(result.strategy).toBeNull()
     expect(result.errorKey).toBe('strategies.errors.conflict')

@@ -1,3 +1,6 @@
+import { createStepApi } from '@/features/strategies/api/createStepApi'
+import { deleteStepApi } from '@/features/strategies/api/deleteStepApi'
+import { duplicateStepApi } from '@/features/strategies/api/duplicateStepApi'
 import { getStrategyApi } from '@/features/strategies/api/getStrategyApi'
 import { updatePlayerApi } from '@/features/strategies/api/updatePlayerApi'
 import { updateStepApi } from '@/features/strategies/api/updateStepApi'
@@ -19,6 +22,12 @@ export interface StrategyStepSaver {
   }): Promise<StrategyDto>
 }
 
+export interface StrategyStepManager {
+  createStep(strategyId: string): Promise<StrategyDto>
+  duplicateStep(input: { strategyId: string; stepId: string }): Promise<StrategyDto>
+  deleteStep(input: { strategyId: string; stepId: string }): Promise<StrategyDto>
+}
+
 export interface StrategyPlayerSaver {
   updatePlayer(input: {
     strategyId: string
@@ -31,7 +40,7 @@ export interface StrategyPlayerSaver {
  * Kapselt den HTTP-Zugriff auf eine einzelne Strategie.
  */
 export class StrategyApiGateway
-  implements StrategyDtoLoader, StrategyStepSaver, StrategyPlayerSaver
+  implements StrategyDtoLoader, StrategyStepSaver, StrategyStepManager, StrategyPlayerSaver
 {
   loadStrategyDto(strategyId: string): Promise<StrategyDto> {
     return getStrategyApi(strategyId)
@@ -47,6 +56,24 @@ export class StrategyApiGateway
     payload: StrategyStepUpdateRequest
   }): Promise<StrategyDto> {
     return updateStepApi(strategyId, stepId, payload)
+  }
+
+  createStep(strategyId: string): Promise<StrategyDto> {
+    return createStepApi(strategyId)
+  }
+
+  duplicateStep({
+    strategyId,
+    stepId,
+  }: {
+    strategyId: string
+    stepId: string
+  }): Promise<StrategyDto> {
+    return duplicateStepApi(strategyId, stepId)
+  }
+
+  deleteStep({ strategyId, stepId }: { strategyId: string; stepId: string }): Promise<StrategyDto> {
+    return deleteStepApi(strategyId, stepId)
   }
 
   updatePlayer({

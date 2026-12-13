@@ -17,4 +17,5 @@ export interface StrategyRealtimePort {
   requestPlayerCallout(message: MovePlayerMessage): Promise<PlayerCallout | null>
   onPlayerPositionUpdated(listener: (message: PlayerPositionUpdatedMessage) => void): () => void
   onPlayerMoveRejected(listener: (message: PlayerMoveRejectedMessage) => void): () => void
+  onStrategyUpdated(listener: (strategyId: string) => void): () => void
 }

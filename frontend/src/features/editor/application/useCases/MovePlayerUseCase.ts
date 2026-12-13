@@ -14,9 +14,13 @@ export class MovePlayerUseCase {
   constructor(
     private readonly port: StrategyRealtimePort,
     private readonly strategyId: string,
-    private readonly stepId: string,
+    private stepId: string,
     private readonly now: () => number = () => Date.now(),
   ) {}
+
+  setStepId(stepId: string): void {
+    this.stepId = stepId
+  }
 
   /**
    * Sendet eine gedrosselte Vorschau. Gibt `false` zurück, wenn die

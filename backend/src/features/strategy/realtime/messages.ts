@@ -4,6 +4,7 @@ import type { StrategyPosition } from '../types.js';
 export const SocketEvent = {
     JoinStrategy: 'strategy:join',
     LeaveStrategy: 'strategy:leave',
+    StrategyUpdated: 'strategy:updated',
     PlayerMove: 'player:move',
     PlayerMoveEnd: 'player:move:end',
     PlayerCalloutRequest: 'player:callout-request',
@@ -12,6 +13,10 @@ export const SocketEvent = {
 } as const;
 
 export interface StrategyRoomPayload {
+    strategyId: string;
+}
+
+export interface StrategyUpdatedPayload {
     strategyId: string;
 }
 
@@ -61,6 +66,7 @@ export interface ClientToServerEvents {
 }
 
 export interface ServerToClientEvents {
+    [SocketEvent.StrategyUpdated]: (payload: StrategyUpdatedPayload) => void;
     [SocketEvent.PlayerPositionUpdated]: (payload: PlayerPositionUpdatedPayload) => void;
     [SocketEvent.PlayerMoveRejected]: (payload: PlayerMoveRejectedPayload) => void;
 }

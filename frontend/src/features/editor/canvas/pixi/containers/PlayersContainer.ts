@@ -8,6 +8,7 @@ import type { ApplyPlayerPositionUpdateUseCase } from '../../../application/useC
 import type { MovePlayerUseCase } from '../../../application/useCases/MovePlayerUseCase'
 import type { RequestPlayerCalloutUseCase } from '../../../application/useCases/RequestPlayerCalloutUseCase'
 import type { Player } from '../../../domain/entities/player/Player'
+import type { Step } from '../../../domain/entities/strategy/Step'
 import { PlayerController } from '../../../interface-adapters/controllers/PlayerController'
 import type { MapViewport } from '../MapViewport'
 import { PlayerContainer } from './PlayerContainer'
@@ -98,6 +99,16 @@ export class PlayersContainer extends Container {
 
   setPlayerColor(playerId: string, color: string): void {
     this.containers.get(playerId)?.setColor(color)
+  }
+
+  applyStep(step: Step | null): void {
+    for (const [playerId, controller] of this.controllers) {
+      const position =
+        (step?.playerPositions ?? []).find((entry) => entry.playerId === playerId)?.position ?? null
+
+      controller.applyStepPosition(position)
+      this.containers.get(playerId)?.showPosition(position)
+    }
   }
 
   emitInitialPositions(): void {

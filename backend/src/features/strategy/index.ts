@@ -10,11 +10,29 @@ router.post('/', authUser, ...openApiMiddleware, controller.createStrategy);
 router.get('/:strategyId', authUser, ...openApiMiddleware, controller.getStrategy);
 router.put('/:strategyId', authUser, ...openApiMiddleware, controller.updateStrategy);
 router.delete('/:strategyId', authUser, ...openApiMiddleware, controller.deleteStrategy);
+router.post(
+    '/:strategyId/steps',
+    authUser,
+    ...openApiMiddleware,
+    controller.createStep
+);
 router.patch(
     '/:strategyId/steps/:stepId',
     authUser,
     ...openApiMiddleware,
     controller.updateStep
+);
+router.delete(
+    '/:strategyId/steps/:stepId',
+    authUser,
+    ...openApiMiddleware,
+    controller.deleteStep
+);
+router.post(
+    '/:strategyId/steps/:stepId/duplicate',
+    authUser,
+    ...openApiMiddleware,
+    controller.duplicateStep
 );
 router.patch(
     '/:strategyId/players/:playerId',

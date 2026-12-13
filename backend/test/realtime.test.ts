@@ -18,6 +18,7 @@ import type {
     PlayerMoveRejectedPayload,
     PlayerPositionUpdatedPayload,
     ServerToClientEvents,
+    StrategyUpdatedPayload,
 } from '../src/features/strategy/realtime/messages.js';
 
 const { startTestServer } = testServerModule;
@@ -360,6 +361,39 @@ test('Realtime-Spielerpositionen', async (t: TestContext) => {
         }
         finally {
             close(socket);
+        }
+    });
+
+    await t.test('meldet gemeinsame Step-Änderungen an alle Clients im Room', async () => {
+        const sender = await connect(aliceToken);
+        const receiver = await connect(aliceToken);
+
+        try {
+            assert.deepEqual(await join(sender), { ok: true });
+            assert.deepEqual(await join(receiver), { ok: true });
+
+            const senderUpdate = waitForEvent<StrategyUpdatedPayload>(
+                sender,
+                'strategy:updated'
+            );
+            const receiverUpdate = waitForEvent<StrategyUpdatedPayload>(
+                receiver,
+                'strategy:updated'
+            );
+
+            const response = await api(`/strategies/${strategyId}/steps`, {
+                method: 'POST',
+                token: aliceToken,
+            });
+
+            assert.equal(response.status, 201, response.text);
+
+            for (const update of await Promise.all([senderUpdate, receiverUpdate])) {
+                assert.equal(update.strategyId, strategyId);
+            }
+        }
+        finally {
+            close(sender, receiver);
         }
     });
 

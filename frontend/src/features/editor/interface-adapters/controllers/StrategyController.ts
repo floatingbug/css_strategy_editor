@@ -1,17 +1,19 @@
 import { getStrategyErrorKey } from '@/features/strategies/services/strategyErrors'
+import type { Strategy as StrategyDto } from '@/shared/api/types'
 
 import type { LoadStrategyResult } from '../../application/models/LoadStrategyResult'
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type {
   StrategyDtoLoader,
   StrategyPlayerSaver,
+  StrategyStepManager,
   StrategyStepSaver,
 } from '../gateways/StrategyApiGateway'
 import { toStrategyData } from '../mappers/toStrategyData'
 
 /**
  * Orchestriert das Laden, Mappen und Erzeugen der Strategy-Entity sowie das
- * Speichern einzelner Schritt- und Spieler-Eigenschaften.
+ * Speichern von Schritt- und Spieler-Eigenschaften.
  */
 export class StrategyController {
   constructor(
@@ -19,15 +21,12 @@ export class StrategyController {
     private readonly createStrategyEntityUseCase: CreateStrategyEntityUseCase,
     private readonly strategyStepSaver: StrategyStepSaver,
     private readonly strategyPlayerSaver: StrategyPlayerSaver,
+    private readonly strategyStepManager: StrategyStepManager,
   ) {}
 
   async loadStrategy(strategyId: string): Promise<LoadStrategyResult> {
     try {
-      const strategyDto = await this.strategyDtoLoader.loadStrategyDto(strategyId)
-      const strategyData = toStrategyData(strategyDto)
-      const strategy = this.createStrategyEntityUseCase.execute(strategyData)
-
-      return { strategy, errorKey: null }
+      return await this.toResult(this.strategyDtoLoader.loadStrategyDto(strategyId))
     } catch (error) {
       return { strategy: null, errorKey: getStrategyErrorKey(error) }
     }
@@ -45,15 +44,49 @@ export class StrategyController {
     order: number
   }): Promise<LoadStrategyResult> {
     try {
-      const strategyDto = await this.strategyStepSaver.updateStep({
-        strategyId,
-        stepId,
-        payload: { name, order },
-      })
-      const strategyData = toStrategyData(strategyDto)
-      const strategy = this.createStrategyEntityUseCase.execute(strategyData)
+      return await this.toResult(
+        this.strategyStepSaver.updateStep({
+          strategyId,
+          stepId,
+          payload: { name, order },
+        }),
+      )
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
 
-      return { strategy, errorKey: null }
+  async createStep({ strategyId }: { strategyId: string }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(this.strategyStepManager.createStep(strategyId))
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async duplicateStep({
+    strategyId,
+    stepId,
+  }: {
+    strategyId: string
+    stepId: string
+  }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(this.strategyStepManager.duplicateStep({ strategyId, stepId }))
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async deleteStep({
+    strategyId,
+    stepId,
+  }: {
+    strategyId: string
+    stepId: string
+  }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(this.strategyStepManager.deleteStep({ strategyId, stepId }))
     } catch (error) {
       return { strategy: null, errorKey: getStrategyErrorKey(error) }
     }
@@ -69,17 +102,22 @@ export class StrategyController {
     color: string
   }): Promise<LoadStrategyResult> {
     try {
-      const strategyDto = await this.strategyPlayerSaver.updatePlayer({
-        strategyId,
-        playerId,
-        payload: { color },
-      })
-      const strategyData = toStrategyData(strategyDto)
-      const strategy = this.createStrategyEntityUseCase.execute(strategyData)
-
-      return { strategy, errorKey: null }
+      return await this.toResult(
+        this.strategyPlayerSaver.updatePlayer({
+          strategyId,
+          playerId,
+          payload: { color },
+        }),
+      )
     } catch (error) {
       return { strategy: null, errorKey: getStrategyErrorKey(error) }
     }
+  }
+
+  private async toResult(strategyDto: Promise<StrategyDto>) {
+    const strategyData = toStrategyData(await strategyDto)
+    const strategy = this.createStrategyEntityUseCase.execute(strategyData)
+
+    return { strategy, errorKey: null }
   }
 }

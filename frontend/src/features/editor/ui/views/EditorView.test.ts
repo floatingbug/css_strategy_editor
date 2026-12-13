@@ -20,15 +20,29 @@ const routeMock = vi.hoisted(() => ({
 const strategyControllerMock = vi.hoisted(() => {
   const loadStrategy = vi.fn()
   const updateStep = vi.fn()
+  const createStep = vi.fn()
+  const duplicateStep = vi.fn()
+  const deleteStep = vi.fn()
   const updatePlayer = vi.fn()
 
   class StrategyController {
     readonly loadStrategy = loadStrategy
     readonly updateStep = updateStep
+    readonly createStep = createStep
+    readonly duplicateStep = duplicateStep
+    readonly deleteStep = deleteStep
     readonly updatePlayer = updatePlayer
   }
 
-  return { StrategyController, loadStrategy, updateStep, updatePlayer }
+  return {
+    StrategyController,
+    loadStrategy,
+    updateStep,
+    createStep,
+    duplicateStep,
+    deleteStep,
+    updatePlayer,
+  }
 })
 
 vi.mock('vue-router', () => ({
@@ -44,6 +58,7 @@ const editorMock = vi.hoisted(() => {
   const resize = vi.fn()
   const destroy = vi.fn()
   const setPlayerColor = vi.fn()
+  const setStep = vi.fn()
 
   class Editor {
     static instances: Editor[] = []
@@ -52,11 +67,13 @@ const editorMock = vi.hoisted(() => {
     readonly resize = resize
     readonly destroy = destroy
     readonly setPlayerColor = setPlayerColor
+    readonly setStep = setStep
 
     readonly options: {
       strategy?: Strategy
       onPlayerPositionChange?: (change: PlayerPositionChange) => void
       onPlayerSelect?: (playerId: string) => void
+      onStrategyUpdated?: (strategyId: string) => void
     }
 
     constructor(
@@ -64,6 +81,7 @@ const editorMock = vi.hoisted(() => {
         strategy?: Strategy
         onPlayerPositionChange?: (change: PlayerPositionChange) => void
         onPlayerSelect?: (playerId: string) => void
+        onStrategyUpdated?: (strategyId: string) => void
       } = {},
     ) {
       this.options = options
@@ -71,7 +89,7 @@ const editorMock = vi.hoisted(() => {
     }
   }
 
-  return { Editor, init, resize, destroy, setPlayerColor }
+  return { Editor, init, resize, destroy, setPlayerColor, setStep }
 })
 
 vi.mock('../../canvas/Editor', () => ({
@@ -151,6 +169,9 @@ describe('EditorView', () => {
       errorKey: 'editor.strategyLoadFailed',
     })
     strategyControllerMock.updateStep.mockReset()
+    strategyControllerMock.createStep.mockReset()
+    strategyControllerMock.duplicateStep.mockReset()
+    strategyControllerMock.deleteStep.mockReset()
     strategyControllerMock.updatePlayer.mockReset()
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
@@ -606,6 +627,250 @@ describe('EditorView', () => {
     expect(wrapper.get('[data-testid="callout-status-player-2"]').text()).toContain(
       i18n.global.t('editor.nearestCalloutDetected', { name: 'BombsiteA' }),
     )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt die Step-Navigation und wechselt die Karte auf den gewählten Schritt', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="step-position"]').text()).toBe('1 / 2')
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup')
+
+    await wrapper.findAll('.step-item__select')[1]!.trigger('click')
+
+    const selected = strategy.steps.find((step) => step.id === 'step-2')
+
+    expect(editorMock.setStep).toHaveBeenCalledWith(selected)
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Execute')
+    expect(strategyControllerMock.updateStep).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('wechselt mit Previous und Next zwischen den Schritten', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="previous-step"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('[data-testid="next-step"]').trigger('click')
+
+    expect(wrapper.get('[data-testid="step-position"]').text()).toBe('2 / 2')
+    expect(wrapper.get('[data-testid="next-step"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('[data-testid="previous-step"]').trigger('click')
+
+    expect(wrapper.get('[data-testid="step-position"]').text()).toBe('1 / 2')
+
+    wrapper.unmount()
+  })
+
+  it('legt einen Schritt an und wählt ihn aus', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const added = new Step('step-3', 'New Step', 3)
+    const strategy = strategyEntity()
+    const updated = strategyEntity({
+      steps: [...strategy.steps, added],
+    })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.createStep.mockResolvedValue({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="add-step"]').trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.createStep).toHaveBeenCalledWith({ strategyId: 'strategy-1' })
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('New Step')
+    expect(wrapper.get('[data-testid="step-position"]').text()).toBe('3 / 3')
+    expect(wrapper.text()).toContain(i18n.global.t('editor.stepNavigation.created'))
+
+    wrapper.unmount()
+  })
+
+  it('behält verschobene Spielerpositionen beim Step-Wechsel', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+    const moved = new Position(0.55, 0.65)
+
+    options.onPlayerPositionChange?.({
+      playerId: 'player-1',
+      position: moved,
+      callout: 'Middle',
+      calloutMatchType: 'exact',
+    })
+    await wrapper.vm.$nextTick()
+
+    await wrapper.findAll('.step-item__select')[1]!.trigger('click')
+    await wrapper.findAll('.step-item__select')[0]!.trigger('click')
+
+    const lastStep = editorMock.setStep.mock.calls.at(-1)?.[0] as Step
+
+    expect(lastStep.id).toBe('step-1')
+    expect(lastStep.playerPositions.find((entry) => entry.playerId === 'player-1')?.position).toBe(
+      moved,
+    )
+
+    wrapper.unmount()
+  })
+
+  it('dupliziert einen Schritt über das Kontextmenü und wählt die Kopie aus', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+    const copy = new Step('step-1-copy', 'Setup Copy', 2)
+    const updated = strategyEntity({
+      steps: [
+        new Step('step-2', 'Execute', 3, [new PlayerPosition('player-2', new Position(0.8, 0.2))]),
+        new Step('step-1', 'Setup', 1, [new PlayerPosition('player-1', new Position(0.25, 0.75))]),
+        copy,
+      ],
+    })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.duplicateStep.mockResolvedValue({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.findAll('.step-item__menu-trigger')[0]!.trigger('click')
+    await wrapper.findAll('[role="menuitem"]')[1]!.trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.duplicateStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+    })
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup Copy')
+
+    wrapper.unmount()
+  })
+
+  it('löscht einen Schritt nach Bestätigung und setzt eine gültige Auswahl', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+    const updated = strategyEntity({
+      steps: [
+        new Step('step-1', 'Setup', 1, [new PlayerPosition('player-1', new Position(0.25, 0.75))]),
+      ],
+    })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.deleteStep.mockResolvedValue({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.findAll('.step-item__select')[1]!.trigger('click')
+    await wrapper.findAll('.step-item__menu-trigger')[1]!.trigger('click')
+    await wrapper.findAll('[role="menuitem"]')[2]!.trigger('click')
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      i18n.global.t('editor.stepNavigation.deleteTitle'),
+    )
+
+    await wrapper.get('[data-testid="confirm-delete-step"]').trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.deleteStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-2',
+    })
+    expect(wrapper.get('[data-testid="step-position"]').text()).toBe('1 / 1')
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup')
+
+    wrapper.unmount()
+  })
+
+  it('benennt einen nicht ausgewählten Schritt um, ohne die Auswahl zu ändern', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+    const updated = strategyEntity({
+      steps: [
+        new Step('step-2', 'Execute neu', 2, [
+          new PlayerPosition('player-2', new Position(0.8, 0.2)),
+        ]),
+        new Step('step-1', 'Setup', 1, [new PlayerPosition('player-1', new Position(0.25, 0.75))]),
+      ],
+    })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.updateStep.mockResolvedValue({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.findAll('.step-item__menu-trigger')[1]!.trigger('click')
+    await wrapper.findAll('[role="menuitem"]')[0]!.trigger('click')
+    await wrapper.get('#rename-step-name').setValue('Execute neu')
+    await wrapper.get('form.step-dialog').trigger('submit')
+    await flushPromises()
+
+    expect(strategyControllerMock.updateStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-2',
+      name: 'Execute neu',
+      order: 2,
+    })
+    expect(wrapper.get('[data-testid="step-position"]').text()).toBe('1 / 2')
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup')
+
+    wrapper.unmount()
+  })
+
+  it('wählt nach einem Realtime-Update eine gültige Auswahl, wenn der Schritt gelöscht wurde', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+    const updated = strategyEntity({
+      steps: [
+        new Step('step-1', 'Setup', 1, [new PlayerPosition('player-1', new Position(0.25, 0.75))]),
+      ],
+    })
+
+    strategyControllerMock.loadStrategy
+      .mockResolvedValueOnce({ strategy, errorKey: null })
+      .mockResolvedValueOnce({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.findAll('.step-item__select')[1]!.trigger('click')
+
+    editorMock.Editor.instances[0]!.options.onStrategyUpdated?.('strategy-1')
+    await flushPromises()
+
+    expect(strategyControllerMock.loadStrategy).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-testid="step-position"]').text()).toBe('1 / 1')
+    expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup')
 
     wrapper.unmount()
   })

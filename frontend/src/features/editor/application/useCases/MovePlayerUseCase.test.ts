@@ -17,6 +17,7 @@ function createPort() {
     commitPlayerMove,
     onPlayerPositionUpdated: vi.fn(() => () => undefined),
     onPlayerMoveRejected: vi.fn(() => () => undefined),
+    onStrategyUpdated: vi.fn(() => () => undefined),
     requestPlayerCallout: vi.fn(async () => null),
   }
 
@@ -70,5 +71,15 @@ describe('MovePlayerUseCase', () => {
       playerId: 'player-1',
       position,
     })
+  })
+
+  it('verwendet nach einem Step-Wechsel die neue Schritt-ID', () => {
+    const { port, commitPlayerMove } = createPort()
+    const useCase = new MovePlayerUseCase(port, 'strategy-1', 'step-1')
+
+    useCase.setStepId('step-2')
+    useCase.commit('player-1', new Position(0.7, 0.8))
+
+    expect(commitPlayerMove).toHaveBeenCalledWith(expect.objectContaining({ stepId: 'step-2' }))
   })
 })

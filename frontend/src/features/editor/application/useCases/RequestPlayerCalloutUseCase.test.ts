@@ -15,6 +15,7 @@ function createPort() {
     commitPlayerMove: vi.fn(),
     onPlayerPositionUpdated: vi.fn(() => () => undefined),
     onPlayerMoveRejected: vi.fn(() => () => undefined),
+    onStrategyUpdated: vi.fn(() => () => undefined),
     requestPlayerCallout,
   }
 

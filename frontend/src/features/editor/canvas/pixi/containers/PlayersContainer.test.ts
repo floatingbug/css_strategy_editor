@@ -4,6 +4,8 @@ import type { ApplyPlayerPositionUpdateUseCase } from '../../../application/useC
 import type { MovePlayerUseCase } from '../../../application/useCases/MovePlayerUseCase'
 import type { RequestPlayerCalloutUseCase } from '../../../application/useCases/RequestPlayerCalloutUseCase'
 import { Player } from '../../../domain/entities/player/Player'
+import { Step } from '../../../domain/entities/strategy/Step'
+import { PlayerPosition } from '../../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../../domain/valueObjects/Position'
 import type { MapViewport } from '../MapViewport'
 
@@ -40,6 +42,7 @@ const playerControllerMock = vi.hoisted(() => {
     readonly requestInitialCallout = vi.fn()
     readonly applyPlayerPositionUpdate = vi.fn()
     readonly applyPlayerMoveRejected = vi.fn()
+    readonly applyStepPosition = vi.fn()
 
     constructor(options: unknown) {
       this.options = options
@@ -161,6 +164,41 @@ describe('PlayersContainer', () => {
     expect(playerContainerMock.PlayerContainer.instances[0]!.setColor).toHaveBeenCalledWith(
       '#38bdf8',
     )
+  })
+
+  it('übernimmt die Positionen eines Schritts', () => {
+    const { container } = createContainer()
+    const position = new Position(0.4, 0.6)
+    const step = new Step('step-2', 'Execute', 2, [new PlayerPosition('player-1', position)])
+
+    container.applyStep(step)
+
+    expect(
+      playerControllerMock.PlayerController.instances[0]!.applyStepPosition,
+    ).toHaveBeenCalledWith(position)
+    expect(playerContainerMock.PlayerContainer.instances[0]!.showPosition).toHaveBeenCalledWith(
+      position,
+    )
+    expect(
+      playerControllerMock.PlayerController.instances[1]!.applyStepPosition,
+    ).toHaveBeenCalledWith(null)
+    expect(playerContainerMock.PlayerContainer.instances[1]!.showPosition).toHaveBeenCalledWith(
+      null,
+    )
+  })
+
+  it('blendet alle Spieler aus, wenn kein Schritt ausgewählt ist', () => {
+    const { container } = createContainer()
+
+    container.applyStep(null)
+
+    for (const controller of playerControllerMock.PlayerController.instances) {
+      expect(controller.applyStepPosition).toHaveBeenCalledWith(null)
+    }
+
+    for (const playerContainer of playerContainerMock.PlayerContainer.instances) {
+      expect(playerContainer.showPosition).toHaveBeenCalledWith(null)
+    }
   })
 
   it('meldet, ob ein Spieler noch platziert werden kann', () => {

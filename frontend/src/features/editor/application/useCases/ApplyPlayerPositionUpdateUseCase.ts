@@ -11,8 +11,12 @@ import type { PlayerPositionUpdatedMessage } from '../models/PlayerPositionUpdat
 export class ApplyPlayerPositionUpdateUseCase {
   constructor(
     private readonly strategyId: string,
-    private readonly stepId: string,
+    private stepId: string,
   ) {}
+
+  setStepId(stepId: string): void {
+    this.stepId = stepId
+  }
 
   matches(playerId: string, message: PlayerMoveContext): boolean {
     return (

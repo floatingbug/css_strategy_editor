@@ -69,11 +69,16 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
 - `playerStates`, `botStates` und `actions` sind im API-Vertrag optional, damit
   ältere Clients weiterhin Steps ohne Zustände senden können. Der Server füllt
   fehlende Zustände beim Anlegen und Aktualisieren automatisch.
-- Step anlegen/löschen/umsortieren ist noch nicht als API-Endpunkt vorhanden.
-  Die serverseitige Neuberechnung der Folgeschritte greift, sobald mehrere
-  Steps existieren.
-- Die Realtime-Synchronisation überträgt weiterhin nur Spielerpositionen.
+- Step anlegen, duplizieren und löschen sind über
+  `POST /strategies/{id}/steps`,
+  `POST /strategies/{id}/steps/{stepId}/duplicate` und
+  `DELETE /strategies/{id}/steps/{stepId}` verfügbar. Der letzte verbleibende
+  Schritt kann nicht gelöscht werden.
+- Die Realtime-Synchronisation überträgt weiterhin Spielerpositionen. Zusätzlich
+  meldet `strategy:updated` gemeinsame Step-Änderungen; die Clients laden den
+  aktuellen Stand anschließend über die HTTP-API. Die lokale Step-Auswahl wird
+  nicht synchronisiert.
 - Das Kaufmenü im Editor zeigt Budget und Inventar aus dem aktuellen Step,
   speichert die Auswahl aber noch nicht. Die Persistenz soll über
-  Kauf-Actions erfolgen, sobald die Step-Verwaltung und der sichtbare
-  Folgezustand im Editor umgesetzt sind.
+  Kauf-Actions erfolgen, sobald der sichtbare Folgezustand im Editor weiter
+  ausgebaut ist.

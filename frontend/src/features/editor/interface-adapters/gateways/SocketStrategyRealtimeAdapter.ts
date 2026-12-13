@@ -11,6 +11,7 @@ import type {
   SocketPlayerMoveRejected,
   SocketPlayerPositionUpdated,
   SocketPosition,
+  SocketStrategyUpdated,
 } from '../socketio/SocketEvent'
 
 function toSocketPosition(position: Position): SocketPosition {
@@ -196,6 +197,12 @@ export class SocketStrategyRealtimeAdapter implements StrategyRealtimePort {
         position: payload.position ? new Position(payload.position.x, payload.position.y) : null,
         reason: payload.reason,
       })
+    })
+  }
+
+  onStrategyUpdated(listener: (strategyId: string) => void): () => void {
+    return this.client.on(SocketEvent.StrategyUpdated, (payload: SocketStrategyUpdated) => {
+      listener(payload.strategyId)
     })
   }
 }

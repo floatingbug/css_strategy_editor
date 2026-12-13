@@ -30,6 +30,7 @@ function createPort() {
     commitPlayerMove,
     onPlayerPositionUpdated: vi.fn(() => () => undefined),
     onPlayerMoveRejected: vi.fn(() => () => undefined),
+    onStrategyUpdated: vi.fn(() => () => undefined),
     requestPlayerCallout,
   }
 
@@ -232,6 +233,25 @@ describe('PlayerController', () => {
 
     expect(position?.x).toBeCloseTo(0.2)
     expect(controller.getPosition()?.x).toBeCloseTo(0.2)
+  })
+
+  it('setzt die Position aus dem angezeigten Schritt', () => {
+    const { controller } = createController()
+    const position = new Position(0.7, 0.3)
+
+    controller.applyStepPosition(position)
+
+    expect(controller.getPosition()).toBe(position)
+    expect(controller.getConfirmedPosition()).toBe(position)
+  })
+
+  it('blendet die Position aus, wenn der Schritt keine enthält', () => {
+    const { controller } = createController()
+
+    controller.applyStepPosition(null)
+
+    expect(controller.getPosition()).toBeNull()
+    expect(controller.getConfirmedPosition()).toBeNull()
   })
 
   it('ignoriert Ablehnungen für andere Schritte', () => {
