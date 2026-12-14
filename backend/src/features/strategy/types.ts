@@ -31,7 +31,7 @@ export interface StrategyPlayerPosition {
 
 export interface StrategyBotPosition {
     botId: string;
-    position: StrategyPosition;
+    position: StrategyPosition | null;
 }
 
 export type StrategyUtilityType = 'smoke' | 'flashbang' | 'he' | 'molotov' | 'incendiary' | 'decoy';
@@ -203,6 +203,14 @@ export interface StrategyStepUpdateInput {
 
 export interface StrategyPlayerUpdateInput {
     color?: string;
+}
+
+export interface StrategyBotCreateInput {
+    name: string;
+}
+
+export interface StrategyBotUpdateInput {
+    name: string;
 }
 
 export interface StrategyDocument {

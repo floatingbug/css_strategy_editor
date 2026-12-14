@@ -285,7 +285,7 @@ test('Strategy-API', async (t: TestContext) => {
                 name: 'Setup',
                 order: 0,
                 playerPositions: [{ playerId: String(aliceId), position: null }],
-                botPositions: [],
+                botPositions: [{ botId: 'bot-1', position: null }],
                 playerStates: [
                     {
                         playerId: String(aliceId),

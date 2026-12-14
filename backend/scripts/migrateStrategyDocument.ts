@@ -135,6 +135,12 @@ export default function migrateStrategyDocument(document: LegacyStrategyDocument
             ? step.botStates.map(normalizeBotState)
             : document.bots.map((bot) => createBotState(bot.id));
 
+        const botPositions = document.bots.map((bot) => {
+            const existing = (step.botPositions ?? []).find((entry) => entry.botId === bot.id);
+
+            return existing ?? { botId: bot.id, position: null };
+        });
+
         const utilities: StrategyUtility[] = (step.utilities ?? []).map((utility) => ({
             ...utility,
             type: normalizeUtilityType(utility.type),
@@ -142,6 +148,7 @@ export default function migrateStrategyDocument(document: LegacyStrategyDocument
 
         return {
             ...step,
+            botPositions,
             playerStates,
             botStates,
             utilities,
