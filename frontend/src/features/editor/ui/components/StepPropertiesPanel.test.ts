@@ -22,8 +22,6 @@ interface PanelProps {
     id: string
     name: string
     status: string
-    x: number | null
-    y: number | null
   }[]
   botError?: string
   botNotice?: string
@@ -50,7 +48,7 @@ function mountPanel(overrides: Partial<PanelProps> = {}) {
           state: null,
         },
       ],
-      botRows: [{ id: 'bot-1', name: 'CT 1', status: 'Callout: Middle', x: 0.75, y: 0.35 }],
+      botRows: [{ id: 'bot-1', name: 'CT 1', status: 'Callout: Middle' }],
       ...overrides,
     },
     global: { plugins: [i18n] },
@@ -72,7 +70,7 @@ function playerState(): PlayerState {
 }
 
 describe('StepPropertiesPanel', () => {
-  it('zeigt Name und Positionen', () => {
+  it('zeigt Name und Callout der Bots ohne Koordinaten', () => {
     const wrapper = mountPanel()
 
     expect(wrapper.get('.step-panel__title').text()).toBe(
@@ -83,10 +81,13 @@ describe('StepPropertiesPanel', () => {
     expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain(
       'Callout: Middle',
     )
-    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain('CT 1')
-    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain(
-      i18n.global.t('editor.positionValue', { x: 0.75, y: 0.35 }),
-    )
+
+    const botRow = wrapper.get('[data-testid="bot-position-bot-1"]')
+
+    expect(botRow.text()).toContain('CT 1')
+    expect(botRow.text()).toContain('Callout: Middle')
+    expect(botRow.text()).not.toMatch(/x\s*0\.75/)
+    expect(botRow.text()).not.toContain('y 0.35')
 
     wrapper.unmount()
   })
@@ -123,15 +124,13 @@ describe('StepPropertiesPanel', () => {
     wrapper.unmount()
   })
 
-  it('kennzeichnet unplatzierte Bots', () => {
+  it('zeigt den Status unplatzierter Bots als Text', () => {
     const wrapper = mountPanel({
-      botRows: [{ id: 'bot-2', name: 'CT 2', status: 'Kein Bot platziert', x: null, y: null }],
+      botRows: [{ id: 'bot-2', name: 'CT 2', status: 'Kein Bot platziert' }],
     })
 
     expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain('CT 2')
-    expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain(
-      i18n.global.t('editor.botNotPlaced'),
-    )
+    expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain('Kein Bot platziert')
 
     wrapper.unmount()
   })

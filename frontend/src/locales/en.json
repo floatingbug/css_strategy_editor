@@ -132,7 +132,6 @@
       "slate": "Slate"
     },
     "botPositions": "Bot positions",
-    "botNotPlaced": "Not placed",
     "bots": {
       "add": "Add bot",
       "adding": "Adding …",
@@ -148,7 +147,6 @@
       "name": "Bot name",
       "nameRequired": "Please enter a name."
     },
-    "positionValue": "x {x} · y {y}",
     "saveStep": "Save step",
     "savingStep": "Saving …",
     "stepSaved": "Step saved.",

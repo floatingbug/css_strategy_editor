@@ -22,8 +22,6 @@ interface BotPositionRow {
   readonly id: string
   readonly name: string
   readonly status: string
-  readonly x: number | null
-  readonly y: number | null
 }
 
 const props = defineProps<{
@@ -261,13 +259,6 @@ function save(): void {
           :data-testid="`bot-position-${bot.id}`"
         >
           <span class="step-panel__row-name">{{ bot.name }}</span>
-          <span class="step-panel__row-value">
-            {{
-              bot.x === null || bot.y === null
-                ? t('editor.botNotPlaced')
-                : t('editor.positionValue', { x: bot.x, y: bot.y })
-            }}
-          </span>
           <span class="step-panel__row-value" :data-testid="`bot-callout-${bot.id}`">
             {{ bot.status }}
           </span>

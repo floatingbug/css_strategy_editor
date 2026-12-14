@@ -1060,7 +1060,7 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('übernimmt Bot-Positionen und Callouts aus dem Editor', async () => {
+  it('übernimmt Bot-Callouts aus dem Editor', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
     const strategy = strategyEntity({ bots: [new Bot('bot-1', 'Enemy 1')] })
 
@@ -1081,9 +1081,6 @@ describe('EditorView', () => {
     options.onBotPositionChange?.(change)
     await flushPromises()
 
-    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain(
-      i18n.global.t('editor.positionValue', { x: 0.3, y: 0.4 }),
-    )
     expect(wrapper.get('[data-testid="bot-callout-bot-1"]').text()).toContain('Middle')
 
     wrapper.unmount()

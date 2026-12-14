@@ -421,23 +421,16 @@ const canBuyEquipment = computed(() => {
 
 const botRows = computed(() => {
   const strategy = loadedStrategy.value
-  const step = currentStep.value
 
   if (!strategy) {
     return []
   }
 
-  return strategy.bots.map((bot) => {
-    const position = step?.botPositions.find((entry) => entry.botId === bot.id)?.position ?? null
-
-    return {
-      id: bot.id,
-      name: bot.name,
-      status: editorStore.botCalloutStatusFor(bot.id),
-      x: position?.x ?? null,
-      y: position?.y ?? null,
-    }
-  })
+  return strategy.bots.map((bot) => ({
+    id: bot.id,
+    name: bot.name,
+    status: editorStore.botCalloutStatusFor(bot.id),
+  }))
 })
 
 const strategyError = computed(() => {
