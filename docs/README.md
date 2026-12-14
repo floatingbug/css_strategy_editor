@@ -14,6 +14,7 @@ Bereits umgesetzt:
 - Editor mit drei Karten (`de_mirage`, `de_dust2`, `de_inferno`)
 - Editor lädt die `mapId`, den ersten Schritt und alle Team-Spieler mit ihren vorhandenen Positionen aus der Strategie
 - alle Team-Spieler der Strategie mit eigenem Marker und Controller
+- Bot-Marker auf der Karte mit Drag & Drop und Erstplatzierung per Klick; Speicherung über die Bot-Positions-API
 - Echtzeit-Synchronisation der Spielerposition über Socket.IO
 - Vorschau während des Draggings ohne Persistenz
 - persistierter Commit beim Loslassen mit Bestätigung an alle Clients

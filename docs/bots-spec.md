@@ -430,16 +430,17 @@ Status: `[x]` = umgesetzt und getestet, `[ ]` = offen.
 - [x] Benutzer kann einen Bot erstellen. *(API-Ebene)*
 - [x] Benutzer kann einen Bot umbenennen. *(API-Ebene)*
 - [x] Benutzer kann einen Bot löschen. *(API-Ebene)*
-- [ ] Bot wird auf der Map dargestellt.
+- [x] Bot wird auf der Map dargestellt.
 - [ ] Benutzer kann Bots im Editor anlegen, umbenennen und löschen.
 
 ### Positionierung
 
-- [ ] Bot kann per Drag & Drop verschoben werden.
+- [x] Bot kann per Drag & Drop verschoben werden.
 - [x] Position wird normalisiert gespeichert. *(API-Ebene)*
 - [x] Jeder Step kann eine eigene Bot-Position besitzen.
-- [ ] Beim Step-Wechsel werden die richtigen Bot-Positionen angezeigt.
+- [x] Beim Step-Wechsel werden die richtigen Bot-Positionen angezeigt.
 - [x] Nicht positionierte Bots werden korrekt behandelt (`position: null`).
+- [x] Unplatzierte Bots lassen sich per Klick auf die Karte platzieren.
 
 ### Persistierung
 
@@ -460,8 +461,8 @@ Status: `[x]` = umgesetzt und getestet, `[ ]` = offen.
 ### Architektur
 
 - [x] Domain und Application sind unabhängig von PixiJS.
-- [ ] PixiJS enthält keine fachliche Logik. *(offen: Bot-Container fehlen)*
-- [ ] BotController vermittelt zwischen PixiJS und Use Cases.
+- [x] PixiJS enthält keine fachliche Logik.
+- [x] BotController vermittelt zwischen PixiJS und Use Cases.
 - [ ] Bot-Realtime-Kommunikation ist vom Domain-Modell getrennt.
 
 ## 11. Nicht Bestandteil des MVP
@@ -502,11 +503,14 @@ Folgende Funktionen werden zunächst nicht implementiert:
   `PATCH /strategies/{strategyId}/steps/{stepId}/bots/{botId}`.
 - Positionsvalidierung, Versionskonflikte, Zugriffsschutz, `strategy:updated` bei Bot-CRUD.
 - Backend-Tests für Bot-Lebenszyklus, Positionssemantik und Zustandspflege.
+- Bot-Marker (`BotsContainer`/`BotContainer`) in PixiJS inklusive Drag & Drop und
+  Erstplatzierung per Klick auf die Karte; Speicherung über die HTTP-API.
+- Frontend-Tests für Controller, Marker, Container und StrategyController.
 
 ### Offen
 
-- Bot-Marker in PixiJS, Drag & Drop, `BotController`/`BotsContainer`.
-- Editierbare Bot-Verwaltung in der UI (nur Textliste im Properties-Panel vorhanden).
+- Editierbare Bot-Verwaltung in der UI (Bots anlegen/umbenennen/löschen; aktuell nur
+  Textliste im Properties-Panel).
 - Granulare Realtime-Synchronisation der Bot-Position und Bot-Callouts.
 - Bots-Auswahl beim Anlegen einer Strategie (Editor sendet derzeit `bots: []`).
 
