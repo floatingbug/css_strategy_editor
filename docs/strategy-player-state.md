@@ -81,7 +81,7 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   `POST /strategies/{id}/steps/{stepId}/duplicate` und
   `DELETE /strategies/{id}/steps/{stepId}` verfügbar. Der letzte verbleibende
   Schritt kann nicht gelöscht werden.
-- Die Realtime-Synchronisation überträgt weiterhin Spielerpositionen. Zusätzlich
+- Die Realtime-Synchronisation überträgt Spieler- und Bot-Positionen. Zusätzlich
   meldet `strategy:updated` gemeinsame Step-Änderungen; die Clients laden den
   aktuellen Stand anschließend über die HTTP-API. Die lokale Step-Auswahl wird
   nicht synchronisiert.

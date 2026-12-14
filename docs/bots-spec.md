@@ -455,15 +455,15 @@ Status: `[x]` = umgesetzt und getestet, `[ ]` = offen.
 - [x] Bot-Erstellung wird synchronisiert. *(`strategy:updated`)*
 - [x] Bot-Umbenennung wird synchronisiert. *(`strategy:updated`)*
 - [x] Bot-Löschung wird synchronisiert. *(`strategy:updated`)*
-- [ ] Bot-Verschiebung wird live synchronisiert.
-- [ ] Mehrere Clients sehen denselben Zustand beim Ziehen.
+- [x] Bot-Verschiebung wird live synchronisiert.
+- [x] Mehrere Clients sehen denselben Zustand beim Ziehen.
 
 ### Architektur
 
 - [x] Domain und Application sind unabhängig von PixiJS.
 - [x] PixiJS enthält keine fachliche Logik.
 - [x] BotController vermittelt zwischen PixiJS und Use Cases.
-- [ ] Bot-Realtime-Kommunikation ist vom Domain-Modell getrennt.
+- [x] Bot-Realtime-Kommunikation ist vom Domain-Modell getrennt.
 
 ## 11. Nicht Bestandteil des MVP
 
@@ -504,15 +504,16 @@ Folgende Funktionen werden zunächst nicht implementiert:
 - Positionsvalidierung, Versionskonflikte, Zugriffsschutz, `strategy:updated` bei Bot-CRUD.
 - Backend-Tests für Bot-Lebenszyklus, Positionssemantik und Zustandspflege.
 - Bot-Marker (`BotsContainer`/`BotContainer`) in PixiJS inklusive Drag & Drop und
-  Erstplatzierung per Klick auf die Karte; Speicherung über die HTTP-API.
-- Frontend-Tests für Controller, Marker, Container und StrategyController.
+  Erstplatzierung per Klick auf die Karte.
+- Live-Synchronisation der Bot-Bewegung über Socket.IO (`bot:move`, `bot:move:end`,
+  `bot:position-updated`, `bot:move:rejected`) inklusive Callout-Erkennung.
+- Bot-Verwaltung im Properties-Panel: anlegen, umbenennen, löschen.
+- Frontend-Tests für Controller, Marker, Container, Use Cases und StrategyController.
 
 ### Offen
 
-- Editierbare Bot-Verwaltung in der UI (Bots anlegen/umbenennen/löschen; aktuell nur
-  Textliste im Properties-Panel).
-- Granulare Realtime-Synchronisation der Bot-Position und Bot-Callouts.
 - Bots-Auswahl beim Anlegen einer Strategie (Editor sendet derzeit `bots: []`).
+- Bot-Actions und Ausrüstungsverwaltung (bewusst nicht im MVP).
 
 ### Bewusste Entscheidungen
 
