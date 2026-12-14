@@ -830,6 +830,41 @@ test('Strategy-API', async (t: TestContext) => {
         assert.deepEqual(state.utilities, [{ type: 'smoke', amount: 1 }]);
     });
 
+    await t.test('legt beim Kauf im letzten Schritt einen Folgeschritt an', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload(),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const strategyId = String(created.body.id);
+
+        assert.equal(created.body.steps.length, 1);
+
+        const response = await purchase(strategyId, String(aliceId), [{ itemId: 'smoke' }]);
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.steps.length, 2);
+        assert.equal(response.body.steps[1].order, 1);
+        assert.deepEqual(response.body.steps[1].playerPositions, [
+            { playerId: String(aliceId), position: { x: 0.25, y: 0.45 } },
+        ]);
+
+        const state = response.body.steps[1].playerStates.find(
+            (entry: { playerId: string }) => entry.playerId === String(aliceId)
+        );
+
+        assert.equal(state.money, 500);
+        assert.deepEqual(state.utilities, [{ type: 'smoke', amount: 1 }]);
+
+        const second = await purchase(strategyId, String(aliceId), [{ itemId: 'flashbang' }]);
+
+        assert.equal(second.status, 200, second.text);
+        assert.equal(second.body.steps.length, 2);
+    });
+
     await t.test('übersetzt zusammengesetzte Items in mehrere Kauf-Actions', async () => {
         const strategyId = await createTwoStepStrategy(aliceToken);
 

@@ -599,7 +599,7 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('bietet ohne Folgeschritt kein Kaufmenü an', async () => {
+  it('bietet ohne Folgeschritt das Kaufmenü an und rechnet mit dem Schritt selbst', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
 
     const strategy = strategyEntity({
@@ -624,7 +624,13 @@ describe('EditorView', () => {
 
     await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
 
-    expect(wrapper.find('[data-testid="open-buy-menu"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="open-buy-menu"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain(i18n.global.t('editor.buyMenu.title'))
+    expect(wrapper.get('[data-testid="buy-menu-remaining"]').text()).toBe('$3200')
 
     wrapper.unmount()
   })

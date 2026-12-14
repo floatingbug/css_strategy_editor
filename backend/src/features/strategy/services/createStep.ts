@@ -2,11 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import { AppError } from '../../../types/errors.js';
 import model from '../models/index.js';
-import type { StrategyPlayerState, StrategyResponse, StrategyStep } from '../types.js';
-import applyPlayerActions from './applyPlayerActions.js';
+import type { StrategyResponse } from '../types.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
-import { cloneBotState, clonePosition } from './cloneStepData.js';
-import { createBotState, createPlayerState } from './createSetupStep.js';
+import buildFollowingStep from './buildFollowingStep.js';
 import toStrategyResponse from './toStrategyResponse.js';
 
 /**
@@ -32,41 +30,7 @@ export default async ({
 
         await assertStrategyAccess({ strategy, userId });
 
-        const ordered = [...strategy.steps].sort((first, second) => first.order - second.order);
-        const previous = ordered.at(-1);
-
-        if (!previous) {
-            throw new AppError(400, 'Die Strategie enthält keinen Schritt');
-        }
-
-        const playerStates: StrategyPlayerState[] = previous.playerStates?.length
-            ? applyPlayerActions({
-                playerStates: previous.playerStates,
-                actions: previous.actions ?? [],
-            }).playerStates
-            : strategy.team.players.map((player) => createPlayerState(player.id));
-
-        const botStates = previous.botStates?.length
-            ? previous.botStates.map(cloneBotState)
-            : strategy.bots.map((bot) => createBotState(bot.id));
-
-        const step: StrategyStep = {
-            id: stepId,
-            name: 'New Step',
-            order: previous.order + 1,
-            playerPositions: (previous.playerPositions ?? []).map((entry) => ({
-                playerId: entry.playerId,
-                position: entry.position ? clonePosition(entry.position) : null,
-            })),
-            botPositions: (previous.botPositions ?? []).map((entry) => ({
-                botId: entry.botId,
-                position: clonePosition(entry.position),
-            })),
-            playerStates,
-            botStates,
-            utilities: [],
-            actions: [],
-        };
+        const step = buildFollowingStep(strategy, stepId);
 
         const document = await model.replaceStrategy({
             strategyId,

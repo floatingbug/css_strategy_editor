@@ -194,6 +194,7 @@ const selectedPlayer = computed(
 /**
  * Zustand, gegen den das Kaufmenü rechnet: Käufe verändern den Folgeschritt,
  * daher ist dessen Spielerzustand das Ergebnis der bisherigen Kauf-Actions.
+ * Ohne Folgeschritt dient der aktuelle Schritt als Ausgangszustand.
  */
 const buyMenuState = computed<PlayerState | null>(() => {
   const playerId = selectedPlayerId.value
@@ -240,11 +241,12 @@ const isFirstStep = computed(() => {
   return Boolean(strategy && step && strategy.firstStep?.id === step.id)
 })
 
-const canBuyEquipment = computed(() => {
-  const index = editorStore.selectedIndex
-
-  return isFirstStep.value && index !== -1 && index < editorStore.steps.length - 1
-})
+/**
+ * Das Kaufmenü gibt es nur im ersten Schritt: Dort findet der Kauf statt,
+ * Käufe verändern den Zustand des Folgeschritts. Fehlt der Folgeschritt noch,
+ * legt ihn der Kaufendpunkt beim Kauf selbst an.
+ */
+const canBuyEquipment = computed(() => isFirstStep.value)
 
 const botRows = computed(() => {
   const strategy = loadedStrategy.value

@@ -55,7 +55,8 @@ Endpoint leitet Preise und Kauf-Actions aus denselben Spielregeln ab, damit
 das Frontend keine eigenen Preise pflegen muss. Käufe werden über
 `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` als
 Kauf-Actions am Schritt gespeichert; das Geld wird im Folgeschritt
-abgezogen. Ein zweiter Kauf derselben Utility wird abgelehnt.
+abgezogen. Fehlt der Folgeschritt, legt der Endpoint ihn an (siehe unten).
+Ein zweiter Kauf derselben Utility wird abgelehnt.
 
 Die CS2-Armor-Schadensformel wird nicht simuliert. `take_damage` zieht die
 angegebenen Werte deterministisch ab und begrenzt sie auf 0.
@@ -91,5 +92,7 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   Bestätigen an
   `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases`. Der
   Endpoint übersetzt Item-IDs in Kauf-Actions, prüft Geld und Besitz und
-  berechnet die Folgezustände neu. Ohne Folgeschritt bietet der Editor das
-  Kaufmenü nicht an, weil der Kauf sonst keinen sichtbaren Zustand hätte.
+  berechnet die Folgezustände neu. Hat der Schritt noch keinen Folgeschritt,
+  legt der Endpoint ihn an (Positionen vom Vorgänger übernommen, Zustände aus
+  dessen Actions abgeleitet) – sonst hätte der Kauf keinen sichtbaren Zustand.
+  Der Editor bietet das Kaufmenü im ersten Schritt daher immer an.
