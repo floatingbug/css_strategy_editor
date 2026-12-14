@@ -35,6 +35,12 @@ richtet sich nach `team.side` (`T` oder `CT`). Bereits gesetzte Positionen
 bleiben unverändert. Reichen die Spawn-Punkte nicht für alle Spieler, werden
 sie der Reihe nach wiederverwendet.
 
+Derselbe Spawn-Fallback greift bei jedem angezeigten Schritt, also auch nach
+einem Step-Wechsel oder einem Realtime-Reload
+(`PlayersContainer.applyStep(step, spawnPoints)`). Die zuletzt bekannte
+Spawn-Zuordnung ist die Reihenfolge der Team-Spieler; gespeicherte Positionen
+haben immer Vorrang.
+
 Die `null`-Position bleibt in der Datenbank bestehen, bis der Spieler im Editor
 verschoben und die neue Position bestätigt wurde. Die Spawn-Position ist damit
 eine Anzeige- und Startposition im Frontend, keine persistierte Koordinate.

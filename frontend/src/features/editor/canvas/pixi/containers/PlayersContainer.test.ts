@@ -187,6 +187,58 @@ describe('PlayersContainer', () => {
     )
   })
 
+  it('zeigt Spieler ohne Position auf den Spawn-Punkten des Schritts', () => {
+    const { container } = createContainer()
+    const position = new Position(0.4, 0.6)
+    const firstSpawn = new Position(0.1, 0.9)
+    const secondSpawn = new Position(0.2, 0.8)
+    const step = new Step('step-2', 'Execute', 2, [new PlayerPosition('player-1', position)])
+
+    container.applyStep(step, [firstSpawn, secondSpawn])
+
+    expect(
+      playerControllerMock.PlayerController.instances[0]!.applyStepPosition,
+    ).toHaveBeenCalledWith(position)
+    expect(
+      playerControllerMock.PlayerController.instances[1]!.applyStepPosition,
+    ).toHaveBeenCalledWith(firstSpawn)
+    expect(playerContainerMock.PlayerContainer.instances[1]!.showPosition).toHaveBeenCalledWith(
+      firstSpawn,
+    )
+  })
+
+  it('vergibt Spawn-Punkte für unplatzierte Spieler zyklisch', () => {
+    const { container } = createContainer([
+      player('player-1'),
+      player('player-2'),
+      player('player-3'),
+    ])
+    const spawns = [new Position(0.1, 0.9), new Position(0.2, 0.8)]
+    const step = new Step('step-1', 'Setup', 1)
+
+    container.applyStep(step, spawns)
+
+    const controllers = playerControllerMock.PlayerController.instances
+
+    expect(controllers[0]!.applyStepPosition).toHaveBeenCalledWith(spawns[0])
+    expect(controllers[1]!.applyStepPosition).toHaveBeenCalledWith(spawns[1])
+    expect(controllers[2]!.applyStepPosition).toHaveBeenCalledWith(spawns[0])
+  })
+
+  it('blendet beim Verlassen des Schritts alle Spieler aus, auch mit Spawn-Punkten', () => {
+    const { container } = createContainer()
+
+    container.applyStep(null, [new Position(0.1, 0.9)])
+
+    for (const controller of playerControllerMock.PlayerController.instances) {
+      expect(controller.applyStepPosition).toHaveBeenCalledWith(null)
+    }
+
+    for (const playerContainer of playerContainerMock.PlayerContainer.instances) {
+      expect(playerContainer.showPosition).toHaveBeenCalledWith(null)
+    }
+  })
+
   it('blendet alle Spieler aus, wenn kein Schritt ausgewählt ist', () => {
     const { container } = createContainer()
 

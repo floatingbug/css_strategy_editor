@@ -329,7 +329,7 @@ describe('Editor', () => {
 
     editor.setStep(step)
 
-    expect(playersContainerMock.applyStep).toHaveBeenCalledWith(step)
+    expect(playersContainerMock.applyStep).toHaveBeenCalledWith(step, dust2.spawnPoints.T)
     expect(playersContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
     expect(playersContainerMock.requestInitialCallouts).toHaveBeenCalledTimes(1)
   })
