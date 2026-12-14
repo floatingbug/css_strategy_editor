@@ -131,8 +131,22 @@
       "slate": "Slate"
     },
     "botPositions": "Bot positions",
-    "noBotPositions": "No bot positions in this step.",
     "botNotPlaced": "Not placed",
+    "bots": {
+      "add": "Add bot",
+      "adding": "Adding …",
+      "rename": "Rename",
+      "delete": "Delete",
+      "empty": "No bots yet.",
+      "created": "Bot added.",
+      "renamed": "Bot renamed.",
+      "deleted": "Bot deleted.",
+      "renameTitle": "Rename bot",
+      "deleteTitle": "Delete bot",
+      "deleteConfirm": "Do you really want to delete the bot \"{name}\"?",
+      "name": "Bot name",
+      "nameRequired": "Please enter a name."
+    },
     "positionValue": "x {x} · y {y}",
     "saveStep": "Save step",
     "savingStep": "Saving …",

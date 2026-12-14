@@ -19,6 +19,9 @@ interface PanelProps {
     state: PlayerState | null
   }[]
   botRows: readonly { id: string; name: string; x: number | null; y: number | null }[]
+  botError?: string
+  botNotice?: string
+  botBusy?: boolean
   selectedPlayerId?: string | null
   canBuyEquipment?: boolean
   colorSaving?: boolean
@@ -82,10 +85,34 @@ describe('StepPropertiesPanel', () => {
     wrapper.unmount()
   })
 
-  it('zeigt einen Hinweis, wenn der Schritt keine Bot-Positionen hat', () => {
+  it('zeigt einen Hinweis, wenn noch keine Bots angelegt sind', () => {
     const wrapper = mountPanel({ botRows: [] })
 
-    expect(wrapper.text()).toContain(i18n.global.t('editor.noBotPositions'))
+    expect(wrapper.text()).toContain(i18n.global.t('editor.bots.empty'))
+
+    wrapper.unmount()
+  })
+
+  it('meldet Bot-Aktionen', async () => {
+    const wrapper = mountPanel()
+
+    await wrapper.get('[data-testid="add-bot"]').trigger('click')
+    await wrapper.get('[data-testid="rename-bot-bot-1"]').trigger('click')
+    await wrapper.get('[data-testid="delete-bot-bot-1"]').trigger('click')
+
+    expect(wrapper.emitted('addBot')).toHaveLength(1)
+    expect(wrapper.emitted('renameBot')).toEqual([['bot-1']])
+    expect(wrapper.emitted('deleteBot')).toEqual([['bot-1']])
+
+    wrapper.unmount()
+  })
+
+  it('deaktiviert Bot-Aktionen während einer laufenden Änderung', () => {
+    const wrapper = mountPanel({ botBusy: true })
+
+    expect(wrapper.get('[data-testid="add-bot"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="rename-bot-bot-1"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="delete-bot-bot-1"]').attributes('disabled')).toBeDefined()
 
     wrapper.unmount()
   })

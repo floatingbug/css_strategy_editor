@@ -131,8 +131,22 @@
       "slate": "Graublau"
     },
     "botPositions": "Bot-Positionen",
-    "noBotPositions": "Keine Bot-Positionen in diesem Schritt.",
     "botNotPlaced": "Nicht platziert",
+    "bots": {
+      "add": "Bot hinzufügen",
+      "adding": "Wird hinzugefügt …",
+      "rename": "Umbenennen",
+      "delete": "Löschen",
+      "empty": "Noch keine Bots angelegt.",
+      "created": "Bot hinzugefügt.",
+      "renamed": "Bot umbenannt.",
+      "deleted": "Bot gelöscht.",
+      "renameTitle": "Bot umbenennen",
+      "deleteTitle": "Bot löschen",
+      "deleteConfirm": "Soll der Bot „{name}“ wirklich gelöscht werden?",
+      "name": "Bot-Name",
+      "nameRequired": "Bitte gib einen Namen ein."
+    },
     "positionValue": "x {x} · y {y}",
     "saveStep": "Schritt speichern",
     "savingStep": "Speichern …",
