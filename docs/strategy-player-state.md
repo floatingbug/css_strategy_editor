@@ -14,6 +14,8 @@ Datenmodells aus `strategy-data-model-agent-spec.md`.
 - `playerStates` und `botStates` sind abgeleitete Snapshots. Sie werden nicht
   manuell gepflegt, sondern aus dem vorherigen Step und dessen Actions
   berechnet.
+- `bots` enthält beim Anlegen automatisch einen Start-Bot pro Team-Spieler
+  (`Bot 1…N`). Deren `botPositions`/`botStates` entstehen für jeden Step mit.
 - Actions verändern den Zustand des **nächsten** Steps.
 
 ## Startzustand

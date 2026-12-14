@@ -950,6 +950,7 @@ export interface components {
                 /** @enum {string} */
                 side: "T" | "CT";
             };
+            /** @description Bots der Strategie. Ein leeres Array lässt den Server automatisch einen Bot pro Team-Spieler anlegen. */
             bots: {
                 id: string;
                 name: string;
@@ -2581,6 +2582,7 @@ export interface operations {
                         /** @enum {string} */
                         side: "T" | "CT";
                     };
+                    /** @description Bots der Strategie. Ein leeres Array lässt den Server automatisch einen Bot pro Team-Spieler anlegen. */
                     bots: {
                         id: string;
                         name: string;

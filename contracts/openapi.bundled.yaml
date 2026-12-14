@@ -806,6 +806,7 @@ paths:
                         - CT
                 bots:
                   type: array
+                  description: Bots der Strategie. Ein leeres Array lässt den Server automatisch einen Bot pro Team-Spieler anlegen.
                   items:
                     type: object
                     additionalProperties: false

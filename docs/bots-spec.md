@@ -431,7 +431,8 @@ Status: `[x]` = umgesetzt und getestet, `[ ]` = offen.
 - [x] Benutzer kann einen Bot umbenennen. *(API-Ebene)*
 - [x] Benutzer kann einen Bot löschen. *(API-Ebene)*
 - [x] Bot wird auf der Map dargestellt.
-- [ ] Benutzer kann Bots im Editor anlegen, umbenennen und löschen.
+- [x] Benutzer kann Bots im Editor anlegen, umbenennen und löschen.
+- [x] Beim Anlegen einer Strategie entsteht automatisch ein Bot pro Spieler.
 
 ### Positionierung
 
@@ -508,11 +509,12 @@ Folgende Funktionen werden zunächst nicht implementiert:
 - Live-Synchronisation der Bot-Bewegung über Socket.IO (`bot:move`, `bot:move:end`,
   `bot:position-updated`, `bot:move:rejected`) inklusive Callout-Erkennung.
 - Bot-Verwaltung im Properties-Panel: anlegen, umbenennen, löschen.
+- Automatische Start-Bots: Beim Anlegen einer Strategie erzeugt der Server einen Bot
+  pro Team-Spieler (`Bot 1…N`), inklusive Positionseinträgen und Zuständen.
 - Frontend-Tests für Controller, Marker, Container, Use Cases und StrategyController.
 
 ### Offen
 
-- Bots-Auswahl beim Anlegen einer Strategie (Editor sendet derzeit `bots: []`).
 - Bot-Actions und Ausrüstungsverwaltung (bewusst nicht im MVP).
 
 ### Bewusste Entscheidungen

@@ -185,6 +185,18 @@ before(async () => {
             updatedAt: now,
             version: 1,
         },
+        {
+            _id: 'team-two',
+            name: 'Two Player Team',
+            ownerId: aliceId,
+            members: [
+                { userId: aliceId, role: 'owner', joinedAt: now },
+                { userId: bobId, role: 'member', joinedAt: now },
+            ],
+            createdAt: now,
+            updatedAt: now,
+            version: 1,
+        },
     ]);
 });
 
@@ -194,6 +206,7 @@ after(async () => {
 
 test('Bot-API', async (t: TestContext) => {
     let strategyId = '';
+    let seedBotId = '';
     let firstBotId = '';
     let secondBotId = '';
     let version = 1;
@@ -204,28 +217,59 @@ test('Bot-API', async (t: TestContext) => {
         assert.equal(response.status, 401);
     });
 
-    await t.test('legt eine Strategie ohne Bots an', async () => {
+    await t.test('legt beim Anlegen automatisch einen Bot pro Spieler an', async () => {
         const response = await createStrategy();
 
         assert.equal(response.status, 201, response.text);
-        assert.deepEqual(response.body.bots, []);
-        assert.deepEqual(response.body.steps[0].botPositions, []);
-        assert.deepEqual(response.body.steps[0].botStates, []);
+        assert.equal(response.body.bots.length, 1);
+        assert.match(response.body.bots[0].id, /^bot-/);
+        assert.equal(response.body.bots[0].name, 'Bot 1');
+
+        const botId = response.body.bots[0].id;
+
+        assert.deepEqual(response.body.steps[0].botPositions, [{ botId, position: null }]);
+        assert.deepEqual(
+            response.body.steps[0].botStates.map((state: any) => state.botId),
+            [botId]
+        );
 
         strategyId = response.body.id;
+        seedBotId = botId;
         version = response.body.version;
+    });
+
+    await t.test('legt für zwei Team-Spieler zwei Bots an', async () => {
+        const response = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: {
+                name: 'Two Player Strategy',
+                mapId: 'de_mirage',
+                team: { id: 'team-two', side: 'CT' },
+                bots: [],
+                steps: [],
+            },
+        });
+
+        assert.equal(response.status, 201, response.text);
+        assert.deepEqual(
+            response.body.bots.map((bot: any) => bot.name),
+            ['Bot 1', 'Bot 2']
+        );
+        assert.equal(response.body.steps[0].botPositions.length, 2);
+        assert.equal(response.body.steps[0].botStates.length, 2);
     });
 
     await t.test('legt einen Bot mit Positionseintrag und Zustand an', async () => {
         const response = await addBot(strategyId, 'Enemy 1');
 
         assert.equal(response.status, 201, response.text);
-        assert.equal(response.body.bots.length, 1);
-        assert.match(response.body.bots[0].id, /^bot-/);
-        assert.equal(response.body.bots[0].name, 'Enemy 1');
+        assert.equal(response.body.bots.length, 2);
         assert.equal(response.body.version, version + 1);
 
-        const botId = response.body.bots[0].id;
+        const botId = response.body.bots[1].id;
+        assert.match(botId, /^bot-/);
+        assert.equal(response.body.bots[1].name, 'Enemy 1');
         assert.deepEqual(findBotPosition(response.body, 0, botId), { botId, position: null });
         assert.equal(
             response.body.steps[0].botStates.find((state: any) => state.botId === botId).health,
@@ -248,21 +292,23 @@ test('Bot-API', async (t: TestContext) => {
         const response = await addBot(strategyId, 'Enemy 2');
 
         assert.equal(response.status, 201, response.text);
+        assert.equal(response.body.bots.length, 3);
         assert.equal(response.body.steps.length, 2);
+
+        const botId = response.body.bots[2].id;
 
         for (const entry of response.body.steps) {
             assert.equal(
-                entry.botPositions.filter((position: any) => position.botId === response.body.bots[1].id)
-                    .length,
+                entry.botPositions.filter((position: any) => position.botId === botId).length,
                 1
             );
             assert.equal(
-                entry.botStates.filter((state: any) => state.botId === response.body.bots[1].id).length,
+                entry.botStates.filter((state: any) => state.botId === botId).length,
                 1
             );
         }
 
-        secondBotId = response.body.bots[1].id;
+        secondBotId = botId;
         version = response.body.version;
     });
 
@@ -315,7 +361,7 @@ test('Bot-API', async (t: TestContext) => {
             'Enemy 2 (rename)'
         );
         assert.deepEqual(findBotPosition(response.body, 0, firstBotId).position, { x: 0.42, y: 0.58 });
-        assert.equal(response.body.steps[0].botStates.length, 2);
+        assert.equal(response.body.steps[0].botStates.length, 3);
 
         version = response.body.version;
     });
@@ -330,7 +376,7 @@ test('Bot-API', async (t: TestContext) => {
         const response = await deleteBot(strategyId, firstBotId);
 
         assert.equal(response.status, 200, response.text);
-        assert.equal(response.body.bots.length, 1);
+        assert.equal(response.body.bots.length, 2);
         assert.equal(
             response.body.bots.some((bot: any) => bot.id === firstBotId),
             false
@@ -365,7 +411,7 @@ test('Bot-API', async (t: TestContext) => {
     await t.test('entfernt gelöschte Bots auch in der Datenbank', async () => {
         const document = await strategies.findOne({ _id: strategyId });
 
-        assert.deepEqual(document!.bots.map((bot) => bot.id), [secondBotId]);
+        assert.deepEqual(document!.bots.map((bot) => bot.id), [seedBotId, secondBotId]);
 
         for (const step of document!.steps) {
             assert.equal(
@@ -433,7 +479,7 @@ test('Bot-API', async (t: TestContext) => {
         for (const step of updated.body.steps) {
             assert.deepEqual(
                 step.botPositions.map((entry: any) => entry.botId),
-                [secondBotId]
+                [seedBotId, secondBotId]
             );
             assert.equal(step.botPositions[0].position, null);
         }
