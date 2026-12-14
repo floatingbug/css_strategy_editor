@@ -9,6 +9,7 @@ import type { MoveBotUseCase } from '../../../application/useCases/MoveBotUseCas
 import type { RequestBotCalloutUseCase } from '../../../application/useCases/RequestBotCalloutUseCase'
 import type { Bot } from '../../../domain/entities/strategy/Bot'
 import type { Step } from '../../../domain/entities/strategy/Step'
+import type { Position } from '../../../domain/valueObjects/Position'
 import { BotController } from '../../../interface-adapters/controllers/BotController'
 import type { MapViewport } from '../MapViewport'
 import { BotContainer } from './BotContainer'
@@ -94,10 +95,29 @@ export class BotsContainer extends Container {
     container.showPosition(controller.applyBotMoveRejected(message))
   }
 
-  applyStep(step: Step | null): void {
+  /**
+   * Übernimmt die Positionen eines Schritts. Bots ohne gespeicherte Position
+   * werden zyklisch auf den Spawn-Punkten der Gegenseite angezeigt, damit die
+   * Marker sichtbar bleiben. Die Spawn-Position ist reine Anzeige und wird
+   * nicht persistiert.
+   */
+  applyStep(step: Step | null, spawnPoints: readonly Position[] = []): void {
+    let spawnSlot = 0
+
     for (const [botId, controller] of this.controllers) {
-      const position =
+      const stored =
         (step?.botPositions ?? []).find((entry) => entry.botId === botId)?.position ?? null
+
+      let position = stored
+
+      if (!position && step && spawnPoints.length > 0) {
+        const spawn = spawnPoints[spawnSlot % spawnPoints.length]
+
+        if (spawn) {
+          position = spawn
+          spawnSlot += 1
+        }
+      }
 
       controller.applyStepPosition(position)
       this.containers.get(botId)?.showPosition(position)

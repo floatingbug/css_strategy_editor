@@ -413,7 +413,7 @@ describe('Editor', () => {
     expect(playersContainerMock.applyStep).toHaveBeenCalledWith(step, dust2.spawnPoints.T)
     expect(playersContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
     expect(playersContainerMock.requestInitialCallouts).toHaveBeenCalledTimes(1)
-    expect(botsContainerMock.applyStep).toHaveBeenCalledWith(step)
+    expect(botsContainerMock.applyStep).toHaveBeenCalledWith(step, dust2.spawnPoints.CT)
   })
 
   it('erzeugt Bot-Container aus der Strategy und meldet Bot-Änderungen', async () => {
@@ -439,7 +439,10 @@ describe('Editor', () => {
     expect(options.moveBotUseCase).toBeDefined()
     expect(options.applyBotPositionUpdateUseCase).toBeDefined()
     expect(options.requestBotCalloutUseCase).toBeDefined()
-    expect(botsContainerMock.applyStep).toHaveBeenCalledWith(strategy.firstStep)
+    expect(botsContainerMock.applyStep).toHaveBeenCalledWith(
+      strategy.firstStep,
+      dust2.spawnPoints.CT,
+    )
     expect(botsContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
     expect(botsContainerMock.requestInitialCallouts).toHaveBeenCalledTimes(1)
 

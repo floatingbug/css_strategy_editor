@@ -442,6 +442,8 @@ Status: `[x]` = umgesetzt und getestet, `[ ]` = offen.
 - [x] Beim Step-Wechsel werden die richtigen Bot-Positionen angezeigt.
 - [x] Nicht positionierte Bots werden korrekt behandelt (`position: null`).
 - [x] Unplatzierte Bots lassen sich per Klick auf die Karte platzieren.
+- [x] Unplatzierte Bots werden auf den Spawn-Punkten der Gegenseite angezeigt,
+  ohne persistiert zu werden.
 
 ### Persistierung
 
@@ -505,7 +507,7 @@ Folgende Funktionen werden zunächst nicht implementiert:
 - Positionsvalidierung, Versionskonflikte, Zugriffsschutz, `strategy:updated` bei Bot-CRUD.
 - Backend-Tests für Bot-Lebenszyklus, Positionssemantik und Zustandspflege.
 - Bot-Marker (`BotsContainer`/`BotContainer`) in PixiJS inklusive Drag & Drop und
-  Erstplatzierung per Klick auf die Karte.
+  Spawn-Anzeige auf der Gegenseite für unplatzierte Bots.
 - Live-Synchronisation der Bot-Bewegung über Socket.IO (`bot:move`, `bot:move:end`,
   `bot:position-updated`, `bot:move:rejected`) inklusive Callout-Erkennung.
 - Bot-Verwaltung im Properties-Panel: anlegen, umbenennen, löschen.

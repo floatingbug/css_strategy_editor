@@ -157,6 +157,43 @@ describe('BotsContainer', () => {
     expect(containerMock.BotContainer.instances[1]!.showPosition).toHaveBeenCalledWith(null)
   })
 
+  it('zeigt unplatzierte Bots auf den Spawn-Punkten der Gegenseite', () => {
+    const { container } = createContainer()
+    const spawn = new Position(0.8, 0.2)
+    const step = new Step(
+      'step-1',
+      'Setup',
+      0,
+      [],
+      [new BotPosition('bot-1', null), new BotPosition('bot-2', null)],
+    )
+
+    container.applyStep(step, [spawn])
+
+    expect(controllerMock.applyStepPosition).toHaveBeenCalledTimes(2)
+    expect(controllerMock.applyStepPosition).toHaveBeenNthCalledWith(1, spawn)
+    expect(controllerMock.applyStepPosition).toHaveBeenNthCalledWith(2, spawn)
+    expect(containerMock.BotContainer.instances[0]!.showPosition).toHaveBeenCalledWith(spawn)
+    expect(containerMock.BotContainer.instances[1]!.showPosition).toHaveBeenCalledWith(spawn)
+  })
+
+  it('bevorzugt gespeicherte Positionen vor den Spawn-Punkten', () => {
+    const { container } = createContainer()
+    const stored = new Position(0.4, 0.5)
+    const step = new Step(
+      'step-1',
+      'Setup',
+      0,
+      [],
+      [new BotPosition('bot-1', stored), new BotPosition('bot-2', null)],
+    )
+
+    container.applyStep(step, [new Position(0.8, 0.2)])
+
+    expect(controllerMock.applyStepPosition).toHaveBeenNthCalledWith(1, stored)
+    expect(containerMock.BotContainer.instances[0]!.showPosition).toHaveBeenCalledWith(stored)
+  })
+
   it('übernimmt bestätigte Positionen aus dem Realtime-Port', () => {
     const { container } = createContainer()
     const position = new Position(0.4, 0.5)

@@ -80,6 +80,7 @@ export class Editor {
   private unsubscribeBotMoveRejected: (() => void) | null = null
   private unsubscribeStrategyUpdated: (() => void) | null = null
   private spawnPoints: readonly Position[] = []
+  private botSpawnPoints: readonly Position[] = []
   private destroyed = false
 
   constructor(private readonly options: EditorOptions = {}) {
@@ -128,6 +129,8 @@ export class Editor {
 
     if (strategy) {
       this.spawnPoints = mapDefinition.spawnPoints[strategy.team.side]
+      // Bots sind Platzhalter für Gegner und starten auf der anderen Seite.
+      this.botSpawnPoints = mapDefinition.spawnPoints[strategy.team.side === 'T' ? 'CT' : 'T']
 
       new PlacePlayersAtSpawnUseCase().execute(players, this.spawnPoints)
     }
@@ -192,7 +195,7 @@ export class Editor {
       },
     })
 
-    botsContainer.applyStep(step)
+    botsContainer.applyStep(step, this.botSpawnPoints)
     this.botsContainer = botsContainer
 
     this.unsubscribePositionUpdate = realtime.onPlayerPositionUpdated((message) => {
@@ -283,7 +286,7 @@ export class Editor {
     const botsContainer = this.botsContainer
 
     if (botsContainer) {
-      botsContainer.applyStep(step)
+      botsContainer.applyStep(step, this.botSpawnPoints)
       botsContainer.emitInitialPositions()
       botsContainer.requestInitialCallouts()
     }
@@ -318,6 +321,7 @@ export class Editor {
     this.applyBotPositionUpdateUseCase = null
     this.requestBotCalloutUseCase = null
     this.spawnPoints = []
+    this.botSpawnPoints = []
     this.renderer?.destroy({ removeView: true })
     this.renderer = null
   }
