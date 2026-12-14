@@ -702,6 +702,52 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(response.status, 400);
     });
 
+    await t.test('setzt das Startgeld aller Spieler im ersten Schritt', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: 'Setup', order: 0, startingMoney: 4000 },
+        });
+
+        assert.equal(response.status, 200, response.text);
+
+        for (const state of response.body.steps[0].playerStates) {
+            assert.equal(state.money, 4000);
+        }
+
+        for (const state of response.body.steps[1].playerStates) {
+            assert.equal(state.money, 4000);
+        }
+    });
+
+    await t.test('lehnt Startgeld in einem späteren Schritt ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await api(`/strategies/${strategyId}/steps/step-2`, {
+            method: 'PATCH',
+            token: aliceToken,
+            body: { name: 'Execute', order: 1, startingMoney: 4000 },
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt ungültiges Startgeld ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        for (const startingMoney of [-1, 16001, 1000.5]) {
+            const response = await api(`/strategies/${strategyId}/steps/step-1`, {
+                method: 'PATCH',
+                token: aliceToken,
+                body: { name: 'Setup', order: 0, startingMoney },
+            });
+
+            assert.equal(response.status, 400, `Startgeld ${startingMoney} wurde akzeptiert`);
+        }
+    });
+
     await t.test('wendet Actions an und berechnet den Folgeschritt', async () => {
         const created = await api('/strategies', {
             method: 'POST',
@@ -828,6 +874,41 @@ test('Strategy-API', async (t: TestContext) => {
         assert.equal(state.money, 100);
         assert.equal(state.defuseKit, true);
         assert.deepEqual(state.utilities, [{ type: 'smoke', amount: 1 }]);
+    });
+
+    await t.test('legt beim Kauf im letzten Schritt einen Folgeschritt an', async () => {
+        const created = await api('/strategies', {
+            method: 'POST',
+            token: aliceToken,
+            body: createPayload(),
+        });
+
+        assert.equal(created.status, 201, created.text);
+
+        const strategyId = String(created.body.id);
+
+        assert.equal(created.body.steps.length, 1);
+
+        const response = await purchase(strategyId, String(aliceId), [{ itemId: 'smoke' }]);
+
+        assert.equal(response.status, 200, response.text);
+        assert.equal(response.body.steps.length, 2);
+        assert.equal(response.body.steps[1].order, 1);
+        assert.deepEqual(response.body.steps[1].playerPositions, [
+            { playerId: String(aliceId), position: { x: 0.25, y: 0.45 } },
+        ]);
+
+        const state = response.body.steps[1].playerStates.find(
+            (entry: { playerId: string }) => entry.playerId === String(aliceId)
+        );
+
+        assert.equal(state.money, 500);
+        assert.deepEqual(state.utilities, [{ type: 'smoke', amount: 1 }]);
+
+        const second = await purchase(strategyId, String(aliceId), [{ itemId: 'flashbang' }]);
+
+        assert.equal(second.status, 200, second.text);
+        assert.equal(second.body.steps.length, 2);
     });
 
     await t.test('übersetzt zusammengesetzte Items in mehrere Kauf-Actions', async () => {

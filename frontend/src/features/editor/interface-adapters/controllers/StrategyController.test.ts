@@ -86,6 +86,7 @@ function equipmentCatalog(): EquipmentCatalog {
           {
             id: 'smoke',
             price: 300,
+            side: 'both',
             utilityType: 'smoke',
             purchases: [{ type: 'buy_utility', utilityType: 'smoke' }],
           },
@@ -156,6 +157,26 @@ describe('StrategyController', () => {
     expect(result.strategy).toBeInstanceOf(Strategy)
     expect(result.strategy?.steps[0]?.name).toBe('Execute')
     expect(result.strategy?.steps[0]?.order).toBe(2)
+  })
+
+  it('nimmt das Startgeld nur in die Payload auf, wenn es gesetzt ist', async () => {
+    const { controller, stepSaver } = createController()
+
+    vi.mocked(stepSaver.updateStep).mockResolvedValue(strategyDto())
+
+    await controller.updateStep({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      name: 'Setup',
+      order: 1,
+      startingMoney: 4000,
+    })
+
+    expect(stepSaver.updateStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      payload: { name: 'Setup', order: 1, startingMoney: 4000 },
+    })
   })
 
   it('mappt Fehler beim Speichern auf einen Fehlerschlüssel', async () => {

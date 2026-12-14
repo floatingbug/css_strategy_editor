@@ -26,6 +26,12 @@ Der erste Step wird beim Anlegen der Strategie mit folgenden Werten erzeugt
 - keine Waffen, keine Utilities
 - `activeWeaponId: null`
 
+Das Startgeld ist im Editor im ersten Step editierbar
+(`PATCH /strategies/{id}/steps/{stepId}` mit `startingMoney`, 0–16000). Es gilt
+für alle Team-Spieler und wird in jeden Folgeschritt propagiert. In späteren
+Steps wird das Feld abgelehnt, weil deren Zustände aus den Actions der
+vorherigen Steps berechnet werden. Bots bleiben beim Standardwert.
+
 ## Utility-Typen
 
 Gültig sind `smoke`, `flashbang`, `he`, `molotov`, `incendiary`, `decoy`.
@@ -52,10 +58,18 @@ Spec-Liste, weil das Kaufmenü sie benötigt.
 
 Die Katalogdaten für das Kaufmenü liefert `GET /equipment/catalog`. Der
 Endpoint leitet Preise und Kauf-Actions aus denselben Spielregeln ab, damit
-das Frontend keine eigenen Preise pflegen muss. Käufe werden über
+das Frontend keine eigenen Preise pflegen muss. Die Kategorien folgen dem
+CS2-Buy-Menü: `utilities`, `pistols`, `smgs`, `rifles`, `heavy`, `armor`,
+`equipment`. Jedes Item trägt ein `side`-Feld (`T`, `CT`, `both`); der Editor
+filtert den Katalog auf die Seite der Strategie. Käufe werden über
 `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` als
 Kauf-Actions am Schritt gespeichert; das Geld wird im Folgeschritt
-abgezogen. Ein zweiter Kauf derselben Utility wird abgelehnt.
+abgezogen. Fehlt der Folgeschritt, legt der Endpoint ihn an (siehe unten).
+Ein zweiter Kauf derselben Utility wird abgelehnt.
+
+Der Katalog enthält alle kaufbaren CS2-Waffen: 10 Pistolen, 7 SMGs, 11
+Gewehre und 6 schwere Waffen. Preise, Magazingrößen und Reservemunition stehen
+in `equipmentRules.ts`.
 
 Die CS2-Armor-Schadensformel wird nicht simuliert. `take_damage` zieht die
 angegebenen Werte deterministisch ab und begrenzt sie auf 0.
@@ -91,5 +105,12 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   Bestätigen an
   `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases`. Der
   Endpoint übersetzt Item-IDs in Kauf-Actions, prüft Geld und Besitz und
-  berechnet die Folgezustände neu. Ohne Folgeschritt bietet der Editor das
-  Kaufmenü nicht an, weil der Kauf sonst keinen sichtbaren Zustand hätte.
+  berechnet die Folgezustände neu. Hat der Schritt noch keinen Folgeschritt,
+  legt der Endpoint ihn an (Positionen vom Vorgänger übernommen, Zustände aus
+  dessen Actions abgeleitet) – sonst hätte der Kauf keinen sichtbaren Zustand.
+  Der Editor bietet das Kaufmenü im ersten Schritt daher immer an.
+- Das Spieler-Panel zeigt die Käufe des aktuellen Schritts als eigene Liste mit
+  dem ausgegebenen Betrag. Der angezeigte Spielerzustand bleibt der
+  Ausgangszustand des Schritts; das Ergebnis des Kaufs steht im Folgeschritt.
+  Der Betrag wird aus der Differenz der beiden Zustände abgeleitet und entfällt,
+  wenn kein Folgeschritt existiert.

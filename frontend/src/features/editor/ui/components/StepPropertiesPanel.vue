@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '@/shared/components/Button.vue'
 import Input from '@/shared/components/Input.vue'
 
+import type { PlayerPurchaseSummary, PurchasedItem } from '../../application/models/PlayerPurchase'
 import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import type { Step } from '../../domain/entities/strategy/Step'
 import type { UtilityType } from '../../domain/valueObjects/Utility'
@@ -16,6 +17,7 @@ interface PlayerPositionRow {
   readonly status: string
   readonly color: string
   readonly state: PlayerState | null
+  readonly purchases?: PlayerPurchaseSummary | null
 }
 
 interface BotPositionRow {
@@ -31,6 +33,7 @@ const props = defineProps<{
   botRows: readonly BotPositionRow[]
   selectedPlayerId?: string | null
   canBuyEquipment?: boolean
+  canEditStartingMoney?: boolean
   colorSaving?: boolean
   colorError?: string
   saving?: boolean
@@ -39,7 +42,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  save: [name: string]
+  save: [payload: { name: string; startingMoney: number | null }]
   selectPlayer: [playerId: string]
   selectPlayerColor: [color: string]
   openBuyMenu: []
@@ -52,6 +55,7 @@ const selectedPlayer = computed(
   () => props.playerRows.find((player) => player.id === props.selectedPlayerId) ?? null,
 )
 const selectedState = computed(() => selectedPlayer.value?.state ?? null)
+const selectedPurchases = computed(() => selectedPlayer.value?.purchases ?? null)
 
 function formatMoney(money: number): string {
   return `$${money}`
@@ -61,24 +65,74 @@ function utilityLabel(type: UtilityType): string {
   return t(`editor.utilityTypes.${type}`)
 }
 
+function purchaseLabel(item: PurchasedItem): string {
+  switch (item.kind) {
+    case 'utility':
+      return t(`editor.utilityTypes.${item.id}`)
+
+    case 'weapon':
+      return t(`editor.buyMenu.items.${item.id}`)
+
+    case 'armor':
+      return t('editor.armor')
+
+    case 'helmet':
+      return t('editor.helmet')
+
+    case 'defuseKit':
+      return t('editor.defuseKit')
+  }
+}
+
+const MAX_STARTING_MONEY = 16000
+
+const startingMoneyFromStep = computed(() => props.step.playerStates[0]?.money ?? 0)
+const startingMoney = shallowRef(String(startingMoneyFromStep.value))
+
 watch(
-  () => [props.step.id, props.step.name] as const,
+  () => [props.step.id, props.step.name, startingMoneyFromStep.value] as const,
   () => {
     name.value = props.step.name
+    startingMoney.value = String(startingMoneyFromStep.value)
   },
 )
 
 const trimmedName = computed(() => name.value.trim())
+const trimmedStartingMoney = computed(() => startingMoney.value.trim())
 
 const nameError = computed(() => (trimmedName.value ? '' : t('editor.stepNameRequired')))
-const canSave = computed(() => !props.saving && !nameError.value)
+const startingMoneyError = computed(() => {
+  if (!props.canEditStartingMoney) {
+    return ''
+  }
+
+  if (!/^\d+$/.test(trimmedStartingMoney.value)) {
+    return t('editor.startingMoneyInvalid')
+  }
+
+  return Number(trimmedStartingMoney.value) <= MAX_STARTING_MONEY
+    ? ''
+    : t('editor.startingMoneyInvalid')
+})
+
+const canSave = computed(() => !props.saving && !nameError.value && !startingMoneyError.value)
+
+const startingMoneyChanged = computed(
+  () =>
+    props.canEditStartingMoney &&
+    !startingMoneyError.value &&
+    Number(trimmedStartingMoney.value) !== startingMoneyFromStep.value,
+)
 
 function save(): void {
   if (!canSave.value) {
     return
   }
 
-  emit('save', trimmedName.value)
+  emit('save', {
+    name: trimmedName.value,
+    startingMoney: startingMoneyChanged.value ? Number(trimmedStartingMoney.value) : null,
+  })
 }
 </script>
 
@@ -95,6 +149,18 @@ function save(): void {
         :disabled="saving"
         required
         @update:model-value="name = $event"
+      />
+      <Input
+        v-if="canEditStartingMoney"
+        id="step-starting-money"
+        type="number"
+        :label="t('editor.startingMoney')"
+        :hint="t('editor.startingMoneyHint')"
+        :model-value="startingMoney"
+        :error="startingMoneyError"
+        :disabled="saving"
+        required
+        @update:model-value="startingMoney = $event"
       />
       <p v-if="error" class="step-panel__message step-panel__message--error" role="alert">
         {{ error }}
@@ -216,6 +282,26 @@ function save(): void {
                 </li>
               </ul>
               <p v-else class="step-panel__empty">{{ t('editor.noUtilities') }}</p>
+
+              <template v-if="selectedPurchases?.items.length">
+                <p class="step-panel__label">{{ t('editor.purchasesTitle') }}</p>
+                <ul class="step-panel__state-list" data-testid="player-purchases">
+                  <li
+                    v-for="(item, index) in selectedPurchases.items"
+                    :key="`${item.kind}-${index}`"
+                  >
+                    <span>{{ purchaseLabel(item) }}</span>
+                    <span class="step-panel__row-value">×{{ item.amount }}</span>
+                  </li>
+                </ul>
+                <p
+                  v-if="selectedPurchases.spent !== null"
+                  class="step-panel__row-value"
+                  data-testid="player-purchases-spent"
+                >
+                  {{ t('editor.purchasesSpent', { money: formatMoney(selectedPurchases.spent) }) }}
+                </p>
+              </template>
 
               <Button
                 v-if="canBuyEquipment"

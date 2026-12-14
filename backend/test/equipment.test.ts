@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import bcrypt from 'bcrypt';
 import testServerModule from './helpers/testServer.js';
 import type { TestServer } from './helpers/testServer.js';
+import { WEAPONS } from '../src/utils/equipmentRules.js';
 import type { UserDocument } from '../src/types/user.js';
 
 const { startTestServer } = testServerModule;
@@ -116,11 +117,11 @@ test('Equipment-Catalog-API', async (t: TestContext) => {
         assert.equal(response.body.startingMoney, 800);
         assert.deepEqual(
             response.body.categories.map((category: any) => category.id),
-            ['utilities', 'weapons', 'armor', 'equipment']
+            ['utilities', 'pistols', 'smgs', 'rifles', 'heavy', 'armor', 'equipment']
         );
         assert.deepEqual(
             response.body.categories.map((category: any) => category.items.length),
-            [6, 6, 2, 2]
+            [6, 10, 7, 11, 6, 2, 2]
         );
     });
 
@@ -134,33 +135,61 @@ test('Equipment-Catalog-API', async (t: TestContext) => {
         assert.deepEqual(item(catalog, 'smoke'), {
             id: 'smoke',
             price: 300,
+            side: 'both',
             utilityType: 'smoke',
             purchases: [{ type: 'buy_utility', utilityType: 'smoke' }],
         });
         assert.deepEqual(item(catalog, 'ak47'), {
             id: 'ak47',
             price: 2700,
+            side: 'T',
             purchases: [{ type: 'buy_weapon', weaponId: 'ak47' }],
+        });
+        assert.deepEqual(item(catalog, 'm4a4'), {
+            id: 'm4a4',
+            price: 3100,
+            side: 'CT',
+            purchases: [{ type: 'buy_weapon', weaponId: 'm4a4' }],
         });
         assert.deepEqual(item(catalog, 'kevlar'), {
             id: 'kevlar',
             price: 650,
+            side: 'both',
             purchases: [{ type: 'buy_armor' }],
         });
         assert.deepEqual(item(catalog, 'kevlarHelmet'), {
             id: 'kevlarHelmet',
             price: 1000,
+            side: 'both',
             purchases: [{ type: 'buy_armor' }, { type: 'buy_helmet' }],
         });
         assert.deepEqual(item(catalog, 'defuseKit'), {
             id: 'defuseKit',
             price: 400,
+            side: 'CT',
             purchases: [{ type: 'buy_defuse_kit' }],
         });
         assert.deepEqual(item(catalog, 'zeus'), {
             id: 'zeus',
             price: 200,
+            side: 'both',
             purchases: [{ type: 'buy_weapon', weaponId: 'zeus' }],
         });
+    });
+
+    await t.test('führt jede Waffe mit Preis und Munition', async () => {
+        const response = await api('/equipment/catalog', { token });
+
+        assert.equal(response.status, 200, response.text);
+
+        const weapons = new Set(
+            response.body.categories.flatMap((category: any) =>
+                category.items.map((entry: any) => entry.id)
+            )
+        );
+
+        for (const weaponId of Object.keys(WEAPONS)) {
+            assert.ok(weapons.has(weaponId), `Waffe ${weaponId} fehlt im Katalog`);
+        }
     });
 });
