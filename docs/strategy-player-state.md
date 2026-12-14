@@ -52,7 +52,10 @@ Spec-Liste, weil das Kaufmenü sie benötigt.
 
 Die Katalogdaten für das Kaufmenü liefert `GET /equipment/catalog`. Der
 Endpoint leitet Preise und Kauf-Actions aus denselben Spielregeln ab, damit
-das Frontend keine eigenen Preise pflegen muss.
+das Frontend keine eigenen Preise pflegen muss. Käufe werden über
+`POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` als
+Kauf-Actions am Schritt gespeichert; das Geld wird im Folgeschritt
+abgezogen. Ein zweiter Kauf derselben Utility wird abgelehnt.
 
 Die CS2-Armor-Schadensformel wird nicht simuliert. `take_damage` zieht die
 angegebenen Werte deterministisch ab und begrenzt sie auf 0.
@@ -84,6 +87,7 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   nicht synchronisiert.
 - Das Kaufmenü im Editor zeigt Budget und Inventar aus dem aktuellen Step und
   lädt Kategorien, Items und Preise aus dem Backend
-  (`GET /equipment/catalog`); die Auswahl wird noch nicht gespeichert. Die
-  Persistenz soll über Kauf-Actions erfolgen, sobald der sichtbare Folgezustand
-  im Editor weiter ausgebaut ist.
+  (`GET /equipment/catalog`). Die Auswahl wird noch nicht an den Kaufendpunkt
+  gesendet; `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases`
+  übersetzt Item-IDs in Kauf-Actions, prüft Geld und Besitz und berechnet die
+  Folgezustände neu.

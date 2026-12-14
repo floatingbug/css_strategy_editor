@@ -137,6 +137,53 @@ function updatePayload(overrides: Record<string, unknown> = {}): Record<string, 
     };
 }
 
+async function createTwoStepStrategy(token: string): Promise<string> {
+    const created = await api('/strategies', {
+        method: 'POST',
+        token,
+        body: createPayload({
+            steps: [
+                {
+                    id: 'step-1',
+                    name: 'Setup',
+                    order: 0,
+                    playerPositions: [],
+                    botPositions: [],
+                    utilities: [],
+                },
+                {
+                    id: 'step-2',
+                    name: 'Execute',
+                    order: 1,
+                    playerPositions: [],
+                    botPositions: [],
+                    utilities: [],
+                },
+            ],
+        }),
+    });
+
+    assert.equal(created.status, 201, created.text);
+
+    return String(created.body.id);
+}
+
+function purchase(
+    strategyId: string,
+    playerId: string,
+    items: unknown[],
+    token: string = aliceToken
+): Promise<ApiResponse> {
+    return api(
+        `/strategies/${strategyId}/steps/step-1/players/${playerId}/purchases`,
+        {
+            method: 'POST',
+            token,
+            body: { items },
+        }
+    );
+}
+
 before(async () => {
     server = await startTestServer();
     strategies = server.db.collection<StrategyDocument>('strategies');
@@ -757,6 +804,129 @@ test('Strategy-API', async (t: TestContext) => {
         });
 
         assert.equal(response.status, 400);
+    });
+
+    await t.test('kauft Ausrüstung über den Kaufendpunkt', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await purchase(strategyId, String(aliceId), [
+            { itemId: 'smoke' },
+            { itemId: 'defuseKit' },
+        ]);
+
+        assert.equal(response.status, 200, response.text);
+
+        assert.deepEqual(response.body.steps[0].actions, [
+            { type: 'buy_utility', playerId: String(aliceId), utilityType: 'smoke' },
+            { type: 'buy_defuse_kit', playerId: String(aliceId) },
+        ]);
+
+        const state = response.body.steps[1].playerStates.find(
+            (entry: { playerId: string }) => entry.playerId === String(aliceId)
+        );
+
+        assert.equal(state.money, 100);
+        assert.equal(state.defuseKit, true);
+        assert.deepEqual(state.utilities, [{ type: 'smoke', amount: 1 }]);
+    });
+
+    await t.test('übersetzt zusammengesetzte Items in mehrere Kauf-Actions', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        await strategies.updateOne(
+            { _id: strategyId },
+            { $set: { 'steps.0.playerStates.0.money': 2000 } }
+        );
+
+        const response = await purchase(strategyId, String(aliceId), [
+            { itemId: 'kevlarHelmet' },
+        ]);
+
+        assert.equal(response.status, 200, response.text);
+        assert.deepEqual(response.body.steps[0].actions, [
+            { type: 'buy_armor', playerId: String(aliceId) },
+            { type: 'buy_helmet', playerId: String(aliceId) },
+        ]);
+
+        const state = response.body.steps[1].playerStates.find(
+            (entry: { playerId: string }) => entry.playerId === String(aliceId)
+        );
+
+        assert.equal(state.money, 1000);
+        assert.equal(state.armor, 100);
+        assert.equal(state.helmet, true);
+    });
+
+    await t.test('lehnt Käufe ohne genug Geld ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await purchase(strategyId, String(aliceId), [{ itemId: 'awp' }]);
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt unbekannte Items ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await purchase(strategyId, String(aliceId), [{ itemId: 'unknown-item' }]);
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt einen leeren Warenkorb ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await purchase(strategyId, String(aliceId), []);
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt Käufe für unbekannte Spieler ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await purchase(strategyId, 'unknown-player', [{ itemId: 'smoke' }]);
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('lehnt Käufe in fremden Strategien ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await purchase(
+            strategyId,
+            String(aliceId),
+            [{ itemId: 'smoke' }],
+            bobToken
+        );
+
+        assert.equal(response.status, 404);
+    });
+
+    await t.test('lehnt doppelte Waffenkäufe ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const response = await purchase(strategyId, String(aliceId), [
+            { itemId: 'glock' },
+            { itemId: 'glock' },
+        ]);
+
+        assert.equal(response.status, 400);
+    });
+
+    await t.test('lehnt den zweiten Kauf derselben Utility ab', async () => {
+        const strategyId = await createTwoStepStrategy(aliceToken);
+
+        const first = await purchase(strategyId, String(aliceId), [{ itemId: 'smoke' }]);
+
+        assert.equal(first.status, 200, first.text);
+
+        const second = await purchase(strategyId, String(aliceId), [{ itemId: 'smoke' }]);
+
+        assert.equal(second.status, 400);
+
+        const stored = await strategies.findOne({ _id: strategyId });
+
+        assert.equal(stored?.steps[0]?.actions?.length, 1);
     });
 
     await t.test('liefert für Altbestände ohne Utilities eine leere Liste', async () => {

@@ -31,7 +31,9 @@ Noch nicht umgesetzt:
 - Schrittauswahl und Schritt-Duplizierung im Editor
 - Step anlegen/löschen/umsortieren über die API
 - Abspielen einer Strategie
-- Persistieren der Kaufmenü-Auswahl als Actions (die Actions und die Zustandsberechnung sind vorhanden, die UI-Anbindung fehlt noch)
+- Persistieren der Kaufmenü-Auswahl als Actions (der Kaufendpunkt
+  `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` und die
+  Zustandsberechnung sind vorhanden, die UI-Anbindung fehlt noch)
 
 ## Technische Leitplanken
 

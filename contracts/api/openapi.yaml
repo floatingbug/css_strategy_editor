@@ -66,6 +66,8 @@ paths:
     $ref: paths/strategies_{strategyId}_players_{playerId}.yaml
   /strategies/{strategyId}/steps/{stepId}/players/{playerId}:
     $ref: paths/strategies_{strategyId}_steps_{stepId}_players_{playerId}.yaml
+  /strategies/{strategyId}/steps/{stepId}/players/{playerId}/purchases:
+    $ref: paths/strategies_{strategyId}_steps_{stepId}_players_{playerId}_purchases.yaml
   /strategies/{strategyId}/steps/{stepId}/bots/{botId}:
     $ref: paths/strategies_{strategyId}_steps_{stepId}_bots_{botId}.yaml
   /teams:

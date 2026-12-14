@@ -10,7 +10,7 @@ import type { EquipmentCatalog, EquipmentItem } from '../types.js';
 import { CATALOG_DEFINITION } from './catalogDefinition.js';
 import type { CatalogEntry } from './catalogDefinition.js';
 
-function toItem(entry: CatalogEntry): EquipmentItem {
+export function toItem(entry: CatalogEntry): EquipmentItem {
     switch (entry.kind) {
         case 'weapon': {
             const definition = WEAPONS[entry.weaponId];

@@ -46,6 +46,12 @@ router.patch(
     ...openApiMiddleware,
     controller.updatePlayerPosition
 );
+router.post(
+    '/:strategyId/steps/:stepId/players/:playerId/purchases',
+    authUser,
+    ...openApiMiddleware,
+    controller.purchaseEquipment
+);
 router.patch(
     '/:strategyId/steps/:stepId/bots/:botId',
     authUser,

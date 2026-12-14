@@ -193,6 +193,13 @@ export default function applyPlayerActions({
                     throw new AppError(400, 'Anzahl der Utilities ist ungültig');
                 }
 
+                if (state.utilities.some((entry) => entry.type === action.utilityType && entry.amount > 0)) {
+                    throw new AppError(
+                        400,
+                        `Spieler ${state.playerId} besitzt bereits ${action.utilityType}`
+                    );
+                }
+
                 spendMoney(state, UTILITY_PRICES[action.utilityType] * amount, action.utilityType);
                 addUtility(state, action.utilityType, amount);
                 break;

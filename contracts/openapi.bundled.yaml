@@ -1869,6 +1869,99 @@ paths:
         '500':
           description: Unexpected server error.
           content: *ref_4
+  /strategies/{strategyId}/steps/{stepId}/players/{playerId}/purchases:
+    parameters:
+      - name: strategyId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: stepId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: playerId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags:
+        - Strategies
+      operationId: purchaseEquipment
+      summary: Buy equipment for a player in a strategy step
+      description: |
+        Übersetzt die ausgewählten Katalog-Items in Kauf-Actions, hängt sie an die
+        Actions des Schritts an und berechnet die Folgezustände neu. Der Kaufpreis
+        wird vom Geld im Folgeschritt abgezogen.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: &ref_74
+                - items
+              properties: &ref_75
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: &ref_72
+                      - itemId
+                    properties: &ref_73
+                      itemId:
+                        type: string
+                        minLength: 1
+                      amount:
+                        type: integer
+                        minimum: 1
+      responses:
+        '200':
+          description: Updated strategy.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: *ref_25
+                properties: *ref_26
+        '400':
+          description: Invalid input.
+          content: *ref_2
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '404':
+          description: Strategy, step or player not found.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '409':
+          description: Strategy version conflict.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: *ref_0
+                additionalProperties: false
+                properties: *ref_1
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
   /strategies/{strategyId}/steps/{stepId}/bots/{botId}:
     parameters:
       - name: strategyId
@@ -1980,14 +2073,14 @@ paths:
                       items:
                         type: object
                         additionalProperties: false
-                        required: &ref_72
+                        required: &ref_76
                           - userId
                           - userNumber
                           - name
                           - email
                           - role
                           - joinedAt
-                        properties: &ref_73
+                        properties: &ref_77
                           userId:
                             type: string
                           userNumber:
@@ -2038,9 +2131,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_74
+              required: &ref_78
                 - name
-              properties: &ref_75
+              properties: &ref_79
                 name:
                   type: string
                   minLength: 1
@@ -2123,10 +2216,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_76
+              required: &ref_80
                 - name
                 - version
-              properties: &ref_77
+              properties: &ref_81
                 name:
                   type: string
                   minLength: 1
@@ -2223,9 +2316,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: &ref_78
+              required: &ref_82
                 - identifier
-              properties: &ref_79
+              properties: &ref_83
                 identifier:
                   type: string
                   minLength: 1
@@ -2345,10 +2438,10 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: &ref_86
+                required: &ref_90
                   - startingMoney
                   - categories
-                properties: &ref_87
+                properties: &ref_91
                   startingMoney:
                     type: integer
                     minimum: 0
@@ -2357,10 +2450,10 @@ paths:
                     items:
                       type: object
                       additionalProperties: false
-                      required: &ref_84
+                      required: &ref_88
                         - id
                         - items
-                      properties: &ref_85
+                      properties: &ref_89
                         id:
                           type: string
                           enum:
@@ -2373,11 +2466,11 @@ paths:
                           items:
                             type: object
                             additionalProperties: false
-                            required: &ref_82
+                            required: &ref_86
                               - id
                               - price
                               - purchases
-                            properties: &ref_83
+                            properties: &ref_87
                               id:
                                 type: string
                                 minLength: 1
@@ -2393,9 +2486,9 @@ paths:
                                 items:
                                   type: object
                                   additionalProperties: false
-                                  required: &ref_80
+                                  required: &ref_84
                                     - type
-                                  properties: &ref_81
+                                  properties: &ref_85
                                     type:
                                       type: string
                                       enum:
@@ -2611,11 +2704,21 @@ components:
       additionalProperties: false
       required: *ref_32
       properties: *ref_33
-    TeamMember:
+    StrategyPurchaseItem:
       type: object
       additionalProperties: false
       required: *ref_72
       properties: *ref_73
+    StrategyPurchaseRequest:
+      type: object
+      additionalProperties: false
+      required: *ref_74
+      properties: *ref_75
+    TeamMember:
+      type: object
+      additionalProperties: false
+      required: *ref_76
+      properties: *ref_77
     Team:
       type: object
       additionalProperties: false
@@ -2624,38 +2727,38 @@ components:
     TeamCreateRequest:
       type: object
       additionalProperties: false
-      required: *ref_74
-      properties: *ref_75
-    TeamUpdateRequest:
-      type: object
-      additionalProperties: false
-      required: *ref_76
-      properties: *ref_77
-    TeamMemberAddRequest:
-      type: object
-      additionalProperties: false
       required: *ref_78
       properties: *ref_79
-    EquipmentPurchase:
+    TeamUpdateRequest:
       type: object
       additionalProperties: false
       required: *ref_80
       properties: *ref_81
-    EquipmentItem:
+    TeamMemberAddRequest:
       type: object
       additionalProperties: false
       required: *ref_82
       properties: *ref_83
-    EquipmentCategory:
+    EquipmentPurchase:
       type: object
       additionalProperties: false
       required: *ref_84
       properties: *ref_85
-    EquipmentCatalog:
+    EquipmentItem:
       type: object
       additionalProperties: false
       required: *ref_86
       properties: *ref_87
+    EquipmentCategory:
+      type: object
+      additionalProperties: false
+      required: *ref_88
+      properties: *ref_89
+    EquipmentCatalog:
+      type: object
+      additionalProperties: false
+      required: *ref_90
+      properties: *ref_91
   responses:
     BadRequest:
       description: Invalid input.
