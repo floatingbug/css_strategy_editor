@@ -1377,6 +1377,8 @@ export interface components {
         StrategyStepUpdateRequest: {
             name: string;
             order: number;
+            /** @description Startgeld aller Team-Spieler. Nur im ersten Schritt erlaubt, weil alle folgenden Zustände aus den Actions der vorherigen Schritte berechnet werden. */
+            startingMoney?: number;
             utilities?: {
                 id: string;
                 /** @enum {string} */
@@ -1519,6 +1521,11 @@ export interface components {
         EquipmentItem: {
             id: string;
             price: number;
+            /**
+             * @description Team-Seite, die das Item kaufen darf.
+             * @enum {string}
+             */
+            side: "T" | "CT" | "both";
             /** @enum {string} */
             utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
             purchases: {
@@ -1532,10 +1539,15 @@ export interface components {
         };
         EquipmentCategory: {
             /** @enum {string} */
-            id: "utilities" | "weapons" | "armor" | "equipment";
+            id: "utilities" | "pistols" | "smgs" | "rifles" | "heavy" | "armor" | "equipment";
             items: {
                 id: string;
                 price: number;
+                /**
+                 * @description Team-Seite, die das Item kaufen darf.
+                 * @enum {string}
+                 */
+                side: "T" | "CT" | "both";
                 /** @enum {string} */
                 utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                 purchases: {
@@ -1552,10 +1564,15 @@ export interface components {
             startingMoney: number;
             categories: {
                 /** @enum {string} */
-                id: "utilities" | "weapons" | "armor" | "equipment";
+                id: "utilities" | "pistols" | "smgs" | "rifles" | "heavy" | "armor" | "equipment";
                 items: {
                     id: string;
                     price: number;
+                    /**
+                     * @description Team-Seite, die das Item kaufen darf.
+                     * @enum {string}
+                     */
+                    side: "T" | "CT" | "both";
                     /** @enum {string} */
                     utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                     purchases: {
@@ -4033,6 +4050,8 @@ export interface operations {
                 "application/json": {
                     name: string;
                     order: number;
+                    /** @description Startgeld aller Team-Spieler. Nur im ersten Schritt erlaubt, weil alle folgenden Zustände aus den Actions der vorherigen Schritte berechnet werden. */
+                    startingMoney?: number;
                     utilities?: {
                         id: string;
                         /** @enum {string} */
@@ -6879,10 +6898,15 @@ export interface operations {
                         startingMoney: number;
                         categories: {
                             /** @enum {string} */
-                            id: "utilities" | "weapons" | "armor" | "equipment";
+                            id: "utilities" | "pistols" | "smgs" | "rifles" | "heavy" | "armor" | "equipment";
                             items: {
                                 id: string;
                                 price: number;
+                                /**
+                                 * @description Team-Seite, die das Item kaufen darf.
+                                 * @enum {string}
+                                 */
+                                side: "T" | "CT" | "both";
                                 /** @enum {string} */
                                 utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
                                 purchases: {

@@ -1,4 +1,5 @@
 import { AppError } from '../../../types/errors.js';
+import { MAX_MONEY } from '../../../utils/equipmentRules.js';
 import model from '../models/index.js';
 import type {
     StrategyResponse,
@@ -6,6 +7,7 @@ import type {
 } from '../types.js';
 import applyPlayerActions from './applyPlayerActions.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
+import { createPlayerState } from './createSetupStep.js';
 import recomputeFollowingSteps from './recomputeFollowingSteps.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateUtilities from './validateUtilities.js';
@@ -22,6 +24,14 @@ function validateStepInput(input: StrategyStepUpdateInput): { name: string; orde
     }
 
     return { name, order: input.order };
+}
+
+function validateStartingMoney(value: number): number {
+    if (!Number.isInteger(value) || value < 0 || value > MAX_MONEY) {
+        throw new AppError(400, 'Startgeld ist ungültig');
+    }
+
+    return value;
 }
 
 /**
@@ -66,12 +76,31 @@ export default async ({
 
         const orderChanged = step.order !== order;
         const actionsChanged = input.actions !== undefined;
+        const startingMoney = input.startingMoney;
+        const startingMoneyChanged = startingMoney !== undefined;
 
         if (input.utilities !== undefined) {
             const playerIds = new Set(strategy.team.players.map((player) => player.id));
 
             validateUtilities(input.utilities, playerIds, stepId);
             step.utilities = input.utilities;
+        }
+
+        if (startingMoneyChanged) {
+            const firstStep = [...strategy.steps].sort(
+                (first, second) => first.order - second.order
+            )[0];
+
+            if (firstStep?.id !== step.id) {
+                throw new AppError(400, 'Startgeld ist nur im ersten Schritt möglich');
+            }
+
+            const money = validateStartingMoney(startingMoney);
+            const states = step.playerStates?.length
+                ? step.playerStates
+                : strategy.team.players.map((player) => createPlayerState(player.id));
+
+            step.playerStates = states.map((state) => ({ ...state, money }));
         }
 
         if (input.actions !== undefined) {
@@ -85,11 +114,9 @@ export default async ({
         step.name = name;
         step.order = order;
 
-        if (orderChanged) {
-            // Die chronologische Reihenfolge bestimmt alle Folgezustände.
-            recomputeFollowingSteps(strategy.steps, stepId);
-        }
-        else if (actionsChanged) {
+        if (orderChanged || actionsChanged || startingMoneyChanged) {
+            // Die chronologische Reihenfolge und die Startwerte bestimmen alle
+            // Folgezustände.
             recomputeFollowingSteps(strategy.steps, stepId);
         }
 

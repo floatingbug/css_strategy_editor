@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { AppError } from '../../../types/errors.js';
 import equipmentServices from '../../equipment/services/index.js';
 import type { EquipmentPurchase } from '../../equipment/types.js';
@@ -5,6 +7,7 @@ import model from '../models/index.js';
 import type { StrategyPlayerAction, StrategyResponse, StrategyStep } from '../types.js';
 import applyPlayerActions from './applyPlayerActions.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
+import buildFollowingStep from './buildFollowingStep.js';
 import recomputeFollowingSteps from './recomputeFollowingSteps.js';
 import toStrategyResponse from './toStrategyResponse.js';
 
@@ -87,6 +90,10 @@ function buildPurchaseActions(
  * Kauft Katalog-Items für einen Spieler: Die Items werden in Kauf-Actions
  * übersetzt, an die Actions des Schritts angehängt und die Folgezustände neu
  * berechnet. Preise prüft `applyPlayerActions` gegen den Zustand des Schritts.
+ *
+ * Hat der Schritt noch keinen Folgeschritt, entsteht er hier: Der Kauf würde
+ * sonst in keinem Zustand sichtbar werden, weil ein Schritt den Zustand vor
+ * seinen eigenen Actions hält.
  */
 export default async ({
     strategyId,
@@ -101,6 +108,7 @@ export default async ({
     playerId: string;
     items: readonly PurchaseItemInput[];
 }): Promise<StrategyResponse> => {
+    const followingStepId = `step-${randomUUID()}`;
     let lastConflict: AppError | null = null;
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -126,6 +134,13 @@ export default async ({
         });
 
         step.actions = actions;
+
+        const ordered = [...strategy.steps].sort((first, second) => first.order - second.order);
+
+        if (ordered.at(-1)?.id === step.id) {
+            strategy.steps = [...strategy.steps, buildFollowingStep(strategy, followingStepId)];
+        }
+
         recomputeFollowingSteps(strategy.steps, stepId);
 
         const document = await model.replaceStrategy({

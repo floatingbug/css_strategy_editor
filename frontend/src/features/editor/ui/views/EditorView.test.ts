@@ -10,6 +10,7 @@ import { Bot } from '../../domain/entities/strategy/Bot'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Step } from '../../domain/entities/strategy/Step'
 import { Team } from '../../domain/entities/strategy/Team'
+import type { TeamSide } from '../../domain/entities/strategy/Team'
 import { TeamPlayer } from '../../domain/entities/strategy/TeamPlayer'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
@@ -149,6 +150,7 @@ function mountView() {
 
 function strategyEntity({
   mapId = 'de_dust2',
+  side = 'T',
   bots = [],
   players = [new TeamPlayer('player-1', 'Entry'), new TeamPlayer('player-2', 'Support')],
   steps = [
@@ -165,6 +167,7 @@ function strategyEntity({
   ],
 }: {
   mapId?: string
+  side?: TeamSide
   bots?: Bot[]
   players?: TeamPlayer[]
   steps?: Step[]
@@ -173,7 +176,7 @@ function strategyEntity({
     'strategy-1',
     'Dust2 Execute',
     mapId,
-    new Team('team-1', 'T', players),
+    new Team('team-1', side, players),
     bots,
     steps,
     '2026-12-12T10:00:00.000Z',
@@ -192,17 +195,19 @@ describe('EditorView', () => {
           {
             id: 'smoke',
             price: 300,
+            side: 'both',
             utilityType: 'smoke',
             purchases: [{ type: 'buy_utility', utilityType: 'smoke' }],
           },
         ],
       },
       {
-        id: 'weapons',
+        id: 'rifles',
         items: [
           {
             id: 'ak47',
             price: 2700,
+            side: 'T',
             purchases: [{ type: 'buy_weapon', weaponId: 'ak47' }],
           },
         ],
@@ -463,6 +468,27 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
+  it('bietet im Kaufmenü nur die Ausrüstung der Team-Seite an', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity({ side: 'CT' }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="buy-menu-category-rifles"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="buy-menu-item-ak47"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('zeigt einen Fehler, wenn der Ausrüstungs-Katalog nicht geladen werden kann', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
     strategyControllerMock.loadStrategy.mockResolvedValue({
@@ -525,6 +551,73 @@ describe('EditorView', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
     expect(wrapper.get('.step-panel__message').text()).toBe(
       i18n.global.t('editor.buyMenu.purchased'),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt die Käufe des Schritts nach dem Kauf im Spieler-Panel', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+
+    const strategy = strategyEntity()
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.purchaseEquipment.mockResolvedValue({
+      strategy: strategyEntity({
+        steps: [
+          new Step(
+            'step-1',
+            'Setup',
+            1,
+            [new PlayerPosition('player-1', new Position(0.25, 0.75))],
+            [],
+            [],
+            [new PlayerState('player-1', 100, 0, 3200, false, false, [], [], null)],
+            [],
+            [{ type: 'buy_utility', playerId: 'player-1', utilityType: 'smoke' }],
+          ),
+          new Step(
+            'step-2',
+            'Execute',
+            2,
+            [],
+            [],
+            [],
+            [
+              new PlayerState(
+                'player-1',
+                100,
+                0,
+                2900,
+                false,
+                false,
+                [],
+                [new UtilityInventory('smoke', 1)],
+                null,
+              ),
+            ],
+          ),
+        ],
+      }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="buy-menu-item-smoke"]').trigger('click')
+    await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="player-purchases"]').text()).toContain(
+      i18n.global.t('editor.utilityTypes.smoke'),
+    )
+    expect(wrapper.get('[data-testid="player-purchases-spent"]').text()).toBe(
+      i18n.global.t('editor.purchasesSpent', { money: '$300' }),
     )
 
     wrapper.unmount()
@@ -617,7 +710,7 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
-  it('bietet ohne Folgeschritt kein Kaufmenü an', async () => {
+  it('bietet ohne Folgeschritt das Kaufmenü an und rechnet mit dem Schritt selbst', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
 
     const strategy = strategyEntity({
@@ -642,7 +735,13 @@ describe('EditorView', () => {
 
     await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
 
-    expect(wrapper.find('[data-testid="open-buy-menu"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="open-buy-menu"]').exists()).toBe(true)
+
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain(i18n.global.t('editor.buyMenu.title'))
+    expect(wrapper.get('[data-testid="buy-menu-remaining"]').text()).toBe('$3200')
 
     wrapper.unmount()
   })
@@ -684,6 +783,50 @@ describe('EditorView', () => {
     expect(wrapper.get('.step-panel').text()).toContain(i18n.global.t('editor.stepSaved'))
     expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('Setup neu')
     expect(wrapper.get('.step-panel__row-name').text()).toBe('Entry')
+
+    wrapper.unmount()
+  })
+
+  it('speichert das Startgeld des ersten Schritts', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.updateStep.mockResolvedValue({
+      strategy: strategyEntity({
+        steps: [
+          new Step('step-2', 'Execute', 2),
+          new Step(
+            'step-1',
+            'Setup',
+            1,
+            [new PlayerPosition('player-1', new Position(0.25, 0.75))],
+            [],
+            [],
+            [new PlayerState('player-1', 100, 0, 4000, false, false, [], [], null)],
+          ),
+        ],
+      }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('#step-starting-money').setValue('4000')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(strategyControllerMock.updateStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      name: 'Setup',
+      order: 1,
+      startingMoney: 4000,
+    })
+    expect(wrapper.get('.step-panel').text()).toContain(i18n.global.t('editor.stepSaved'))
 
     wrapper.unmount()
   })

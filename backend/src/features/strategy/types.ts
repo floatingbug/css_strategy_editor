@@ -197,6 +197,7 @@ export interface StrategyUpdateInput extends StrategyInput {
 export interface StrategyStepUpdateInput {
     name: string;
     order: number;
+    startingMoney?: number;
     utilities?: StrategyUtility[];
     actions?: StrategyPlayerAction[];
 }

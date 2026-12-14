@@ -7,10 +7,16 @@ import type { EquipmentCatalog, EquipmentItem } from '@/shared/api/types'
 import type { UtilityType } from '../../domain/valueObjects/Utility'
 import BuyMenuModal from './BuyMenuModal.vue'
 
-function item(id: string, price: number, utilityType?: UtilityType): EquipmentItem {
+function item(
+  id: string,
+  price: number,
+  utilityType?: UtilityType,
+  side: EquipmentItem['side'] = 'both',
+): EquipmentItem {
   return {
     id,
     price,
+    side,
     ...(utilityType ? { utilityType } : {}),
     purchases: [utilityType ? { type: 'buy_utility', utilityType } : { type: 'buy_armor' }],
   }
@@ -29,8 +35,12 @@ const CATALOG: EquipmentCatalog = {
       ],
     },
     {
-      id: 'weapons',
-      items: [item('deagle', 700), item('ak47', 2700)],
+      id: 'pistols',
+      items: [item('deagle', 700)],
+    },
+    {
+      id: 'rifles',
+      items: [item('ak47', 2700, undefined, 'T')],
     },
     {
       id: 'armor',
@@ -38,7 +48,7 @@ const CATALOG: EquipmentCatalog = {
     },
     {
       id: 'equipment',
-      items: [item('defuseKit', 400), item('zeus', 200)],
+      items: [item('defuseKit', 400, undefined, 'CT'), item('zeus', 200)],
     },
   ],
 }
@@ -106,11 +116,11 @@ describe('BuyMenuModal', () => {
 
     expect(wrapper.find('[data-testid="buy-menu-item-ak47"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="buy-menu-category-weapons"]').trigger('click')
+    await wrapper.get('[data-testid="buy-menu-category-rifles"]').trigger('click')
 
-    expect(
-      wrapper.get('[data-testid="buy-menu-category-weapons"]').attributes('aria-pressed'),
-    ).toBe('true')
+    expect(wrapper.get('[data-testid="buy-menu-category-rifles"]').attributes('aria-pressed')).toBe(
+      'true',
+    )
     expect(wrapper.get('[data-testid="buy-menu-item-ak47"]').text()).toContain(
       i18n.global.t('editor.buyMenu.items.ak47'),
     )
@@ -122,9 +132,12 @@ describe('BuyMenuModal', () => {
   it('deaktiviert Items, die das Budget überschreiten', async () => {
     const wrapper = mountMenu()
 
-    await wrapper.get('[data-testid="buy-menu-category-weapons"]').trigger('click')
+    await wrapper.get('[data-testid="buy-menu-category-rifles"]').trigger('click')
 
     expect(wrapper.get('[data-testid="buy-menu-item-ak47"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('[data-testid="buy-menu-category-pistols"]').trigger('click')
+
     expect(
       wrapper.get('[data-testid="buy-menu-item-deagle"]').attributes('disabled'),
     ).toBeUndefined()
@@ -148,7 +161,7 @@ describe('BuyMenuModal', () => {
     const wrapper = mountMenu({ catalog: null, loading: true })
 
     expect(wrapper.text()).toContain(i18n.global.t('editor.buyMenu.loading'))
-    expect(wrapper.find('[data-testid="buy-menu-category-weapons"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="buy-menu-category-rifles"]').exists()).toBe(false)
 
     wrapper.unmount()
   })

@@ -3,6 +3,7 @@ additionalProperties: false
 required:
   - id
   - price
+  - side
   - purchases
 properties:
   id:
@@ -11,6 +12,13 @@ properties:
   price:
     type: integer
     minimum: 0
+  side:
+    type: string
+    enum:
+      - T
+      - CT
+      - both
+    description: Team-Seite, die das Item kaufen darf.
   utilityType:
     $ref: StrategyUtilityType.yaml
   purchases:
