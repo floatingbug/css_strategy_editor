@@ -96,3 +96,8 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   legt der Endpoint ihn an (Positionen vom Vorgänger übernommen, Zustände aus
   dessen Actions abgeleitet) – sonst hätte der Kauf keinen sichtbaren Zustand.
   Der Editor bietet das Kaufmenü im ersten Schritt daher immer an.
+- Das Spieler-Panel zeigt die Käufe des aktuellen Schritts als eigene Liste mit
+  dem ausgegebenen Betrag. Der angezeigte Spielerzustand bleibt der
+  Ausgangszustand des Schritts; das Ergebnis des Kaufs steht im Folgeschritt.
+  Der Betrag wird aus der Differenz der beiden Zustände abgeleitet und entfällt,
+  wenn kein Folgeschritt existiert.

@@ -164,6 +164,8 @@
       "deleting": "Deleting …"
     },
     "buyUtilities": "Buy utilities",
+    "purchasesTitle": "Purchased",
+    "purchasesSpent": "−{money} spent",
     "buyMenu": {
       "title": "Buy equipment",
       "subtitle": "Select equipment for {name}.",

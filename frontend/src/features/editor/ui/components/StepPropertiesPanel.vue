@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '@/shared/components/Button.vue'
 import Input from '@/shared/components/Input.vue'
 
+import type { PlayerPurchaseSummary, PurchasedItem } from '../../application/models/PlayerPurchase'
 import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import type { Step } from '../../domain/entities/strategy/Step'
 import type { UtilityType } from '../../domain/valueObjects/Utility'
@@ -16,6 +17,7 @@ interface PlayerPositionRow {
   readonly status: string
   readonly color: string
   readonly state: PlayerState | null
+  readonly purchases?: PlayerPurchaseSummary | null
 }
 
 interface BotPositionRow {
@@ -52,6 +54,7 @@ const selectedPlayer = computed(
   () => props.playerRows.find((player) => player.id === props.selectedPlayerId) ?? null,
 )
 const selectedState = computed(() => selectedPlayer.value?.state ?? null)
+const selectedPurchases = computed(() => selectedPlayer.value?.purchases ?? null)
 
 function formatMoney(money: number): string {
   return `$${money}`
@@ -59,6 +62,25 @@ function formatMoney(money: number): string {
 
 function utilityLabel(type: UtilityType): string {
   return t(`editor.utilityTypes.${type}`)
+}
+
+function purchaseLabel(item: PurchasedItem): string {
+  switch (item.kind) {
+    case 'utility':
+      return t(`editor.utilityTypes.${item.id}`)
+
+    case 'weapon':
+      return t(`editor.buyMenu.items.${item.id}`)
+
+    case 'armor':
+      return t('editor.armor')
+
+    case 'helmet':
+      return t('editor.helmet')
+
+    case 'defuseKit':
+      return t('editor.defuseKit')
+  }
 }
 
 watch(
@@ -216,6 +238,26 @@ function save(): void {
                 </li>
               </ul>
               <p v-else class="step-panel__empty">{{ t('editor.noUtilities') }}</p>
+
+              <template v-if="selectedPurchases?.items.length">
+                <p class="step-panel__label">{{ t('editor.purchasesTitle') }}</p>
+                <ul class="step-panel__state-list" data-testid="player-purchases">
+                  <li
+                    v-for="(item, index) in selectedPurchases.items"
+                    :key="`${item.kind}-${index}`"
+                  >
+                    <span>{{ purchaseLabel(item) }}</span>
+                    <span class="step-panel__row-value">×{{ item.amount }}</span>
+                  </li>
+                </ul>
+                <p
+                  v-if="selectedPurchases.spent !== null"
+                  class="step-panel__row-value"
+                  data-testid="player-purchases-spent"
+                >
+                  {{ t('editor.purchasesSpent', { money: formatMoney(selectedPurchases.spent) }) }}
+                </p>
+              </template>
 
               <Button
                 v-if="canBuyEquipment"

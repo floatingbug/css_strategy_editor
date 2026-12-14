@@ -7,6 +7,7 @@ import { Button, Input, Modal } from '@/shared/components'
 import type { EquipmentCatalog, StrategyPurchaseItem } from '@/shared/api/types'
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
+import { SummarizePlayerPurchasesUseCase } from '../../application/useCases/SummarizePlayerPurchasesUseCase'
 import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
 import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import type { Step } from '../../domain/entities/strategy/Step'
@@ -64,6 +65,7 @@ const strategyController = new StrategyController(
   strategyGateway,
   strategyGateway,
 )
+const purchaseSummarizer = new SummarizePlayerPurchasesUseCase()
 
 const currentStep = computed<Step | null>(() => editorStore.selectedStep)
 const stepBusy = computed(() => savingStep.value || stepOperation.value !== null)
@@ -192,6 +194,16 @@ const selectedPlayer = computed(
 )
 
 /**
+ * Schritt, in dem die Actions des aktuellen Schritts sichtbar werden: Er hält
+ * den Zustand nach dem aktuellen Schritt.
+ */
+const nextStep = computed<Step | null>(() => {
+  const index = editorStore.selectedIndex
+
+  return index === -1 ? null : (editorStore.steps[index + 1] ?? null)
+})
+
+/**
  * Zustand, gegen den das Kaufmenü rechnet: Käufe verändern den Folgeschritt,
  * daher ist dessen Spielerzustand das Ergebnis der bisherigen Kauf-Actions.
  * Ohne Folgeschritt dient der aktuelle Schritt als Ausgangszustand.
@@ -203,11 +215,8 @@ const buyMenuState = computed<PlayerState | null>(() => {
     return null
   }
 
-  const index = editorStore.selectedIndex
-  const nextStep = index === -1 ? null : (editorStore.steps[index + 1] ?? null)
-
   return (
-    nextStep?.playerStates.find((state) => state.playerId === playerId) ??
+    nextStep.value?.playerStates.find((state) => state.playerId === playerId) ??
     currentStep.value?.playerStates.find((state) => state.playerId === playerId) ??
     null
   )
@@ -225,13 +234,24 @@ const playerRows = computed(() => {
     return []
   }
 
-  return strategy.team.players.map((player) => ({
-    id: player.id,
-    name: player.name,
-    status: editorStore.calloutStatusFor(player.id),
-    color: player.color,
-    state: step?.playerStates.find((state) => state.playerId === player.id) ?? null,
-  }))
+  return strategy.team.players.map((player) => {
+    const state = step?.playerStates.find((entry) => entry.playerId === player.id) ?? null
+
+    return {
+      id: player.id,
+      name: player.name,
+      status: editorStore.calloutStatusFor(player.id),
+      color: player.color,
+      state,
+      purchases: purchaseSummarizer.execute({
+        actions: step?.actions ?? [],
+        playerId: player.id,
+        currentState: state,
+        nextState:
+          nextStep.value?.playerStates.find((entry) => entry.playerId === player.id) ?? null,
+      }),
+    }
+  })
 })
 
 const isFirstStep = computed(() => {

@@ -164,6 +164,8 @@
       "deleting": "Löschen …"
     },
     "buyUtilities": "Utilities kaufen",
+    "purchasesTitle": "Gekauft",
+    "purchasesSpent": "−{money} ausgegeben",
     "buyMenu": {
       "title": "Ausrüstung kaufen",
       "subtitle": "Ausrüstung für {name} auswählen.",

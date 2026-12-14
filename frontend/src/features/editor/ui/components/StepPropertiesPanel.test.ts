@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 
 import i18n from '@/app/i18n'
 
+import type { PlayerPurchaseSummary } from '../../application/models/PlayerPurchase'
 import { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import { Step } from '../../domain/entities/strategy/Step'
 import { UtilityInventory } from '../../domain/valueObjects/UtilityInventory'
@@ -17,6 +18,7 @@ interface PanelProps {
     status: string
     color: string
     state: PlayerState | null
+    purchases?: PlayerPurchaseSummary | null
   }[]
   botRows: readonly { id: string; name: string; x: number; y: number }[]
   selectedPlayerId?: string | null
@@ -286,6 +288,82 @@ describe('StepPropertiesPanel', () => {
     expect(wrapper.get('[data-testid="player-state"]').text()).toContain(
       i18n.global.t('editor.noUtilities'),
     )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt die Käufe des ausgewählten Spielers', () => {
+    const wrapper = mountPanel({
+      selectedPlayerId: 'player-1',
+      playerRows: [
+        {
+          id: 'player-1',
+          name: 'Entry',
+          status: 'Callout: Middle',
+          color: '#f59e0b',
+          state: playerState(),
+          purchases: {
+            items: [
+              { kind: 'utility', id: 'smoke', amount: 1 },
+              { kind: 'utility', id: 'flashbang', amount: 2 },
+              { kind: 'weapon', id: 'ak47', amount: 1 },
+              { kind: 'armor', amount: 1 },
+              { kind: 'helmet', amount: 1 },
+              { kind: 'defuseKit', amount: 1 },
+            ],
+            spent: 800,
+          },
+        },
+      ],
+    })
+
+    const purchases = wrapper.get('[data-testid="player-purchases"]').text()
+
+    expect(wrapper.get('[data-testid="player-state"]').text()).toContain(
+      i18n.global.t('editor.purchasesTitle'),
+    )
+    expect(purchases).toContain(i18n.global.t('editor.utilityTypes.smoke'))
+    expect(purchases).toContain(i18n.global.t('editor.utilityTypes.flashbang'))
+    expect(purchases).toContain(i18n.global.t('editor.buyMenu.items.ak47'))
+    expect(purchases).toContain(i18n.global.t('editor.armor'))
+    expect(purchases).toContain(i18n.global.t('editor.helmet'))
+    expect(purchases).toContain(i18n.global.t('editor.defuseKit'))
+    expect(wrapper.get('[data-testid="player-purchases-spent"]').text()).toBe(
+      i18n.global.t('editor.purchasesSpent', { money: '$800' }),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt keine Käufe, wenn der Spieler nichts gekauft hat', () => {
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
+
+    expect(wrapper.find('[data-testid="player-purchases"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="player-purchases-spent"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('lässt den Betrag weg, wenn er sich nicht ableiten lässt', () => {
+    const wrapper = mountPanel({
+      selectedPlayerId: 'player-1',
+      playerRows: [
+        {
+          id: 'player-1',
+          name: 'Entry',
+          status: 'Callout: Middle',
+          color: '#f59e0b',
+          state: playerState(),
+          purchases: {
+            items: [{ kind: 'utility', id: 'smoke', amount: 1 }],
+            spent: null,
+          },
+        },
+      ],
+    })
+
+    expect(wrapper.find('[data-testid="player-purchases"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="player-purchases-spent"]').exists()).toBe(false)
 
     wrapper.unmount()
   })

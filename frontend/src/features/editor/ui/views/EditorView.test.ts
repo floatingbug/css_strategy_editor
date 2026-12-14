@@ -512,6 +512,73 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
+  it('zeigt die Käufe des Schritts nach dem Kauf im Spieler-Panel', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+
+    const strategy = strategyEntity()
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.purchaseEquipment.mockResolvedValue({
+      strategy: strategyEntity({
+        steps: [
+          new Step(
+            'step-1',
+            'Setup',
+            1,
+            [new PlayerPosition('player-1', new Position(0.25, 0.75))],
+            [],
+            [],
+            [new PlayerState('player-1', 100, 0, 3200, false, false, [], [], null)],
+            [],
+            [{ type: 'buy_utility', playerId: 'player-1', utilityType: 'smoke' }],
+          ),
+          new Step(
+            'step-2',
+            'Execute',
+            2,
+            [],
+            [],
+            [],
+            [
+              new PlayerState(
+                'player-1',
+                100,
+                0,
+                2900,
+                false,
+                false,
+                [],
+                [new UtilityInventory('smoke', 1)],
+                null,
+              ),
+            ],
+          ),
+        ],
+      }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="buy-menu-item-smoke"]').trigger('click')
+    await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="player-purchases"]').text()).toContain(
+      i18n.global.t('editor.utilityTypes.smoke'),
+    )
+    expect(wrapper.get('[data-testid="player-purchases-spent"]').text()).toBe(
+      i18n.global.t('editor.purchasesSpent', { money: '$300' }),
+    )
+
+    wrapper.unmount()
+  })
+
   it('zeigt einen Fehler, wenn der Kauf fehlschlägt', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
 
