@@ -15,6 +15,7 @@ import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
 import { UtilityInventory } from '../../domain/valueObjects/UtilityInventory'
 import type { PlayerPositionChange } from '../../canvas/Editor'
+import type { BotPositionChange } from '../../application/models/BotPositionChange'
 
 const routeMock = vi.hoisted(() => ({
   query: {} as Record<string, string>,
@@ -90,6 +91,7 @@ const editorMock = vi.hoisted(() => {
     readonly options: {
       strategy?: Strategy
       onPlayerPositionChange?: (change: PlayerPositionChange) => void
+      onBotPositionChange?: (change: BotPositionChange) => void
       onPlayerSelect?: (playerId: string) => void
       onStrategyUpdated?: (strategyId: string) => void
     }
@@ -98,6 +100,7 @@ const editorMock = vi.hoisted(() => {
       options: {
         strategy?: Strategy
         onPlayerPositionChange?: (change: PlayerPositionChange) => void
+        onBotPositionChange?: (change: BotPositionChange) => void
         onPlayerSelect?: (playerId: string) => void
         onStrategyUpdated?: (strategyId: string) => void
       } = {},
@@ -1053,6 +1056,35 @@ describe('EditorView', () => {
     })
     expect(wrapper.find('[data-testid="bot-position-bot-1"]').exists()).toBe(false)
     expect(wrapper.text()).toContain(i18n.global.t('editor.bots.deleted'))
+
+    wrapper.unmount()
+  })
+
+  it('übernimmt Bot-Positionen und Callouts aus dem Editor', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity({ bots: [new Bot('bot-1', 'Enemy 1')] })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+    const change: BotPositionChange = {
+      botId: 'bot-1',
+      position: new Position(0.3, 0.4),
+      callout: 'Middle',
+      calloutMatchType: 'exact',
+    }
+
+    options.onBotPositionChange?.(change)
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain(
+      i18n.global.t('editor.positionValue', { x: 0.3, y: 0.4 }),
+    )
+    expect(wrapper.get('[data-testid="bot-callout-bot-1"]').text()).toContain('Middle')
 
     wrapper.unmount()
   })

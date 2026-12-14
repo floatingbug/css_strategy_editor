@@ -80,6 +80,43 @@ describe('editorStore', () => {
     )
   })
 
+  it('speichert Bot-Callouts getrennt von Spielern', () => {
+    const store = useEditorStore()
+
+    expect(store.botCalloutStatusFor('bot-1')).toBe(i18n.global.t('editor.noBotPlaced'))
+
+    store.applyBotPositionChange({
+      botId: 'bot-1',
+      position: new Position(0.4, 0.6),
+      callout: 'Middle',
+      calloutMatchType: 'exact',
+    })
+
+    expect(store.calloutsByBotId['bot-1']).toEqual({
+      callout: 'Middle',
+      calloutMatchType: 'exact',
+    })
+    expect(store.botCalloutStatusFor('bot-1')).toBe(
+      i18n.global.t('editor.calloutDetected', { name: 'Middle' }),
+    )
+    expect(store.calloutStatusFor('player-1')).toBe(i18n.global.t('editor.noPlayerPlaced'))
+  })
+
+  it('setzt Bot-Callouts beim Schritt-Wechsel zurück', () => {
+    const store = useEditorStore()
+
+    store.applyBotPositionChange({
+      botId: 'bot-1',
+      position: new Position(0.4, 0.6),
+      callout: 'Middle',
+      calloutMatchType: 'exact',
+    })
+    store.resetCallouts()
+
+    expect(store.calloutsByBotId).toEqual({})
+    expect(store.botCalloutStatusFor('bot-1')).toBe(i18n.global.t('editor.noBotPlaced'))
+  })
+
   it('wählt nach dem Laden den ersten Schritt aus', () => {
     const store = useEditorStore()
 

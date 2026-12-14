@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FederatedPointerEvent, Point as PixiPoint } from 'pixi.js'
 
-import { Bot } from '../../../domain/entities/strategy/Bot'
+import type { BotController } from '../../../interface-adapters/controllers/BotController'
 import { Position } from '../../../domain/valueObjects/Position'
-import { BotController } from '../../../interface-adapters/controllers/BotController'
 import { MapViewport } from '../MapViewport'
 
 const pixiMock = vi.hoisted(() => {
@@ -133,6 +132,21 @@ function pointerEvent(x: number, y: number, button = 0): FederatedPointerEvent {
   } as unknown as FederatedPointerEvent
 }
 
+function createController({ name = 'Enemy 1' }: { name?: string } = {}) {
+  const previewMove = vi.fn().mockReturnValue(new Position(0.5, 0.5))
+  const commitMove = vi.fn()
+  const getPosition = vi.fn<() => Position | null>().mockReturnValue(null)
+  const controller = {
+    botId: 'bot-1',
+    botName: name,
+    previewMove,
+    commitMove,
+    getPosition,
+  } as unknown as BotController
+
+  return { controller, previewMove, commitMove, getPosition }
+}
+
 describe('BotContainer', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -141,16 +155,6 @@ describe('BotContainer', () => {
     pixiMock.Graphics.instances = []
     pixiMock.Text.instances = []
   })
-
-  function createController({ name = 'Enemy 1' }: { name?: string } = {}) {
-    const onBotPositionCommit = vi.fn()
-    const controller = new BotController({
-      bot: new Bot('bot-1', name),
-      onBotPositionCommit,
-    })
-
-    return { controller, onBotPositionCommit }
-  }
 
   it('erstellt einen zunächst unsichtbaren, interaktiven Marker mit Namen', () => {
     const { controller } = createController()
@@ -195,8 +199,8 @@ describe('BotContainer', () => {
   })
 
   it('positioniert sich aus der Controller-Position', () => {
-    const { controller } = createController()
-    controller.applyStepPosition(new Position(0.5, 0.5))
+    const { controller, getPosition } = createController()
+    getPosition.mockReturnValue(new Position(0.5, 0.5))
     const container = new BotContainer(controller)
 
     container.layout(viewport)
@@ -216,26 +220,25 @@ describe('BotContainer', () => {
     expect(container.visible).toBe(false)
   })
 
-  it('platziert den Bot über den Controller und speichert die Position', () => {
-    const { controller, onBotPositionCommit } = createController()
+  it('platziert den Bot über Vorschau und Commit', () => {
+    const { controller, previewMove, commitMove } = createController()
     const container = new BotContainer(controller)
-    const point = new pixiMock.Point(400, 225) as unknown as PixiPoint
+    const point = new pixiMock.Point(300, 200) as unknown as PixiPoint
 
     container.layout(viewport)
     container.placeAt(point)
 
-    expect(container.position.x).toBeCloseTo(400)
-    expect(container.position.y).toBeCloseTo(225)
+    expect(previewMove).toHaveBeenCalledWith(point, viewport)
+    expect(commitMove).toHaveBeenCalledWith(point, viewport)
+    expect(container.position.x).toBe(400)
+    expect(container.position.y).toBe(225)
     expect(container.visible).toBe(true)
-    expect(onBotPositionCommit).toHaveBeenCalledWith({
-      botId: 'bot-1',
-      position: new Position(0.5, 0.5),
-    })
   })
 
-  it('verschiebt den Marker beim Draggen und speichert beim Loslassen', () => {
-    const { controller, onBotPositionCommit } = createController()
-    controller.applyStepPosition(new Position(0.5, 0.5))
+  it('verschiebt den Marker beim Draggen optimistisch und committet beim Loslassen', () => {
+    const { controller, previewMove, commitMove, getPosition } = createController()
+    getPosition.mockReturnValue(new Position(0.5, 0.5))
+    previewMove.mockReturnValue(new Position(0.6, 0.7))
     const container = new BotContainer(controller)
 
     container.layout(viewport)
@@ -243,25 +246,20 @@ describe('BotContainer', () => {
     const handlers = pixiMock.Container.instances[0]!.handlers
 
     handlers.get('pointerdown')!(pointerEvent(400, 225))
-    handlers.get('globalpointermove')!(pointerEvent(450, 225))
+    handlers.get('globalpointermove')!(pointerEvent(450, 250))
 
-    expect(container.position.x).toBeCloseTo(450)
+    expect(previewMove).toHaveBeenCalledWith(expect.anything(), viewport)
+    expect(container.position.x).toBeCloseTo(445)
+    expect(container.position.y).toBeCloseTo(315)
 
-    handlers.get('pointerup')!(pointerEvent(450, 225))
+    handlers.get('pointerup')!(pointerEvent(450, 250))
 
-    const change = onBotPositionCommit.mock.calls[0]?.[0] as {
-      botId: string
-      position: Position
-    }
-
-    expect(change.botId).toBe('bot-1')
-    expect(change.position.x).toBeCloseTo(0.61)
-    expect(change.position.y).toBeCloseTo(0.5)
+    expect(commitMove).toHaveBeenCalledWith(expect.anything(), viewport)
   })
 
-  it('speichert ohne Bewegung nichts beim Klick', () => {
-    const { controller, onBotPositionCommit } = createController()
-    controller.applyStepPosition(new Position(0.5, 0.5))
+  it('committet ohne Bewegung nichts beim Klick', () => {
+    const { controller, commitMove, getPosition } = createController()
+    getPosition.mockReturnValue(new Position(0.5, 0.5))
     const container = new BotContainer(controller)
 
     container.layout(viewport)
@@ -270,7 +268,7 @@ describe('BotContainer', () => {
     handlers.get('pointerdown')!(pointerEvent(400, 225))
     handlers.get('pointerup')!(pointerEvent(400, 225))
 
-    expect(onBotPositionCommit).not.toHaveBeenCalled()
+    expect(commitMove).not.toHaveBeenCalled()
   })
 
   it('zerstört Marker und Label', () => {

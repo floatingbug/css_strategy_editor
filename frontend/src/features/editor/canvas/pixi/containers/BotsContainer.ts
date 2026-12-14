@@ -1,7 +1,12 @@
 import { Container } from 'pixi.js'
 import type { DestroyOptions, Point } from 'pixi.js'
 
+import type { BotMoveRejectedMessage } from '../../../application/models/BotMoveRejectedMessage'
 import type { BotPositionChange } from '../../../application/models/BotPositionChange'
+import type { BotPositionUpdatedMessage } from '../../../application/models/BotPositionUpdatedMessage'
+import type { ApplyBotPositionUpdateUseCase } from '../../../application/useCases/ApplyBotPositionUpdateUseCase'
+import type { MoveBotUseCase } from '../../../application/useCases/MoveBotUseCase'
+import type { RequestBotCalloutUseCase } from '../../../application/useCases/RequestBotCalloutUseCase'
 import type { Bot } from '../../../domain/entities/strategy/Bot'
 import type { Step } from '../../../domain/entities/strategy/Step'
 import { BotController } from '../../../interface-adapters/controllers/BotController'
@@ -10,7 +15,10 @@ import { BotContainer } from './BotContainer'
 
 export interface BotsContainerOptions {
   readonly bots: readonly Bot[]
-  readonly onBotPositionCommit?: (change: BotPositionChange) => void
+  readonly moveBotUseCase: MoveBotUseCase
+  readonly applyBotPositionUpdateUseCase: ApplyBotPositionUpdateUseCase
+  readonly requestBotCalloutUseCase: RequestBotCalloutUseCase
+  readonly onBotPositionChange?: (change: BotPositionChange) => void
 }
 
 /**
@@ -27,7 +35,10 @@ export class BotsContainer extends Container {
     for (const bot of options.bots) {
       const controller = new BotController({
         bot,
-        onBotPositionCommit: options.onBotPositionCommit,
+        moveBotUseCase: options.moveBotUseCase,
+        applyBotPositionUpdateUseCase: options.applyBotPositionUpdateUseCase,
+        requestBotCalloutUseCase: options.requestBotCalloutUseCase,
+        onBotPositionChange: options.onBotPositionChange,
       })
       const botContainer = new BotContainer(controller)
 
@@ -57,6 +68,32 @@ export class BotsContainer extends Container {
     container?.placeAt(point)
   }
 
+  applyPositionUpdate(message: BotPositionUpdatedMessage): void {
+    const controller = this.controllers.get(message.botId)
+    const container = this.containers.get(message.botId)
+
+    if (!controller || !container) {
+      return
+    }
+
+    const change = controller.applyBotPositionUpdate(message)
+
+    if (change) {
+      container.showPosition(change.position)
+    }
+  }
+
+  applyMoveRejected(message: BotMoveRejectedMessage): void {
+    const controller = this.controllers.get(message.botId)
+    const container = this.containers.get(message.botId)
+
+    if (!controller || !container) {
+      return
+    }
+
+    container.showPosition(controller.applyBotMoveRejected(message))
+  }
+
   applyStep(step: Step | null): void {
     for (const [botId, controller] of this.controllers) {
       const position =
@@ -64,6 +101,18 @@ export class BotsContainer extends Container {
 
       controller.applyStepPosition(position)
       this.containers.get(botId)?.showPosition(position)
+    }
+  }
+
+  emitInitialPositions(): void {
+    for (const controller of this.controllers.values()) {
+      controller.emitInitialPosition()
+    }
+  }
+
+  requestInitialCallouts(): void {
+    for (const controller of this.controllers.values()) {
+      void controller.requestInitialCallout()
     }
   }
 

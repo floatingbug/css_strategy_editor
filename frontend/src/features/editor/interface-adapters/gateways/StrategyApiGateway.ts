@@ -7,7 +7,6 @@ import { duplicateStepApi } from '@/features/strategies/api/duplicateStepApi'
 import { getStrategyApi } from '@/features/strategies/api/getStrategyApi'
 import { purchaseEquipmentApi } from '@/features/strategies/api/purchaseEquipmentApi'
 import { updateBotApi } from '@/features/strategies/api/updateBotApi'
-import { updateBotPositionApi } from '@/features/strategies/api/updateBotPositionApi'
 import { updatePlayerApi } from '@/features/strategies/api/updatePlayerApi'
 import { updateStepApi } from '@/features/strategies/api/updateStepApi'
 import type {
@@ -16,7 +15,6 @@ import type {
   StrategyBotCreateRequest,
   StrategyBotUpdateRequest,
   StrategyPlayerUpdateRequest,
-  StrategyPositionUpdateRequest,
   StrategyPurchaseRequest,
   StrategyStepUpdateRequest,
 } from '@/shared/api/types'
@@ -44,15 +42,6 @@ export interface StrategyPlayerSaver {
     strategyId: string
     playerId: string
     payload: StrategyPlayerUpdateRequest
-  }): Promise<StrategyDto>
-}
-
-export interface StrategyBotPositionSaver {
-  updateBotPosition(input: {
-    strategyId: string
-    stepId: string
-    botId: string
-    payload: StrategyPositionUpdateRequest
   }): Promise<StrategyDto>
 }
 
@@ -88,7 +77,6 @@ export class StrategyApiGateway
     StrategyStepSaver,
     StrategyStepManager,
     StrategyPlayerSaver,
-    StrategyBotPositionSaver,
     StrategyBotManager,
     StrategyPurchaseSaver,
     EquipmentCatalogLoader
@@ -155,20 +143,6 @@ export class StrategyApiGateway
     payload: StrategyPurchaseRequest
   }): Promise<StrategyDto> {
     return purchaseEquipmentApi(strategyId, stepId, playerId, payload)
-  }
-
-  updateBotPosition({
-    strategyId,
-    stepId,
-    botId,
-    payload,
-  }: {
-    strategyId: string
-    stepId: string
-    botId: string
-    payload: StrategyPositionUpdateRequest
-  }): Promise<StrategyDto> {
-    return updateBotPositionApi(strategyId, stepId, botId, payload)
   }
 
   createBot({

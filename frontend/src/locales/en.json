@@ -93,6 +93,7 @@
     "noStrategyPlayer": "The strategy does not contain a step or player yet. The editor starts without a realtime connection.",
     "canvasError": "The map area could not be rendered. Please check whether WebGL is enabled in your browser.",
     "noPlayerPlaced": "No player placed",
+    "noBotPlaced": "No bot placed",
     "noCalloutDetected": "No callout detected",
     "calloutDetected": "Callout: {name}",
     "nearestCalloutDetected": "Nearest callout: {name}",

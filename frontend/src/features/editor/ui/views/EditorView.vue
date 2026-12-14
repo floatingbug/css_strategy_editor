@@ -18,7 +18,9 @@ import { StrategyController } from '../../interface-adapters/controllers/Strateg
 import { StrategyApiGateway } from '../../interface-adapters/gateways/StrategyApiGateway'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
+import { Position } from '../../domain/valueObjects/Position'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
+import { BotPosition } from '../../domain/valueObjects/BotPosition'
 import BuyMenuModal from '../components/BuyMenuModal.vue'
 import StepNavigation from '../components/StepNavigation.vue'
 import StepPropertiesPanel from '../components/StepPropertiesPanel.vue'
@@ -50,7 +52,6 @@ const deleteTarget = shallowRef<Step | null>(null)
 const deleteError = shallowRef('')
 const savingPlayerColor = shallowRef(false)
 const playerColorError = shallowRef('')
-const savingBotPosition = shallowRef(false)
 const botError = shallowRef('')
 const botNotice = shallowRef('')
 const botBusy = shallowRef(false)
@@ -71,7 +72,6 @@ const strategyGateway = new StrategyApiGateway()
 const strategyController = new StrategyController(
   strategyGateway,
   new CreateStrategyEntityUseCase(),
-  strategyGateway,
   strategyGateway,
   strategyGateway,
   strategyGateway,
@@ -129,43 +129,26 @@ function handlePlayerPositionChange(change: PlayerPositionChange): void {
 }
 
 /**
- * Speichert die finale Bot-Position über die HTTP-API und übernimmt den neuen
- * Strategie-Stand. Während einer laufenden Speicherung werden weitere Drops
- * verworfen und der Marker auf den bestätigten Stand zurückgesetzt.
+ * Hält die Bot-Positionen im geladenen Strategie-Stand aktuell, damit ein
+ * erneuter Step-Wechsel keine veralteten Positionen zeigt.
  */
-async function handleBotPositionCommit({ botId, position }: BotPositionChange): Promise<void> {
-  const strategy = loadedStrategy.value
+function handleBotPositionChange(change: BotPositionChange): void {
+  editorStore.applyBotPositionChange(change)
+
   const step = currentStep.value
 
-  if (!strategy || !step || savingBotPosition.value) {
-    editor?.setStep(editorStore.selectedStep)
+  if (!step) {
     return
   }
 
-  savingBotPosition.value = true
-  botError.value = ''
+  const entry = step.botPositions.find((position) => position.botId === change.botId)
 
-  const result = await strategyController.updateBotPosition({
-    strategyId: strategy.id,
-    stepId: step.id,
-    botId,
-    position,
-    version: strategy.version,
-  })
-
-  savingBotPosition.value = false
-
-  if (disposed) {
+  if (entry) {
+    entry.position = change.position
     return
   }
 
-  if (!result.strategy) {
-    botError.value = errorMessage(result.errorKey)
-    editor?.setStep(editorStore.selectedStep)
-    return
-  }
-
-  applyStrategy(result.strategy, step.id)
+  step.botPositions.push(new BotPosition(change.botId, change.position))
 }
 
 function openCreateBot(): void {
@@ -450,6 +433,7 @@ const botRows = computed(() => {
     return {
       id: bot.id,
       name: bot.name,
+      status: editorStore.botCalloutStatusFor(bot.id),
       x: position?.x ?? null,
       y: position?.y ?? null,
     }
@@ -874,9 +858,7 @@ onMounted(async () => {
   const instance = new Editor({
     strategy: strategy ?? undefined,
     onPlayerPositionChange: handlePlayerPositionChange,
-    onBotPositionCommit: (change) => {
-      void handleBotPositionCommit(change)
-    },
+    onBotPositionChange: handleBotPositionChange,
     onPlayerSelect: togglePlayerSelection,
     onStrategyUpdated: (updatedStrategyId) => {
       void refreshStrategy(updatedStrategyId)

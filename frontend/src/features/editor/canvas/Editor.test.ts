@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PlayerPositionUpdatedMessage } from '../application/models/PlayerPositionUpdatedMessage'
+import type { BotMoveRejectedMessage } from '../application/models/BotMoveRejectedMessage'
+import type { BotPositionUpdatedMessage } from '../application/models/BotPositionUpdatedMessage'
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
 import { Bot } from '../domain/entities/strategy/Bot'
 import { Strategy } from '../domain/entities/strategy/Strategy'
@@ -110,6 +112,10 @@ const playersContainerMock = vi.hoisted(() => {
 
 const botsContainerMock = vi.hoisted(() => {
   const applyStep = vi.fn()
+  const applyPositionUpdate = vi.fn()
+  const applyMoveRejected = vi.fn()
+  const emitInitialPositions = vi.fn()
+  const requestInitialCallouts = vi.fn()
   const layout = vi.fn()
   const destroy = vi.fn()
 
@@ -118,6 +124,10 @@ const botsContainerMock = vi.hoisted(() => {
 
     readonly options: unknown
     readonly applyStep = applyStep
+    readonly applyPositionUpdate = applyPositionUpdate
+    readonly applyMoveRejected = applyMoveRejected
+    readonly emitInitialPositions = emitInitialPositions
+    readonly requestInitialCallouts = requestInitialCallouts
     readonly layout = layout
     readonly destroy = destroy
 
@@ -127,7 +137,16 @@ const botsContainerMock = vi.hoisted(() => {
     }
   }
 
-  return { BotsContainer, applyStep, layout, destroy }
+  return {
+    BotsContainer,
+    applyStep,
+    applyPositionUpdate,
+    applyMoveRejected,
+    emitInitialPositions,
+    requestInitialCallouts,
+    layout,
+    destroy,
+  }
 })
 
 vi.mock('pixi.js', () => ({
@@ -150,6 +169,8 @@ function createRealtime() {
   const updatedListeners = new Set<(message: PlayerPositionUpdatedMessage) => void>()
   const rejectedListeners = new Set<() => void>()
   const strategyListeners = new Set<(strategyId: string) => void>()
+  const botUpdatedListeners = new Set<(message: BotPositionUpdatedMessage) => void>()
+  const botRejectedListeners = new Set<(message: BotMoveRejectedMessage) => void>()
 
   const realtime: StrategyRealtimePort = {
     connect: vi.fn(),
@@ -180,9 +201,33 @@ function createRealtime() {
       }
     }),
     requestPlayerCallout: vi.fn(async () => null),
+    moveBot: vi.fn(),
+    commitBotMove: vi.fn(),
+    requestBotCallout: vi.fn(async () => null),
+    onBotPositionUpdated: vi.fn((listener) => {
+      botUpdatedListeners.add(listener)
+
+      return () => {
+        botUpdatedListeners.delete(listener)
+      }
+    }),
+    onBotMoveRejected: vi.fn((listener) => {
+      botRejectedListeners.add(listener)
+
+      return () => {
+        botRejectedListeners.delete(listener)
+      }
+    }),
   }
 
-  return { realtime, updatedListeners, rejectedListeners, strategyListeners }
+  return {
+    realtime,
+    updatedListeners,
+    rejectedListeners,
+    strategyListeners,
+    botUpdatedListeners,
+    botRejectedListeners,
+  }
 }
 
 function createHost(width = 800, height = 450): HTMLDivElement {
@@ -371,27 +416,74 @@ describe('Editor', () => {
     expect(botsContainerMock.applyStep).toHaveBeenCalledWith(step)
   })
 
-  it('erzeugt Bot-Container aus der Strategy und meldet Bot-Drops', async () => {
+  it('erzeugt Bot-Container aus der Strategy und meldet Bot-Änderungen', async () => {
     mockRenderer()
     const { realtime } = createRealtime()
-    const onBotPositionCommit = vi.fn()
+    const onBotPositionChange = vi.fn()
     const strategy = strategyEntity({ bots: [new Bot('bot-1', 'Enemy 1')] })
-    const editor = new Editor({ strategy, realtime, onBotPositionCommit })
+    const editor = new Editor({ strategy, realtime, onBotPositionChange })
 
     await editor.init(createHost())
 
     const options = botsContainerMock.BotsContainer.instances[0]!.options as {
       bots: Array<{ id: string; name: string }>
-      onBotPositionCommit: (change: unknown) => void
+      moveBotUseCase: unknown
+      applyBotPositionUpdateUseCase: unknown
+      requestBotCalloutUseCase: unknown
+      onBotPositionChange: (change: unknown) => void
     }
 
     expect(options.bots).toHaveLength(1)
     expect(options.bots[0]?.id).toBe('bot-1')
     expect(options.bots[0]?.name).toBe('Enemy 1')
+    expect(options.moveBotUseCase).toBeDefined()
+    expect(options.applyBotPositionUpdateUseCase).toBeDefined()
+    expect(options.requestBotCalloutUseCase).toBeDefined()
     expect(botsContainerMock.applyStep).toHaveBeenCalledWith(strategy.firstStep)
+    expect(botsContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
+    expect(botsContainerMock.requestInitialCallouts).toHaveBeenCalledTimes(1)
 
-    options.onBotPositionCommit({ botId: 'bot-1' })
-    expect(onBotPositionCommit).toHaveBeenCalledWith({ botId: 'bot-1' })
+    options.onBotPositionChange({ botId: 'bot-1' })
+    expect(onBotPositionChange).toHaveBeenCalledWith({ botId: 'bot-1' })
+  })
+
+  it('leitet Bot-Positionsmeldungen an den Bots-Container weiter', async () => {
+    mockRenderer()
+    const { realtime, botUpdatedListeners, botRejectedListeners } = createRealtime()
+    const editor = new Editor({ realtime })
+
+    await editor.init(createHost())
+
+    for (const listener of botUpdatedListeners) {
+      listener({
+        strategyId: 'strategy-1',
+        stepId: 'step-1',
+        botId: 'bot-1',
+        position: new Position(0.3, 0.4),
+        callout: null,
+        calloutMatchType: null,
+        confirmed: true,
+      })
+    }
+
+    expect(botsContainerMock.applyPositionUpdate).toHaveBeenCalledTimes(1)
+
+    for (const listener of botRejectedListeners) {
+      listener({
+        strategyId: 'strategy-1',
+        stepId: 'step-1',
+        botId: 'bot-1',
+        position: null,
+        reason: 'invalid',
+      })
+    }
+
+    expect(botsContainerMock.applyMoveRejected).toHaveBeenCalledTimes(1)
+
+    editor.destroy()
+
+    expect(botUpdatedListeners.size).toBe(0)
+    expect(botRejectedListeners.size).toBe(0)
   })
 
   it('meldet Strategieänderungen aus dem Realtime-Port', async () => {

@@ -7,9 +7,12 @@ import { baseUrl } from '@/shared/api/baseUrl'
 import type { BotPositionChange } from '../application/models/BotPositionChange'
 import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
+import { ApplyBotPositionUpdateUseCase } from '../application/useCases/ApplyBotPositionUpdateUseCase'
 import { ApplyPlayerPositionUpdateUseCase } from '../application/useCases/ApplyPlayerPositionUpdateUseCase'
+import { MoveBotUseCase } from '../application/useCases/MoveBotUseCase'
 import { MovePlayerUseCase } from '../application/useCases/MovePlayerUseCase'
 import { PlacePlayersAtSpawnUseCase } from '../application/useCases/PlacePlayersAtSpawnUseCase'
+import { RequestBotCalloutUseCase } from '../application/useCases/RequestBotCalloutUseCase'
 import { RequestPlayerCalloutUseCase } from '../application/useCases/RequestPlayerCalloutUseCase'
 import type { Strategy } from '../domain/entities/strategy/Strategy'
 import type { Step } from '../domain/entities/strategy/Step'
@@ -40,7 +43,7 @@ export interface EditorOptions {
   readonly realtime?: StrategyRealtimePort
   readonly socketUrl?: string
   readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
-  readonly onBotPositionCommit?: (change: BotPositionChange) => void
+  readonly onBotPositionChange?: (change: BotPositionChange) => void
   readonly onPlayerSelect?: (playerId: string) => void
   readonly onStrategyUpdated?: (strategyId: string) => void
 }
@@ -68,8 +71,13 @@ export class Editor {
   private movePlayerUseCase: MovePlayerUseCase | null = null
   private applyPlayerPositionUpdateUseCase: ApplyPlayerPositionUpdateUseCase | null = null
   private requestPlayerCalloutUseCase: RequestPlayerCalloutUseCase | null = null
+  private moveBotUseCase: MoveBotUseCase | null = null
+  private applyBotPositionUpdateUseCase: ApplyBotPositionUpdateUseCase | null = null
+  private requestBotCalloutUseCase: RequestBotCalloutUseCase | null = null
   private unsubscribePositionUpdate: (() => void) | null = null
   private unsubscribePositionRejected: (() => void) | null = null
+  private unsubscribeBotPositionUpdate: (() => void) | null = null
+  private unsubscribeBotMoveRejected: (() => void) | null = null
   private unsubscribeStrategyUpdated: (() => void) | null = null
   private spawnPoints: readonly Position[] = []
   private destroyed = false
@@ -163,12 +171,23 @@ export class Editor {
     this.realtime = realtime
     this.playersContainer = playersContainer
 
-    // Bot-Marker hängen an denselben Step-Positionen, nutzen aber die HTTP-API.
+    // Bot-Marker teilen sich dieselben Realtime-Ports wie die Spieler.
+    const moveBotUseCase = new MoveBotUseCase(realtime, strategyId, stepId)
+    const applyBotPositionUpdateUseCase = new ApplyBotPositionUpdateUseCase(strategyId, stepId)
+    const requestBotCalloutUseCase = new RequestBotCalloutUseCase(realtime, strategyId, stepId)
+
+    this.moveBotUseCase = moveBotUseCase
+    this.applyBotPositionUpdateUseCase = applyBotPositionUpdateUseCase
+    this.requestBotCalloutUseCase = requestBotCalloutUseCase
+
     const botsContainer = new BotsContainer({
       bots: strategy?.bots ?? [],
-      onBotPositionCommit: (change) => {
+      moveBotUseCase,
+      applyBotPositionUpdateUseCase,
+      requestBotCalloutUseCase,
+      onBotPositionChange: (change) => {
         if (!this.destroyed) {
-          this.options.onBotPositionCommit?.(change)
+          this.options.onBotPositionChange?.(change)
         }
       },
     })
@@ -182,6 +201,12 @@ export class Editor {
     this.unsubscribePositionRejected = realtime.onPlayerMoveRejected((message) => {
       playersContainer.applyMoveRejected(message)
     })
+    this.unsubscribeBotPositionUpdate = realtime.onBotPositionUpdated((message) => {
+      botsContainer.applyPositionUpdate(message)
+    })
+    this.unsubscribeBotMoveRejected = realtime.onBotMoveRejected((message) => {
+      botsContainer.applyMoveRejected(message)
+    })
     this.unsubscribeStrategyUpdated = realtime.onStrategyUpdated((strategyId) => {
       if (!this.destroyed) {
         this.options.onStrategyUpdated?.(strategyId)
@@ -191,6 +216,8 @@ export class Editor {
 
     playersContainer.emitInitialPositions()
     playersContainer.requestInitialCallouts()
+    botsContainer.emitInitialPositions()
+    botsContainer.requestInitialCallouts()
 
     // The map container is the main stage and receives the players container.
     const mapContainer = createMapContainer(mapId, renderer.screen, playersContainer, botsContainer)
@@ -244,12 +271,22 @@ export class Editor {
       this.movePlayerUseCase?.setStepId(step.id)
       this.applyPlayerPositionUpdateUseCase?.setStepId(step.id)
       this.requestPlayerCalloutUseCase?.setStepId(step.id)
+      this.moveBotUseCase?.setStepId(step.id)
+      this.applyBotPositionUpdateUseCase?.setStepId(step.id)
+      this.requestBotCalloutUseCase?.setStepId(step.id)
     }
 
     this.playersContainer.applyStep(step, this.spawnPoints)
     this.playersContainer.emitInitialPositions()
     void this.playersContainer.requestInitialCallouts()
-    this.botsContainer?.applyStep(step)
+
+    const botsContainer = this.botsContainer
+
+    if (botsContainer) {
+      botsContainer.applyStep(step)
+      botsContainer.emitInitialPositions()
+      botsContainer.requestInitialCallouts()
+    }
   }
 
   destroy(): void {
@@ -259,6 +296,10 @@ export class Editor {
     this.unsubscribePositionUpdate = null
     this.unsubscribePositionRejected?.()
     this.unsubscribePositionRejected = null
+    this.unsubscribeBotPositionUpdate?.()
+    this.unsubscribeBotPositionUpdate = null
+    this.unsubscribeBotMoveRejected?.()
+    this.unsubscribeBotMoveRejected = null
     this.unsubscribeStrategyUpdated?.()
     this.unsubscribeStrategyUpdated = null
     this.realtime?.disconnect()
@@ -273,6 +314,9 @@ export class Editor {
     this.movePlayerUseCase = null
     this.applyPlayerPositionUpdateUseCase = null
     this.requestPlayerCalloutUseCase = null
+    this.moveBotUseCase = null
+    this.applyBotPositionUpdateUseCase = null
+    this.requestBotCalloutUseCase = null
     this.spawnPoints = []
     this.renderer?.destroy({ removeView: true })
     this.renderer = null

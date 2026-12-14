@@ -14,7 +14,7 @@ function createClient(connected = false) {
     connect: vi.fn(),
     disconnect: vi.fn(),
     emit: vi.fn((event: string, ...args: unknown[]) => {
-      if (event === SocketEvent.PlayerCalloutRequest) {
+      if (event === SocketEvent.PlayerCalloutRequest || event === SocketEvent.BotCalloutRequest) {
         const ack = args[args.length - 1]
 
         if (typeof ack === 'function') {
@@ -62,6 +62,13 @@ const message = {
   strategyId: 'strategy-1',
   stepId: 'step-1',
   playerId: 'player-1',
+  position: new Position(0.2, 0.3),
+}
+
+const botMessage = {
+  strategyId: 'strategy-1',
+  stepId: 'step-1',
+  botId: 'bot-1',
   position: new Position(0.2, 0.3),
 }
 
@@ -276,6 +283,120 @@ describe('SocketStrategyRealtimeAdapter', () => {
       strategyId: 'strategy-1',
       stepId: 'step-1',
       playerId: 'player-1',
+      position: { x: 0.1, y: 0.2 },
+      reason: 'Conflict',
+    } as never)
+
+    expect(listener).toHaveBeenNthCalledWith(1, expect.objectContaining({ position: null }))
+    expect(listener).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ position: expect.any(Position) }),
+    )
+  })
+
+  it('übersetzt Bot-Bewegungen und puffert den Commit bis zum Beitritt', () => {
+    const { client } = createClient()
+    const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
+
+    adapter.moveBot(botMessage)
+    adapter.commitBotMove(botMessage)
+
+    expect(client.emit).not.toHaveBeenCalled()
+
+    adapter.joinStrategy('strategy-1')
+
+    expect(client.emit).toHaveBeenNthCalledWith(2, SocketEvent.BotMoveEnd, {
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      position: { x: 0.2, y: 0.3 },
+    })
+
+    adapter.moveBot(botMessage)
+
+    expect(client.emit).toHaveBeenNthCalledWith(3, SocketEvent.BotMove, {
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      position: { x: 0.2, y: 0.3 },
+    })
+  })
+
+  it('fragt den Bot-Callout nach dem Beitritt per Ack ab', async () => {
+    const { client } = createClient()
+    const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
+
+    adapter.joinStrategy('strategy-1')
+
+    const result = await adapter.requestBotCallout(botMessage)
+
+    expect(client.emit).toHaveBeenCalledWith(
+      SocketEvent.BotCalloutRequest,
+      {
+        strategyId: 'strategy-1',
+        stepId: 'step-1',
+        botId: 'bot-1',
+        position: { x: 0.2, y: 0.3 },
+      },
+      expect.any(Function),
+    )
+    expect(result).toEqual({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      callout: 'BombsiteA',
+      calloutMatchType: 'exact',
+    })
+  })
+
+  it('übersetzt empfangene Bot-Positionsänderungen', () => {
+    const { client, handlers } = createClient()
+    const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
+    const listener = vi.fn()
+
+    adapter.onBotPositionUpdated(listener)
+
+    handlers.get(SocketEvent.BotPositionUpdated)!({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      position: { x: 0.4, y: 0.6 },
+      callout: 'Middle',
+      calloutMatchType: 'nearest',
+      confirmed: false,
+    } as never)
+
+    expect(listener).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      position: expect.any(Position),
+      callout: 'Middle',
+      calloutMatchType: 'nearest',
+      confirmed: false,
+    })
+  })
+
+  it('übersetzt Bot-Ablehnungen mit und ohne Serverposition', () => {
+    const { client, handlers } = createClient()
+    const adapter = new SocketStrategyRealtimeAdapter(client, 'strategy-1')
+    const listener = vi.fn()
+
+    adapter.onBotMoveRejected(listener)
+
+    const handler = handlers.get(SocketEvent.BotMoveRejected)!
+
+    handler({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      position: null,
+      reason: 'Conflict',
+    } as never)
+    handler({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
       position: { x: 0.1, y: 0.2 },
       reason: 'Conflict',
     } as never)

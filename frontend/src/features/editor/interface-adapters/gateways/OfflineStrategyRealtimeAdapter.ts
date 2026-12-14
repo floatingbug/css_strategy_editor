@@ -1,3 +1,7 @@
+import type { BotCallout } from '../../application/models/BotCallout'
+import type { BotMoveRejectedMessage } from '../../application/models/BotMoveRejectedMessage'
+import type { BotPositionUpdatedMessage } from '../../application/models/BotPositionUpdatedMessage'
+import type { MoveBotMessage } from '../../application/models/MoveBotMessage'
 import type { MovePlayerMessage } from '../../application/models/MovePlayerMessage'
 import type { PlayerCallout } from '../../application/models/PlayerCallout'
 import type { PlayerMoveRejectedMessage } from '../../application/models/PlayerMoveRejectedMessage'
@@ -12,6 +16,8 @@ import type { StrategyRealtimePort } from '../../application/ports/StrategyRealt
 export class OfflineStrategyRealtimeAdapter implements StrategyRealtimePort {
   private readonly updatedListeners = new Set<(message: PlayerPositionUpdatedMessage) => void>()
   private readonly rejectedListeners = new Set<(message: PlayerMoveRejectedMessage) => void>()
+  private readonly botUpdatedListeners = new Set<(message: BotPositionUpdatedMessage) => void>()
+  private readonly botRejectedListeners = new Set<(message: BotMoveRejectedMessage) => void>()
 
   connect(): void {}
 
@@ -55,6 +61,43 @@ export class OfflineStrategyRealtimeAdapter implements StrategyRealtimePort {
 
     return () => {
       this.rejectedListeners.delete(listener)
+    }
+  }
+
+  moveBot(_message: MoveBotMessage): void {}
+
+  commitBotMove(message: MoveBotMessage): void {
+    queueMicrotask(() => {
+      const update: BotPositionUpdatedMessage = {
+        ...message,
+        callout: null,
+        calloutMatchType: null,
+        confirmed: true,
+      }
+
+      for (const listener of this.botUpdatedListeners) {
+        listener(update)
+      }
+    })
+  }
+
+  requestBotCallout(_message: MoveBotMessage): Promise<BotCallout | null> {
+    return Promise.resolve(null)
+  }
+
+  onBotPositionUpdated(listener: (message: BotPositionUpdatedMessage) => void): () => void {
+    this.botUpdatedListeners.add(listener)
+
+    return () => {
+      this.botUpdatedListeners.delete(listener)
+    }
+  }
+
+  onBotMoveRejected(listener: (message: BotMoveRejectedMessage) => void): () => void {
+    this.botRejectedListeners.add(listener)
+
+    return () => {
+      this.botRejectedListeners.delete(listener)
     }
   }
 

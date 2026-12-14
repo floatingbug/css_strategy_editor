@@ -5,6 +5,7 @@ import i18n from '@/app/i18n'
 
 import type { Step } from '../domain/entities/strategy/Step'
 import type { CalloutMatchType } from '../application/models/CalloutMatchType'
+import type { BotPositionChange } from '../application/models/BotPositionChange'
 import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
 
 interface PlayerCalloutState {
@@ -18,6 +19,7 @@ interface PlayerCalloutState {
  */
 export const useEditorStore = defineStore('editor', () => {
   const calloutsByPlayerId = ref<Record<string, PlayerCalloutState>>({})
+  const calloutsByBotId = ref<Record<string, PlayerCalloutState>>({})
   const steps = shallowRef<readonly Step[]>([])
   const selectedStepId = shallowRef<string | null>(null)
   const lastKnownIndex = ref(0)
@@ -118,6 +120,35 @@ export const useEditorStore = defineStore('editor', () => {
 
   function resetCallouts(): void {
     calloutsByPlayerId.value = {}
+    calloutsByBotId.value = {}
+  }
+
+  function applyBotPositionChange({ botId, callout, calloutMatchType }: BotPositionChange): void {
+    calloutsByBotId.value = {
+      ...calloutsByBotId.value,
+      [botId]: {
+        callout,
+        calloutMatchType: callout ? calloutMatchType : null,
+      },
+    }
+  }
+
+  function botCalloutStatusFor(botId: string): string {
+    const entry = calloutsByBotId.value[botId]
+
+    if (!entry) {
+      return i18n.global.t('editor.noBotPlaced')
+    }
+
+    if (!entry.callout) {
+      return i18n.global.t('editor.noCalloutDetected')
+    }
+
+    if (entry.calloutMatchType === 'nearest') {
+      return i18n.global.t('editor.nearestCalloutDetected', { name: entry.callout })
+    }
+
+    return i18n.global.t('editor.calloutDetected', { name: entry.callout })
   }
 
   function calloutStatusFor(playerId: string): string {
@@ -140,6 +171,7 @@ export const useEditorStore = defineStore('editor', () => {
 
   return {
     calloutsByPlayerId,
+    calloutsByBotId,
     steps,
     selectedStepId,
     selectedIndex,
@@ -152,7 +184,9 @@ export const useEditorStore = defineStore('editor', () => {
     selectPrevious,
     selectNext,
     applyPlayerPositionChange,
+    applyBotPositionChange,
     resetCallouts,
     calloutStatusFor,
+    botCalloutStatusFor,
   }
 })

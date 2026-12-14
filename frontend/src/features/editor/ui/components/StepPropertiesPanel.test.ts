@@ -18,7 +18,13 @@ interface PanelProps {
     color: string
     state: PlayerState | null
   }[]
-  botRows: readonly { id: string; name: string; x: number | null; y: number | null }[]
+  botRows: readonly {
+    id: string
+    name: string
+    status: string
+    x: number | null
+    y: number | null
+  }[]
   botError?: string
   botNotice?: string
   botBusy?: boolean
@@ -44,7 +50,7 @@ function mountPanel(overrides: Partial<PanelProps> = {}) {
           state: null,
         },
       ],
-      botRows: [{ id: 'bot-1', name: 'CT 1', x: 0.75, y: 0.35 }],
+      botRows: [{ id: 'bot-1', name: 'CT 1', status: 'Callout: Middle', x: 0.75, y: 0.35 }],
       ...overrides,
     },
     global: { plugins: [i18n] },
@@ -118,7 +124,9 @@ describe('StepPropertiesPanel', () => {
   })
 
   it('kennzeichnet unplatzierte Bots', () => {
-    const wrapper = mountPanel({ botRows: [{ id: 'bot-2', name: 'CT 2', x: null, y: null }] })
+    const wrapper = mountPanel({
+      botRows: [{ id: 'bot-2', name: 'CT 2', status: 'Kein Bot platziert', x: null, y: null }],
+    })
 
     expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain('CT 2')
     expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain(

@@ -72,10 +72,10 @@ export class BotContainer extends Container {
       return
     }
 
-    const position = this.botController.toNormalized(point, this.viewport)
+    const position = this.botController.previewMove(point, this.viewport)
 
     this.applyNormalized(position)
-    this.botController.commit(position)
+    this.botController.commitMove(point, this.viewport)
   }
 
   layout(viewport: MapViewport): void {
@@ -169,12 +169,12 @@ export class BotContainer extends Container {
     const target = new Point(localPointer.x + this.dragOffset.x, localPointer.y + this.dragOffset.y)
 
     this.lastTarget = target
-    this.applyNormalized(this.botController.toNormalized(target, this.viewport))
+    this.applyNormalized(this.botController.previewMove(target, this.viewport))
   }
 
   private readonly onPointerUp = (): void => {
     if (this.dragging && this.lastTarget && this.viewport) {
-      this.botController.commit(this.botController.toNormalized(this.lastTarget, this.viewport))
+      this.botController.commitMove(this.lastTarget, this.viewport)
     }
 
     this.dragging = false

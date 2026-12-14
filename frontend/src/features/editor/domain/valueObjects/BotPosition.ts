@@ -7,6 +7,6 @@ import type { Position } from './Position'
 export class BotPosition {
   constructor(
     readonly botId: string,
-    readonly position: Position | null,
+    public position: Position | null,
   ) {}
 }
