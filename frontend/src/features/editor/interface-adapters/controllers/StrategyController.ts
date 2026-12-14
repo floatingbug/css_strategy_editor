@@ -1,5 +1,5 @@
 import { getStrategyErrorKey } from '@/features/strategies/services/strategyErrors'
-import type { Strategy as StrategyDto } from '@/shared/api/types'
+import type { Strategy as StrategyDto, StrategyPurchaseItem } from '@/shared/api/types'
 
 import type { LoadEquipmentCatalogResult } from '../../application/models/LoadEquipmentCatalogResult'
 import type { LoadStrategyResult } from '../../application/models/LoadStrategyResult'
@@ -8,6 +8,7 @@ import type {
   EquipmentCatalogLoader,
   StrategyDtoLoader,
   StrategyPlayerSaver,
+  StrategyPurchaseSaver,
   StrategyStepManager,
   StrategyStepSaver,
 } from '../gateways/StrategyApiGateway'
@@ -24,6 +25,7 @@ export class StrategyController {
     private readonly strategyStepSaver: StrategyStepSaver,
     private readonly strategyPlayerSaver: StrategyPlayerSaver,
     private readonly strategyStepManager: StrategyStepManager,
+    private readonly strategyPurchaseSaver: StrategyPurchaseSaver,
     private readonly equipmentCatalogLoader: EquipmentCatalogLoader,
   ) {}
 
@@ -40,6 +42,31 @@ export class StrategyController {
       return { catalog: await this.equipmentCatalogLoader.loadEquipmentCatalog(), errorKey: null }
     } catch (error) {
       return { catalog: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async purchaseEquipment({
+    strategyId,
+    stepId,
+    playerId,
+    items,
+  }: {
+    strategyId: string
+    stepId: string
+    playerId: string
+    items: readonly StrategyPurchaseItem[]
+  }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(
+        this.strategyPurchaseSaver.purchaseEquipment({
+          strategyId,
+          stepId,
+          playerId,
+          payload: { items: items.map((item) => ({ ...item })) },
+        }),
+      )
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
     }
   }
 

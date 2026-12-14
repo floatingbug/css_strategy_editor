@@ -202,7 +202,10 @@
       "retry": "Erneut laden",
       "cancel": "Abbrechen",
       "done": "Fertig",
-      "hint": "Die Auswahl dient nur zur Planung und wird nicht gespeichert."
+      "saving": "Wird gekauft …",
+      "purchased": "Kauf gespeichert.",
+      "purchaseError": "Der Kauf konnte nicht gespeichert werden.",
+      "hint": "Käufe werden als Actions gespeichert und im Budget des Folgeschritts abgezogen."
     }
   },
   "modal": {

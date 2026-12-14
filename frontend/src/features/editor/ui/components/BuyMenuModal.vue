@@ -15,11 +15,14 @@ const props = defineProps<{
   catalog: EquipmentCatalog | null
   loading: boolean
   errorKey: string | null
+  saving?: boolean
+  purchaseError?: string
 }>()
 
 const emit = defineEmits<{
   close: []
   reload: []
+  purchase: [items: readonly { itemId: string }[]]
 }>()
 
 const { t } = useI18n()
@@ -80,6 +83,22 @@ function close(): void {
 
 function reload(): void {
   emit('reload')
+}
+
+function finish(): void {
+  if (props.saving) {
+    return
+  }
+
+  if (selectedIds.value.length === 0) {
+    close()
+    return
+  }
+
+  emit(
+    'purchase',
+    selectedIds.value.map((itemId) => ({ itemId })),
+  )
 }
 </script>
 
@@ -163,11 +182,26 @@ function reload(): void {
         </ul>
       </template>
 
+      <div v-if="purchaseError" class="buy-menu__state buy-menu__state--error" role="alert">
+        <p class="buy-menu__state-title">{{ t('editor.buyMenu.purchaseError') }}</p>
+        <p class="buy-menu__state-detail">{{ purchaseError }}</p>
+      </div>
+
       <div class="buy-menu__footer">
         <p class="buy-menu__hint">{{ t('editor.buyMenu.hint') }}</p>
         <div class="buy-menu__actions">
-          <Button :label="t('editor.buyMenu.cancel')" severity="secondary" @click="close" />
-          <Button :label="t('editor.buyMenu.done')" data-testid="buy-menu-done" @click="close" />
+          <Button
+            :label="t('editor.buyMenu.cancel')"
+            severity="secondary"
+            :disabled="saving"
+            @click="close"
+          />
+          <Button
+            :label="saving ? t('editor.buyMenu.saving') : t('editor.buyMenu.done')"
+            data-testid="buy-menu-done"
+            :disabled="saving"
+            @click="finish"
+          />
         </div>
       </div>
     </div>

@@ -30,7 +30,7 @@ const props = defineProps<{
   playerRows: readonly PlayerPositionRow[]
   botRows: readonly BotPositionRow[]
   selectedPlayerId?: string | null
-  isFirstStep?: boolean
+  canBuyEquipment?: boolean
   colorSaving?: boolean
   colorError?: string
   saving?: boolean
@@ -218,7 +218,7 @@ function save(): void {
               <p v-else class="step-panel__empty">{{ t('editor.noUtilities') }}</p>
 
               <Button
-                v-if="isFirstStep"
+                v-if="canBuyEquipment"
                 :label="t('editor.buyUtilities')"
                 severity="secondary"
                 data-testid="open-buy-menu"

@@ -4,10 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { Button, Input, Modal } from '@/shared/components'
-import type { EquipmentCatalog } from '@/shared/api/types'
+import type { EquipmentCatalog, StrategyPurchaseItem } from '@/shared/api/types'
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
+import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import type { Step } from '../../domain/entities/strategy/Step'
 import type { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Editor, OFFLINE_PLAYER_ID } from '../../canvas/Editor'
@@ -48,6 +49,8 @@ const deleteError = shallowRef('')
 const savingPlayerColor = shallowRef(false)
 const playerColorError = shallowRef('')
 const buyMenuOpen = shallowRef(false)
+const buying = shallowRef(false)
+const buyMenuError = shallowRef('')
 const equipmentCatalog = shallowRef<EquipmentCatalog | null>(null)
 const equipmentCatalogLoading = shallowRef(false)
 const equipmentCatalogErrorKey = shallowRef<string | null>(null)
@@ -55,6 +58,7 @@ const strategyGateway = new StrategyApiGateway()
 const strategyController = new StrategyController(
   strategyGateway,
   new CreateStrategyEntityUseCase(),
+  strategyGateway,
   strategyGateway,
   strategyGateway,
   strategyGateway,
@@ -70,6 +74,7 @@ watch(
   () => {
     selectedPlayerId.value = null
     buyMenuOpen.value = false
+    buyMenuError.value = ''
   },
 )
 
@@ -130,8 +135,45 @@ async function openBuyMenu(): Promise<void> {
   }
 
   buyMenuOpen.value = true
+  buyMenuError.value = ''
 
   await loadEquipmentCatalog()
+}
+
+async function purchaseEquipment(items: readonly StrategyPurchaseItem[]): Promise<void> {
+  const strategy = loadedStrategy.value
+  const step = currentStep.value
+  const playerId = selectedPlayerId.value
+
+  if (!strategy || !step || !playerId || buying.value) {
+    return
+  }
+
+  buying.value = true
+  buyMenuError.value = ''
+
+  const result = await strategyController.purchaseEquipment({
+    strategyId: strategy.id,
+    stepId: step.id,
+    playerId,
+    items,
+  })
+
+  buying.value = false
+
+  if (disposed) {
+    return
+  }
+
+  if (!result.strategy) {
+    buyMenuError.value = errorMessage(result.errorKey)
+    return
+  }
+
+  applyStrategy(result.strategy, step.id)
+  closeBuyMenu()
+  stepError.value = ''
+  stepNotice.value = t('editor.buyMenu.purchased')
 }
 
 function retryEquipmentCatalog(): void {
@@ -140,6 +182,7 @@ function retryEquipmentCatalog(): void {
 
 function closeBuyMenu(): void {
   buyMenuOpen.value = false
+  buyMenuError.value = ''
 }
 
 const selectedPlayer = computed(
@@ -148,14 +191,29 @@ const selectedPlayer = computed(
     null,
 )
 
-const selectedPlayerState = computed(
-  () =>
-    currentStep.value?.playerStates.find((state) => state.playerId === selectedPlayerId.value) ??
-    null,
-)
+/**
+ * Zustand, gegen den das Kaufmenü rechnet: Käufe verändern den Folgeschritt,
+ * daher ist dessen Spielerzustand das Ergebnis der bisherigen Kauf-Actions.
+ */
+const buyMenuState = computed<PlayerState | null>(() => {
+  const playerId = selectedPlayerId.value
+
+  if (!playerId) {
+    return null
+  }
+
+  const index = editorStore.selectedIndex
+  const nextStep = index === -1 ? null : (editorStore.steps[index + 1] ?? null)
+
+  return (
+    nextStep?.playerStates.find((state) => state.playerId === playerId) ??
+    currentStep.value?.playerStates.find((state) => state.playerId === playerId) ??
+    null
+  )
+})
 
 const buyMenuBudget = computed(
-  () => selectedPlayerState.value?.money ?? equipmentCatalog.value?.startingMoney ?? 0,
+  () => buyMenuState.value?.money ?? equipmentCatalog.value?.startingMoney ?? 0,
 )
 
 const playerRows = computed(() => {
@@ -180,6 +238,12 @@ const isFirstStep = computed(() => {
   const step = currentStep.value
 
   return Boolean(strategy && step && strategy.firstStep?.id === step.id)
+})
+
+const canBuyEquipment = computed(() => {
+  const index = editorStore.selectedIndex
+
+  return isFirstStep.value && index !== -1 && index < editorStore.steps.length - 1
 })
 
 const botRows = computed(() => {
@@ -725,7 +789,7 @@ onBeforeUnmount(() => {
         :player-rows="playerRows"
         :bot-rows="botRows"
         :selected-player-id="selectedPlayerId"
-        :is-first-step="isFirstStep"
+        :can-buy-equipment="canBuyEquipment"
         :color-saving="savingPlayerColor"
         :color-error="playerColorError"
         :saving="savingStep"
@@ -745,13 +809,16 @@ onBeforeUnmount(() => {
       :catalog="equipmentCatalog"
       :loading="equipmentCatalogLoading"
       :error-key="equipmentCatalogErrorKey"
+      :saving="buying"
+      :purchase-error="buyMenuError"
       :owned-utilities="
-        selectedPlayerState?.utilities
+        buyMenuState?.utilities
           .filter((utility) => utility.amount > 0)
           .map((entry) => entry.type) ?? []
       "
       @close="closeBuyMenu"
       @reload="retryEquipmentCatalog"
+      @purchase="purchaseEquipment"
     />
 
     <Modal

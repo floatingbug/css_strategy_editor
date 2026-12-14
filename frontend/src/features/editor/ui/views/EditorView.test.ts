@@ -12,6 +12,7 @@ import { Team } from '../../domain/entities/strategy/Team'
 import { TeamPlayer } from '../../domain/entities/strategy/TeamPlayer'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
+import { UtilityInventory } from '../../domain/valueObjects/UtilityInventory'
 import type { PlayerPositionChange } from '../../canvas/Editor'
 
 const routeMock = vi.hoisted(() => ({
@@ -26,6 +27,7 @@ const strategyControllerMock = vi.hoisted(() => {
   const deleteStep = vi.fn()
   const updatePlayer = vi.fn()
   const loadEquipmentCatalog = vi.fn()
+  const purchaseEquipment = vi.fn()
 
   class StrategyController {
     readonly loadStrategy = loadStrategy
@@ -35,6 +37,7 @@ const strategyControllerMock = vi.hoisted(() => {
     readonly deleteStep = deleteStep
     readonly updatePlayer = updatePlayer
     readonly loadEquipmentCatalog = loadEquipmentCatalog
+    readonly purchaseEquipment = purchaseEquipment
   }
 
   return {
@@ -46,6 +49,7 @@ const strategyControllerMock = vi.hoisted(() => {
     deleteStep,
     updatePlayer,
     loadEquipmentCatalog,
+    purchaseEquipment,
   }
 })
 
@@ -210,6 +214,11 @@ describe('EditorView', () => {
     strategyControllerMock.loadEquipmentCatalog.mockResolvedValue({
       catalog: equipmentCatalog,
       errorKey: null,
+    })
+    strategyControllerMock.purchaseEquipment.mockReset()
+    strategyControllerMock.purchaseEquipment.mockResolvedValue({
+      strategy: null,
+      errorKey: 'strategies.errors.generic',
     })
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
@@ -464,6 +473,158 @@ describe('EditorView', () => {
 
     expect(strategyControllerMock.loadEquipmentCatalog).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-testid="buy-menu-item-smoke"]').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('kauft die Auswahl über das Kaufmenü', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.purchaseEquipment.mockResolvedValue({
+      strategy,
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="buy-menu-item-smoke"]').trigger('click')
+    await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.purchaseEquipment).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      items: [{ itemId: 'smoke' }],
+    })
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.get('.step-panel__message').text()).toBe(
+      i18n.global.t('editor.buyMenu.purchased'),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Fehler, wenn der Kauf fehlschlägt', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.purchaseEquipment.mockResolvedValue({
+      strategy: null,
+      errorKey: 'strategies.errors.invalidInput',
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="buy-menu-item-smoke"]').trigger('click')
+    await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      i18n.global.t('editor.buyMenu.purchaseError'),
+    )
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      i18n.global.t('strategies.errors.invalidInput'),
+    )
+
+    wrapper.unmount()
+  })
+
+  it('berechnet das Kaufbudget aus dem Folgeschritt', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+
+    const strategy = strategyEntity({
+      steps: [
+        new Step(
+          'step-1',
+          'Setup',
+          1,
+          [new PlayerPosition('player-1', new Position(0.25, 0.75))],
+          [],
+          [],
+          [new PlayerState('player-1', 100, 0, 3200, false, false, [], [], null)],
+        ),
+        new Step(
+          'step-2',
+          'Execute',
+          2,
+          [new PlayerPosition('player-1', new Position(0.5, 0.5))],
+          [],
+          [],
+          [
+            new PlayerState(
+              'player-1',
+              100,
+              0,
+              500,
+              false,
+              false,
+              [],
+              [new UtilityInventory('smoke', 1)],
+              null,
+            ),
+          ],
+        ),
+      ],
+    })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="buy-menu-remaining"]').text()).toBe('$500')
+    expect(wrapper.get('[data-testid="buy-menu-item-smoke"]').attributes('disabled')).toBeDefined()
+
+    wrapper.unmount()
+  })
+
+  it('bietet ohne Folgeschritt kein Kaufmenü an', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+
+    const strategy = strategyEntity({
+      steps: [
+        new Step(
+          'step-1',
+          'Setup',
+          1,
+          [new PlayerPosition('player-1', new Position(0.25, 0.75))],
+          [],
+          [],
+          [new PlayerState('player-1', 100, 0, 3200, false, false, [], [], null)],
+        ),
+      ],
+    })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+
+    expect(wrapper.find('[data-testid="open-buy-menu"]').exists()).toBe(false)
 
     wrapper.unmount()
   })

@@ -20,7 +20,7 @@ interface PanelProps {
   }[]
   botRows: readonly { id: string; name: string; x: number; y: number }[]
   selectedPlayerId?: string | null
-  isFirstStep?: boolean
+  canBuyEquipment?: boolean
   colorSaving?: boolean
   colorError?: string
   saving?: boolean
@@ -244,7 +244,7 @@ describe('StepPropertiesPanel', () => {
   it('zeigt den Spielerzustand des ausgewählten Spielers', () => {
     const wrapper = mountPanel({
       selectedPlayerId: 'player-1',
-      isFirstStep: true,
+      canBuyEquipment: true,
       playerRows: [
         {
           id: 'player-1',
@@ -290,7 +290,7 @@ describe('StepPropertiesPanel', () => {
     wrapper.unmount()
   })
 
-  it('zeigt den Kaufmenü-Button nur im ersten Schritt', () => {
+  it('zeigt den Kaufmenü-Button nur, wenn Kaufen erlaubt ist', () => {
     const wrapper = mountPanel({ selectedPlayerId: 'player-1' })
 
     expect(wrapper.find('[data-testid="open-buy-menu"]').exists()).toBe(false)
@@ -299,7 +299,7 @@ describe('StepPropertiesPanel', () => {
   })
 
   it('emittiert das Öffnen des Kaufmenüs', async () => {
-    const wrapper = mountPanel({ selectedPlayerId: 'player-1', isFirstStep: true })
+    const wrapper = mountPanel({ selectedPlayerId: 'player-1', canBuyEquipment: true })
 
     const button = wrapper.get('[data-testid="open-buy-menu"]')
 

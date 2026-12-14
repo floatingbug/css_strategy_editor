@@ -85,9 +85,11 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   meldet `strategy:updated` gemeinsame Step-Änderungen; die Clients laden den
   aktuellen Stand anschließend über die HTTP-API. Die lokale Step-Auswahl wird
   nicht synchronisiert.
-- Das Kaufmenü im Editor zeigt Budget und Inventar aus dem aktuellen Step und
-  lädt Kategorien, Items und Preise aus dem Backend
-  (`GET /equipment/catalog`). Die Auswahl wird noch nicht an den Kaufendpunkt
-  gesendet; `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases`
-  übersetzt Item-IDs in Kauf-Actions, prüft Geld und Besitz und berechnet die
-  Folgezustände neu.
+- Das Kaufmenü im Editor rechnet mit dem Spielerzustand des Folgeschritts
+  (Ergebnis der Actions des aktuellen Schritts), lädt Kategorien, Items und
+  Preise aus dem Backend (`GET /equipment/catalog`) und sendet die Auswahl beim
+  Bestätigen an
+  `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases`. Der
+  Endpoint übersetzt Item-IDs in Kauf-Actions, prüft Geld und Besitz und
+  berechnet die Folgezustände neu. Ohne Folgeschritt bietet der Editor das
+  Kaufmenü nicht an, weil der Kauf sonst keinen sichtbaren Zustand hätte.

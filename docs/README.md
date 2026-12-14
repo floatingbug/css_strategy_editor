@@ -22,7 +22,7 @@ Bereits umgesetzt:
 - Bot-Zustände pro Schritt (`botStates`) mit denselben veränderlichen Werten
 - typisierte Actions pro Schritt (`actions`) und serverseitige Berechnung des Folgezustands
 - Migration bestehender Strategien auf das Zustandsmodell (`npm run migrate:strategy-states` im Backend)
-- Utility-Kaufmenü im Editor (Katalog, Preise und Startbudget kommen vom Backend über `GET /equipment/catalog`)
+- Utility-Kaufmenü im Editor (Katalog, Preise und Startbudget kommen vom Backend über `GET /equipment/catalog`; die Auswahl wird über `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` als Kauf-Actions gespeichert)
 
 Noch nicht umgesetzt:
 
@@ -31,9 +31,6 @@ Noch nicht umgesetzt:
 - Schrittauswahl und Schritt-Duplizierung im Editor
 - Step anlegen/löschen/umsortieren über die API
 - Abspielen einer Strategie
-- Persistieren der Kaufmenü-Auswahl als Actions (der Kaufendpunkt
-  `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` und die
-  Zustandsberechnung sind vorhanden, die UI-Anbindung fehlt noch)
 
 ## Technische Leitplanken
 

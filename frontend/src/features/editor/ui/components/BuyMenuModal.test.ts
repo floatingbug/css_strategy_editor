@@ -51,10 +51,19 @@ function mountMenu(
     catalog?: EquipmentCatalog | null
     loading?: boolean
     errorKey?: string | null
+    saving?: boolean
+    purchaseError?: string
   } = {},
 ) {
   return mount(BuyMenuModal, {
-    props: { budget: 800, catalog: CATALOG, loading: false, errorKey: null, ...props },
+    props: {
+      budget: 800,
+      catalog: CATALOG,
+      loading: false,
+      errorKey: null,
+      saving: false,
+      ...props,
+    },
     global: { plugins: [i18n], stubs: { teleport: true } },
   })
 }
@@ -161,12 +170,46 @@ describe('BuyMenuModal', () => {
     wrapper.unmount()
   })
 
-  it('schließt über Fertig', async () => {
+  it('sendet die Auswahl über Fertig an den Kaufendpunkt', async () => {
+    const wrapper = mountMenu()
+
+    await wrapper.get('[data-testid="buy-menu-item-smoke"]').trigger('click')
+    await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
+
+    expect(wrapper.emitted('purchase')).toEqual([[[{ itemId: 'smoke' }]]])
+    expect(wrapper.emitted('close')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('schließt ohne Auswahl über Fertig', async () => {
     const wrapper = mountMenu()
 
     await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
 
+    expect(wrapper.emitted('purchase')).toBeUndefined()
     expect(wrapper.emitted('close')).toHaveLength(1)
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Fehler beim Kauf und sperrt die Aktionen während des Speicherns', async () => {
+    const wrapper = mountMenu({ purchaseError: 'Ungültige Eingabe' })
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      i18n.global.t('editor.buyMenu.purchaseError'),
+    )
+    expect(wrapper.get('[role="alert"]').text()).toContain('Ungültige Eingabe')
+
+    await wrapper.setProps({ saving: true })
+
+    expect(wrapper.get('[data-testid="buy-menu-done"]').attributes('disabled')).toBeDefined()
+
+    const cancel = wrapper
+      .findAll('button')
+      .find((button) => button.text() === i18n.global.t('editor.buyMenu.cancel'))
+
+    expect(cancel?.attributes('disabled')).toBeDefined()
 
     wrapper.unmount()
   })

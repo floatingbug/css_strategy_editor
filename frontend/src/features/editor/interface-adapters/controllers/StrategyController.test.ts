@@ -9,6 +9,7 @@ import type {
   EquipmentCatalogLoader,
   StrategyDtoLoader,
   StrategyPlayerSaver,
+  StrategyPurchaseSaver,
   StrategyStepManager,
   StrategyStepSaver,
 } from '../gateways/StrategyApiGateway'
@@ -56,6 +57,9 @@ function createController() {
   const playerSaver: StrategyPlayerSaver = {
     updatePlayer: vi.fn(),
   }
+  const purchaseSaver: StrategyPurchaseSaver = {
+    purchaseEquipment: vi.fn(),
+  }
   const catalogLoader: EquipmentCatalogLoader = {
     loadEquipmentCatalog: vi.fn(),
   }
@@ -65,10 +69,11 @@ function createController() {
     stepSaver,
     playerSaver,
     stepManager,
+    purchaseSaver,
     catalogLoader,
   )
 
-  return { controller, loader, stepSaver, stepManager, playerSaver, catalogLoader }
+  return { controller, loader, stepSaver, stepManager, playerSaver, purchaseSaver, catalogLoader }
 }
 
 function equipmentCatalog(): EquipmentCatalog {
@@ -275,5 +280,43 @@ describe('StrategyController', () => {
 
     expect(result.catalog).toBeNull()
     expect(result.errorKey).toBe('strategies.errors.generic')
+  })
+
+  it('kauft Ausrüstung und erzeugt die Entity neu', async () => {
+    const { controller, purchaseSaver } = createController()
+
+    vi.mocked(purchaseSaver.purchaseEquipment).mockResolvedValue(strategyDto())
+
+    const result = await controller.purchaseEquipment({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      items: [{ itemId: 'smoke' }],
+    })
+
+    expect(purchaseSaver.purchaseEquipment).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      payload: { items: [{ itemId: 'smoke' }] },
+    })
+    expect(result.errorKey).toBeNull()
+    expect(result.strategy).toBeInstanceOf(Strategy)
+  })
+
+  it('mappt Fehler beim Kauf auf einen Fehlerschlüssel', async () => {
+    const { controller, purchaseSaver } = createController()
+
+    vi.mocked(purchaseSaver.purchaseEquipment).mockRejectedValue(new ApiError('invalid', 400, {}))
+
+    const result = await controller.purchaseEquipment({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      playerId: 'player-1',
+      items: [{ itemId: 'awp' }],
+    })
+
+    expect(result.strategy).toBeNull()
+    expect(result.errorKey).toBe('strategies.errors.invalidInput')
   })
 })

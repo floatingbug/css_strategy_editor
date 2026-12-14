@@ -202,7 +202,10 @@
       "retry": "Try again",
       "cancel": "Cancel",
       "done": "Done",
-      "hint": "This selection is for planning only and is not saved."
+      "saving": "Purchasing …",
+      "purchased": "Purchase saved.",
+      "purchaseError": "The purchase could not be saved.",
+      "hint": "Purchases are stored as actions and deducted from the next step's budget."
     }
   },
   "modal": {
