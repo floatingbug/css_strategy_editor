@@ -137,6 +137,9 @@
     "savingStep": "Speichern …",
     "stepSaved": "Schritt gespeichert.",
     "stepNameRequired": "Bitte gib einen Namen ein.",
+    "startingMoney": "Startgeld",
+    "startingMoneyHint": "Gilt für alle Spieler im ersten Schritt.",
+    "startingMoneyInvalid": "Startgeld muss eine ganze Zahl zwischen 0 und 16000 sein.",
     "stepNavigation": {
       "title": "Strategie-Schritte",
       "listLabel": "Schritte",

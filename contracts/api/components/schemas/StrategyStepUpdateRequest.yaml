@@ -10,6 +10,14 @@ properties:
   order:
     type: integer
     minimum: 0
+  startingMoney:
+    type: integer
+    minimum: 0
+    maximum: 16000
+    description: >-
+      Startgeld aller Team-Spieler. Nur im ersten Schritt erlaubt, weil alle
+      folgenden Zustände aus den Actions der vorherigen Schritte berechnet
+      werden.
   utilities:
     type: array
     items:

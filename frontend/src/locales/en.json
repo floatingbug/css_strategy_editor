@@ -137,6 +137,9 @@
     "savingStep": "Saving …",
     "stepSaved": "Step saved.",
     "stepNameRequired": "Please enter a name.",
+    "startingMoney": "Starting money",
+    "startingMoneyHint": "Applies to every player in the first step.",
+    "startingMoneyInvalid": "Starting money must be a whole number between 0 and 16000.",
     "stepNavigation": {
       "title": "Strategy steps",
       "listLabel": "Steps",

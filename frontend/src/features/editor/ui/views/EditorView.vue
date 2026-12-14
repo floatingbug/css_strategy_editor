@@ -404,10 +404,12 @@ async function refreshStrategy(strategyId: string): Promise<void> {
 async function updateStepName({
   step,
   name,
+  startingMoney,
   source,
 }: {
   step: Step
   name: string
+  startingMoney?: number
   source: 'panel' | 'navigation'
 }): Promise<void> {
   const strategy = loadedStrategy.value
@@ -431,6 +433,7 @@ async function updateStepName({
     stepId: step.id,
     name,
     order: step.order,
+    startingMoney,
   })
 
   savingStep.value = false
@@ -463,14 +466,19 @@ async function updateStepName({
   }
 }
 
-async function saveStep(name: string): Promise<void> {
+async function saveStep(payload: { name: string; startingMoney: number | null }): Promise<void> {
   const step = currentStep.value
 
   if (!step) {
     return
   }
 
-  await updateStepName({ step, name, source: 'panel' })
+  await updateStepName({
+    step,
+    name: payload.name,
+    startingMoney: payload.startingMoney ?? undefined,
+    source: 'panel',
+  })
 }
 
 async function createStep(): Promise<void> {
@@ -812,6 +820,7 @@ onBeforeUnmount(() => {
         :bot-rows="botRows"
         :selected-player-id="selectedPlayerId"
         :can-buy-equipment="canBuyEquipment"
+        :can-edit-starting-money="isFirstStep"
         :color-saving="savingPlayerColor"
         :color-error="playerColorError"
         :saving="savingStep"

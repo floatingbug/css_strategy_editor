@@ -1336,6 +1336,8 @@ export interface components {
         StrategyStepUpdateRequest: {
             name: string;
             order: number;
+            /** @description Startgeld aller Team-Spieler. Nur im ersten Schritt erlaubt, weil alle folgenden Zustände aus den Actions der vorherigen Schritte berechnet werden. */
+            startingMoney?: number;
             utilities?: {
                 id: string;
                 /** @enum {string} */
@@ -3985,6 +3987,8 @@ export interface operations {
                 "application/json": {
                     name: string;
                     order: number;
+                    /** @description Startgeld aller Team-Spieler. Nur im ersten Schritt erlaubt, weil alle folgenden Zustände aus den Actions der vorherigen Schritte berechnet werden. */
+                    startingMoney?: number;
                     utilities?: {
                         id: string;
                         /** @enum {string} */

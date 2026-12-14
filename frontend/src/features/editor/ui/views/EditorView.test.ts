@@ -743,6 +743,50 @@ describe('EditorView', () => {
     wrapper.unmount()
   })
 
+  it('speichert das Startgeld des ersten Schritts', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.updateStep.mockResolvedValue({
+      strategy: strategyEntity({
+        steps: [
+          new Step('step-2', 'Execute', 2),
+          new Step(
+            'step-1',
+            'Setup',
+            1,
+            [new PlayerPosition('player-1', new Position(0.25, 0.75))],
+            [],
+            [],
+            [new PlayerState('player-1', 100, 0, 4000, false, false, [], [], null)],
+          ),
+        ],
+      }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('#step-starting-money').setValue('4000')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(strategyControllerMock.updateStep).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      name: 'Setup',
+      order: 1,
+      startingMoney: 4000,
+    })
+    expect(wrapper.get('.step-panel').text()).toContain(i18n.global.t('editor.stepSaved'))
+
+    wrapper.unmount()
+  })
+
   it('zeigt einen Fehler, wenn das Speichern des Schritts fehlschlägt', async () => {
     routeMock.query = { strategyId: 'strategy-1' }
     strategyControllerMock.loadStrategy.mockResolvedValue({

@@ -26,6 +26,12 @@ Der erste Step wird beim Anlegen der Strategie mit folgenden Werten erzeugt
 - keine Waffen, keine Utilities
 - `activeWeaponId: null`
 
+Das Startgeld ist im Editor im ersten Step editierbar
+(`PATCH /strategies/{id}/steps/{stepId}` mit `startingMoney`, 0–16000). Es gilt
+für alle Team-Spieler und wird in jeden Folgeschritt propagiert. In späteren
+Steps wird das Feld abgelehnt, weil deren Zustände aus den Actions der
+vorherigen Steps berechnet werden. Bots bleiben beim Standardwert.
+
 ## Utility-Typen
 
 Gültig sind `smoke`, `flashbang`, `he`, `molotov`, `incendiary`, `decoy`.

@@ -23,6 +23,7 @@ interface PanelProps {
   botRows: readonly { id: string; name: string; x: number; y: number }[]
   selectedPlayerId?: string | null
   canBuyEquipment?: boolean
+  canEditStartingMoney?: boolean
   colorSaving?: boolean
   colorError?: string
   saving?: boolean
@@ -98,7 +99,7 @@ describe('StepPropertiesPanel', () => {
     await wrapper.get('#step-name').setValue('  Execute  ')
     await wrapper.get('form').trigger('submit')
 
-    expect(wrapper.emitted('save')).toEqual([['Execute']])
+    expect(wrapper.emitted('save')).toEqual([[{ name: 'Execute', startingMoney: null }]])
 
     wrapper.unmount()
   })
@@ -120,6 +121,65 @@ describe('StepPropertiesPanel', () => {
 
     expect(wrapper.get('form button').attributes('disabled')).toBeDefined()
     expect(wrapper.get('form button').text()).toBe(i18n.global.t('editor.savingStep'))
+
+    wrapper.unmount()
+  })
+
+  it('zeigt das Startgeld nur im ersten Schritt', () => {
+    const withField = mountPanel({ canEditStartingMoney: true })
+
+    expect(withField.find('#step-starting-money').exists()).toBe(true)
+    withField.unmount()
+
+    const withoutField = mountPanel()
+
+    expect(withoutField.find('#step-starting-money').exists()).toBe(false)
+    withoutField.unmount()
+  })
+
+  it('sendet ein geändertes Startgeld beim Speichern', async () => {
+    const wrapper = mountPanel({
+      canEditStartingMoney: true,
+      step: new Step('step-1', 'Setup', 1, [], [], [], [playerState()]),
+    })
+
+    expect((wrapper.get('#step-starting-money').element as HTMLInputElement).value).toBe('3200')
+
+    await wrapper.get('#step-starting-money').setValue('4000')
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.emitted('save')).toEqual([[{ name: 'Setup', startingMoney: 4000 }]])
+
+    wrapper.unmount()
+  })
+
+  it('speichert das Startgeld nicht mit, wenn es unverändert bleibt', async () => {
+    const wrapper = mountPanel({
+      canEditStartingMoney: true,
+      step: new Step('step-1', 'Setup', 1, [], [], [], [playerState()]),
+    })
+
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.emitted('save')).toEqual([[{ name: 'Setup', startingMoney: null }]])
+
+    wrapper.unmount()
+  })
+
+  it('verhindert das Speichern bei ungültigem Startgeld', async () => {
+    const wrapper = mountPanel({
+      canEditStartingMoney: true,
+      step: new Step('step-1', 'Setup', 1, [], [], [], [playerState()]),
+    })
+
+    for (const invalid of ['', '-1', '1000.5', '20000']) {
+      await wrapper.get('#step-starting-money').setValue(invalid)
+      await wrapper.get('form').trigger('submit')
+
+      expect(wrapper.text()).toContain(i18n.global.t('editor.startingMoneyInvalid'))
+    }
+
+    expect(wrapper.emitted('save')).toBeUndefined()
 
     wrapper.unmount()
   })

@@ -6,6 +6,7 @@ import type { StrategyUtilityType } from '../features/strategy/types.js';
  */
 export const MAX_HEALTH = 100;
 export const MAX_ARMOR = 100;
+export const MAX_MONEY = 16000;
 export const STARTING_MONEY = 800;
 
 export const ARMOR_PRICE = 650;

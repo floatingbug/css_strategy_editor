@@ -75,18 +75,20 @@ export class StrategyController {
     stepId,
     name,
     order,
+    startingMoney,
   }: {
     strategyId: string
     stepId: string
     name: string
     order: number
+    startingMoney?: number
   }): Promise<LoadStrategyResult> {
     try {
       return await this.toResult(
         this.strategyStepSaver.updateStep({
           strategyId,
           stepId,
-          payload: { name, order },
+          payload: startingMoney === undefined ? { name, order } : { name, order, startingMoney },
         }),
       )
     } catch (error) {
