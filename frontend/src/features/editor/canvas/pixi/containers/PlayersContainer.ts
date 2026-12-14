@@ -9,6 +9,7 @@ import type { MovePlayerUseCase } from '../../../application/useCases/MovePlayer
 import type { RequestPlayerCalloutUseCase } from '../../../application/useCases/RequestPlayerCalloutUseCase'
 import type { Player } from '../../../domain/entities/player/Player'
 import type { Step } from '../../../domain/entities/strategy/Step'
+import type { Position } from '../../../domain/valueObjects/Position'
 import { PlayerController } from '../../../interface-adapters/controllers/PlayerController'
 import type { MapViewport } from '../MapViewport'
 import { PlayerContainer } from './PlayerContainer'
@@ -101,10 +102,29 @@ export class PlayersContainer extends Container {
     this.containers.get(playerId)?.setColor(color)
   }
 
-  applyStep(step: Step | null): void {
+  /**
+   * Übernimmt die Positionen eines Schritts. Spieler ohne gespeicherte
+   * Position werden zyklisch auf den Spawn-Punkten der Seite angezeigt, damit
+   * die Marker bei jedem Step-Wechsel sichtbar bleiben. Die Spawn-Position
+   * bleibt eine reine Anzeige und wird nicht persistiert.
+   */
+  applyStep(step: Step | null, spawnPoints: readonly Position[] = []): void {
+    let spawnSlot = 0
+
     for (const [playerId, controller] of this.controllers) {
-      const position =
+      const stored =
         (step?.playerPositions ?? []).find((entry) => entry.playerId === playerId)?.position ?? null
+
+      let position = stored
+
+      if (!position && step && spawnPoints.length > 0) {
+        const spawn = spawnPoints[spawnSlot % spawnPoints.length]
+
+        if (spawn) {
+          position = spawn
+          spawnSlot += 1
+        }
+      }
 
       controller.applyStepPosition(position)
       this.containers.get(playerId)?.showPosition(position)

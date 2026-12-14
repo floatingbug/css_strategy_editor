@@ -67,6 +67,7 @@ export class Editor {
   private unsubscribePositionUpdate: (() => void) | null = null
   private unsubscribePositionRejected: (() => void) | null = null
   private unsubscribeStrategyUpdated: (() => void) | null = null
+  private spawnPoints: readonly Position[] = []
   private destroyed = false
 
   constructor(private readonly options: EditorOptions = {}) {
@@ -114,10 +115,9 @@ export class Editor {
       : [new Player(OFFLINE_PLAYER_ID, '', mapId, this.options.initialPosition ?? null)]
 
     if (strategy) {
-      new PlacePlayersAtSpawnUseCase().execute(
-        players,
-        mapDefinition.spawnPoints[strategy.team.side],
-      )
+      this.spawnPoints = mapDefinition.spawnPoints[strategy.team.side]
+
+      new PlacePlayersAtSpawnUseCase().execute(players, this.spawnPoints)
     }
 
     const realtime = this.options.realtime ?? this.createRealtime(strategy)
@@ -228,7 +228,7 @@ export class Editor {
       this.requestPlayerCalloutUseCase?.setStepId(step.id)
     }
 
-    this.playersContainer.applyStep(step)
+    this.playersContainer.applyStep(step, this.spawnPoints)
     this.playersContainer.emitInitialPositions()
     void this.playersContainer.requestInitialCallouts()
   }
@@ -253,6 +253,7 @@ export class Editor {
     this.movePlayerUseCase = null
     this.applyPlayerPositionUpdateUseCase = null
     this.requestPlayerCalloutUseCase = null
+    this.spawnPoints = []
     this.renderer?.destroy({ removeView: true })
     this.renderer = null
   }
