@@ -2,15 +2,59 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 
 import i18n from '@/app/i18n'
+import type { EquipmentCatalog, EquipmentItem } from '@/shared/api/types'
 
 import type { UtilityType } from '../../domain/valueObjects/Utility'
 import BuyMenuModal from './BuyMenuModal.vue'
 
+function item(id: string, price: number, utilityType?: UtilityType): EquipmentItem {
+  return {
+    id,
+    price,
+    ...(utilityType ? { utilityType } : {}),
+    purchases: [utilityType ? { type: 'buy_utility', utilityType } : { type: 'buy_armor' }],
+  }
+}
+
+const CATALOG: EquipmentCatalog = {
+  startingMoney: 800,
+  categories: [
+    {
+      id: 'utilities',
+      items: [
+        item('smoke', 300, 'smoke'),
+        item('flashbang', 200, 'flashbang'),
+        item('he', 300, 'he'),
+        item('decoy', 50, 'decoy'),
+      ],
+    },
+    {
+      id: 'weapons',
+      items: [item('deagle', 700), item('ak47', 2700)],
+    },
+    {
+      id: 'armor',
+      items: [item('kevlar', 650), item('kevlarHelmet', 1000)],
+    },
+    {
+      id: 'equipment',
+      items: [item('defuseKit', 400), item('zeus', 200)],
+    },
+  ],
+}
+
 function mountMenu(
-  props: { playerName?: string; budget?: number; ownedUtilities?: readonly UtilityType[] } = {},
+  props: {
+    playerName?: string
+    budget?: number
+    ownedUtilities?: readonly UtilityType[]
+    catalog?: EquipmentCatalog | null
+    loading?: boolean
+    errorKey?: string | null
+  } = {},
 ) {
   return mount(BuyMenuModal, {
-    props: { budget: 800, ...props },
+    props: { budget: 800, catalog: CATALOG, loading: false, errorKey: null, ...props },
     global: { plugins: [i18n], stubs: { teleport: true } },
   })
 }
@@ -87,6 +131,32 @@ describe('BuyMenuModal', () => {
     expect(smoke.attributes('disabled')).toBeDefined()
     expect(smoke.text()).toContain(i18n.global.t('editor.buyMenu.owned'))
     expect(wrapper.get('[data-testid="buy-menu-remaining"]').text()).toBe('$800')
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Ladezustand, solange der Katalog fehlt', () => {
+    const wrapper = mountMenu({ catalog: null, loading: true })
+
+    expect(wrapper.text()).toContain(i18n.global.t('editor.buyMenu.loading'))
+    expect(wrapper.find('[data-testid="buy-menu-category-weapons"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Fehler und lädt den Katalog auf Wunsch erneut', async () => {
+    const wrapper = mountMenu({ catalog: null, errorKey: 'strategies.errors.network' })
+
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      i18n.global.t('editor.buyMenu.loadError'),
+    )
+    expect(wrapper.get('[role="alert"]').text()).toContain(
+      i18n.global.t('strategies.errors.network'),
+    )
+
+    await wrapper.get('[data-testid="buy-menu-retry"]').trigger('click')
+
+    expect(wrapper.emitted('reload')).toHaveLength(1)
 
     wrapper.unmount()
   })

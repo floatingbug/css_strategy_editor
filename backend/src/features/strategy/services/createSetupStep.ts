@@ -1,5 +1,5 @@
 import type { StrategyBot, StrategyBotState, StrategyPlayerState, StrategyStep, StrategyTeam } from '../types.js';
-import { MAX_HEALTH, STARTING_MONEY } from './equipmentRules.js';
+import { MAX_HEALTH, STARTING_MONEY } from '../../../utils/equipmentRules.js';
 
 export function createPlayerState(playerId: string): StrategyPlayerState {
     return {

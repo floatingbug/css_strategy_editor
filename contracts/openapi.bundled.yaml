@@ -27,6 +27,8 @@ tags:
     description: Create, read, update and delete own strategy documents.
   - name: Teams
     description: Manage teams and their members.
+  - name: Equipment
+    description: Purchasable equipment catalog with prices and purchase actions.
 paths:
   /auth/sign-up:
     post:
@@ -2324,6 +2326,102 @@ paths:
         '500':
           description: Unexpected server error.
           content: *ref_4
+  /equipment/catalog:
+    get:
+      tags:
+        - Equipment
+      operationId: getEquipmentCatalog
+      summary: Get the purchasable equipment catalog
+      description: |
+        Liefert alle kaufbaren Items mit Preisen und den zugehörigen Kauf-Actions.
+        Preise werden serverseitig aus den zentralen Spielregeln abgeleitet.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Equipment categories with prices and purchase templates.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: &ref_86
+                  - startingMoney
+                  - categories
+                properties: &ref_87
+                  startingMoney:
+                    type: integer
+                    minimum: 0
+                  categories:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: &ref_84
+                        - id
+                        - items
+                      properties: &ref_85
+                        id:
+                          type: string
+                          enum:
+                            - utilities
+                            - weapons
+                            - armor
+                            - equipment
+                        items:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties: false
+                            required: &ref_82
+                              - id
+                              - price
+                              - purchases
+                            properties: &ref_83
+                              id:
+                                type: string
+                                minLength: 1
+                              price:
+                                type: integer
+                                minimum: 0
+                              utilityType:
+                                type: string
+                                enum: *ref_20
+                              purchases:
+                                type: array
+                                minItems: 1
+                                items:
+                                  type: object
+                                  additionalProperties: false
+                                  required: &ref_80
+                                    - type
+                                  properties: &ref_81
+                                    type:
+                                      type: string
+                                      enum:
+                                        - buy_weapon
+                                        - buy_utility
+                                        - buy_armor
+                                        - buy_helmet
+                                        - buy_defuse_kit
+                                    weaponId:
+                                      type: string
+                                      minLength: 1
+                                    utilityType:
+                                      type: string
+                                      enum: *ref_20
+                                    amount:
+                                      type: integer
+                                      minimum: 1
+        '401':
+          description: Missing or invalid access token.
+          content: *ref_12
+        '429':
+          description: Rate limit exceeded (only active in production).
+          content: *ref_3
+        '500':
+          description: Unexpected server error.
+          content: *ref_4
 components:
   securitySchemes:
     bearerAuth:
@@ -2538,6 +2636,26 @@ components:
       additionalProperties: false
       required: *ref_78
       properties: *ref_79
+    EquipmentPurchase:
+      type: object
+      additionalProperties: false
+      required: *ref_80
+      properties: *ref_81
+    EquipmentItem:
+      type: object
+      additionalProperties: false
+      required: *ref_82
+      properties: *ref_83
+    EquipmentCategory:
+      type: object
+      additionalProperties: false
+      required: *ref_84
+      properties: *ref_85
+    EquipmentCatalog:
+      type: object
+      additionalProperties: false
+      required: *ref_86
+      properties: *ref_87
   responses:
     BadRequest:
       description: Invalid input.

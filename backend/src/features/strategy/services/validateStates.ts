@@ -5,7 +5,7 @@ import type {
     StrategyUtilityInventory,
     StrategyWeaponInventory,
 } from '../types.js';
-import { MAX_ARMOR, MAX_HEALTH, WEAPONS } from './equipmentRules.js';
+import { MAX_ARMOR, MAX_HEALTH, WEAPONS } from '../../../utils/equipmentRules.js';
 import { isUtilityType } from './utilityLoadout.js';
 
 function assert(condition: unknown, message: string): asserts condition {

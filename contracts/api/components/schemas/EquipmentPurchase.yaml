@@ -1,0 +1,21 @@
+type: object
+additionalProperties: false
+required:
+  - type
+properties:
+  type:
+    type: string
+    enum:
+      - buy_weapon
+      - buy_utility
+      - buy_armor
+      - buy_helmet
+      - buy_defuse_kit
+  weaponId:
+    type: string
+    minLength: 1
+  utilityType:
+    $ref: StrategyUtilityType.yaml
+  amount:
+    type: integer
+    minimum: 1

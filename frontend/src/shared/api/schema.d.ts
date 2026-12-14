@@ -478,6 +478,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/equipment/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the purchasable equipment catalog
+         * @description Liefert alle kaufbaren Items mit Preisen und den zugehörigen Kauf-Actions.
+         *     Preise werden serverseitig aus den zentralen Spielregeln abgeleitet.
+         */
+        get: operations["getEquipmentCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1403,6 +1424,67 @@ export interface components {
         TeamMemberAddRequest: {
             /** @description Email, name or six-digit user number. */
             identifier: string;
+        };
+        EquipmentPurchase: {
+            /** @enum {string} */
+            type: "buy_weapon" | "buy_utility" | "buy_armor" | "buy_helmet" | "buy_defuse_kit";
+            weaponId?: string;
+            /** @enum {string} */
+            utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+            amount?: number;
+        };
+        EquipmentItem: {
+            id: string;
+            price: number;
+            /** @enum {string} */
+            utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+            purchases: {
+                /** @enum {string} */
+                type: "buy_weapon" | "buy_utility" | "buy_armor" | "buy_helmet" | "buy_defuse_kit";
+                weaponId?: string;
+                /** @enum {string} */
+                utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                amount?: number;
+            }[];
+        };
+        EquipmentCategory: {
+            /** @enum {string} */
+            id: "utilities" | "weapons" | "armor" | "equipment";
+            items: {
+                id: string;
+                price: number;
+                /** @enum {string} */
+                utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                purchases: {
+                    /** @enum {string} */
+                    type: "buy_weapon" | "buy_utility" | "buy_armor" | "buy_helmet" | "buy_defuse_kit";
+                    weaponId?: string;
+                    /** @enum {string} */
+                    utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    amount?: number;
+                }[];
+            }[];
+        };
+        EquipmentCatalog: {
+            startingMoney: number;
+            categories: {
+                /** @enum {string} */
+                id: "utilities" | "weapons" | "armor" | "equipment";
+                items: {
+                    id: string;
+                    price: number;
+                    /** @enum {string} */
+                    utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                    purchases: {
+                        /** @enum {string} */
+                        type: "buy_weapon" | "buy_utility" | "buy_armor" | "buy_helmet" | "buy_defuse_kit";
+                        weaponId?: string;
+                        /** @enum {string} */
+                        utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                        amount?: number;
+                    }[];
+                }[];
+            }[];
         };
     };
     responses: {
@@ -5712,6 +5794,79 @@ export interface operations {
             };
             /** @description Team or member not found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    getEquipmentCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Equipment categories with prices and purchase templates. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        startingMoney: number;
+                        categories: {
+                            /** @enum {string} */
+                            id: "utilities" | "weapons" | "armor" | "equipment";
+                            items: {
+                                id: string;
+                                price: number;
+                                /** @enum {string} */
+                                utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                purchases: {
+                                    /** @enum {string} */
+                                    type: "buy_weapon" | "buy_utility" | "buy_armor" | "buy_helmet" | "buy_defuse_kit";
+                                    weaponId?: string;
+                                    /** @enum {string} */
+                                    utilityType?: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount?: number;
+                                }[];
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

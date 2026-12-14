@@ -197,6 +197,9 @@
       "spent": "Ausgegeben",
       "remaining": "Verbleibend",
       "owned": "Vorhanden",
+      "loading": "Katalog wird geladen …",
+      "loadError": "Der Ausrüstungs-Katalog konnte nicht geladen werden.",
+      "retry": "Erneut laden",
       "cancel": "Abbrechen",
       "done": "Fertig",
       "hint": "Die Auswahl dient nur zur Planung und wird nicht gespeichert."

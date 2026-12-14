@@ -27,6 +27,8 @@ tags:
     description: Create, read, update and delete own strategy documents.
   - name: Teams
     description: Manage teams and their members.
+  - name: Equipment
+    description: Purchasable equipment catalog with prices and purchase actions.
 paths:
   /auth/sign-up:
     $ref: paths/auth_sign-up.yaml
@@ -74,6 +76,8 @@ paths:
     $ref: paths/teams_{teamId}_members.yaml
   /teams/{teamId}/members/{userId}:
     $ref: paths/teams_{teamId}_members_{userId}.yaml
+  /equipment/catalog:
+    $ref: paths/equipment_catalog.yaml
 components:
   securitySchemes:
     bearerAuth:

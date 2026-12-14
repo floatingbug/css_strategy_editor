@@ -1,0 +1,23 @@
+get:
+  tags:
+    - Equipment
+  operationId: getEquipmentCatalog
+  summary: Get the purchasable equipment catalog
+  description: |
+    Liefert alle kaufbaren Items mit Preisen und den zugehörigen Kauf-Actions.
+    Preise werden serverseitig aus den zentralen Spielregeln abgeleitet.
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Equipment categories with prices and purchase templates.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/EquipmentCatalog.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml

@@ -19,7 +19,7 @@ Datenmodells aus `strategy-data-model-agent-spec.md`.
 ## Startzustand
 
 Der erste Step wird beim Anlegen der Strategie mit folgenden Werten erzeugt
-(zentral in `equipmentRules.ts`):
+(zentral in `backend/src/utils/equipmentRules.ts`):
 
 - 100 HP, 0 Armor, 800 $
 - kein Helm, kein Defuse-Kit
@@ -47,8 +47,12 @@ Umgesetzt sind:
 - `buy_defuse_kit`
 
 Preise, Magazingrößen und Startmunition stehen in
-`backend/src/features/strategy/services/equipmentRules.ts`. Die
-Kauf-Actions ergänzen die Spec-Liste, weil das Kaufmenü sie benötigt.
+`backend/src/utils/equipmentRules.ts`. Die Kauf-Actions ergänzen die
+Spec-Liste, weil das Kaufmenü sie benötigt.
+
+Die Katalogdaten für das Kaufmenü liefert `GET /equipment/catalog`. Der
+Endpoint leitet Preise und Kauf-Actions aus denselben Spielregeln ab, damit
+das Frontend keine eigenen Preise pflegen muss.
 
 Die CS2-Armor-Schadensformel wird nicht simuliert. `take_damage` zieht die
 angegebenen Werte deterministisch ab und begrenzt sie auf 0.
@@ -78,7 +82,8 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   meldet `strategy:updated` gemeinsame Step-Änderungen; die Clients laden den
   aktuellen Stand anschließend über die HTTP-API. Die lokale Step-Auswahl wird
   nicht synchronisiert.
-- Das Kaufmenü im Editor zeigt Budget und Inventar aus dem aktuellen Step,
-  speichert die Auswahl aber noch nicht. Die Persistenz soll über
-  Kauf-Actions erfolgen, sobald der sichtbare Folgezustand im Editor weiter
-  ausgebaut ist.
+- Das Kaufmenü im Editor zeigt Budget und Inventar aus dem aktuellen Step und
+  lädt Kategorien, Items und Preise aus dem Backend
+  (`GET /equipment/catalog`); die Auswahl wird noch nicht gespeichert. Die
+  Persistenz soll über Kauf-Actions erfolgen, sobald der sichtbare Folgezustand
+  im Editor weiter ausgebaut ist.

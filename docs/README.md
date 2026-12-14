@@ -22,7 +22,7 @@ Bereits umgesetzt:
 - Bot-Zustände pro Schritt (`botStates`) mit denselben veränderlichen Werten
 - typisierte Actions pro Schritt (`actions`) und serverseitige Berechnung des Folgezustands
 - Migration bestehender Strategien auf das Zustandsmodell (`npm run migrate:strategy-states` im Backend)
-- Utility-Kaufmenü im Editor (Planungshilfe auf Basis des aktuellen Spielerzustands)
+- Utility-Kaufmenü im Editor (Katalog, Preise und Startbudget kommen vom Backend über `GET /equipment/catalog`)
 
 Noch nicht umgesetzt:
 

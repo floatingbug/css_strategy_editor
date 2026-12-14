@@ -12,6 +12,7 @@ import userRoutes from './src/features/user/index.js';
 import accountRoutes from './src/features/account/index.js';
 import strategyRoutes from './src/features/strategy/index.js';
 import teamRoutes from './src/features/team/index.js';
+import equipmentRoutes from './src/features/equipment/index.js';
 import createSocketServer from './src/realtime/SocketServer.js';
 
 async function start(): Promise<void> {
@@ -50,6 +51,7 @@ async function start(): Promise<void> {
     app.use('/account', accountRoutes);
     app.use('/strategies', strategyRoutes);
     app.use('/teams', teamRoutes);
+    app.use('/equipment', equipmentRoutes);
 
     app.use((req, res) => {
         res.status(404).json({ message: 'Not found' });

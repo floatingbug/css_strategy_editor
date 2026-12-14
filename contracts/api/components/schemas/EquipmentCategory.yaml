@@ -1,0 +1,17 @@
+type: object
+additionalProperties: false
+required:
+  - id
+  - items
+properties:
+  id:
+    type: string
+    enum:
+      - utilities
+      - weapons
+      - armor
+      - equipment
+  items:
+    type: array
+    items:
+      $ref: EquipmentItem.yaml

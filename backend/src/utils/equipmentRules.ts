@@ -1,4 +1,4 @@
-import type { StrategyUtilityType } from '../types.js';
+import type { StrategyUtilityType } from '../features/strategy/types.js';
 
 /**
  * Zentrale Spielregeln für Spielerzustände. Preise, Munition und Grenzwerte

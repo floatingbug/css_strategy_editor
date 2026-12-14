@@ -4,26 +4,30 @@ import { useI18n } from 'vue-i18n'
 
 import Button from '@/shared/components/Button.vue'
 import Modal from '@/shared/components/Modal.vue'
+import type { EquipmentCatalog, EquipmentCategory, EquipmentItem } from '@/shared/api/types'
 
 import type { UtilityType } from '../../domain/valueObjects/Utility'
-import { BUY_MENU_CATEGORIES } from '../items/buyMenuItems'
-import type { BuyMenuCategoryId, BuyMenuItem } from '../items/buyMenuItems'
 
 const props = defineProps<{
   playerName?: string
   budget: number
   ownedUtilities?: readonly UtilityType[]
+  catalog: EquipmentCatalog | null
+  loading: boolean
+  errorKey: string | null
 }>()
 
 const emit = defineEmits<{
   close: []
+  reload: []
 }>()
 
 const { t } = useI18n()
 
-const activeCategory = shallowRef<BuyMenuCategoryId>('utilities')
+const activeCategory = shallowRef<EquipmentCategory['id']>('utilities')
 const selectedIds = shallowRef<readonly string[]>([])
 const ownedUtilities = computed(() => new Set(props.ownedUtilities ?? []))
+const categories = computed<readonly EquipmentCategory[]>(() => props.catalog?.categories ?? [])
 
 const subtitle = computed(() =>
   props.playerName
@@ -32,13 +36,13 @@ const subtitle = computed(() =>
 )
 
 const activeItems = computed(
-  () => BUY_MENU_CATEGORIES.find((category) => category.id === activeCategory.value)?.items ?? [],
+  () => categories.value.find((category) => category.id === activeCategory.value)?.items ?? [],
 )
 
 const selectedItems = computed(() =>
-  BUY_MENU_CATEGORIES.flatMap((category) => category.items).filter((item) =>
-    selectedIds.value.includes(item.id),
-  ),
+  categories.value
+    .flatMap((category) => category.items)
+    .filter((item) => selectedIds.value.includes(item.id)),
 )
 
 const spent = computed(() => selectedItems.value.reduce((sum, item) => sum + item.price, 0))
@@ -48,19 +52,19 @@ function formatPrice(price: number): string {
   return `$${price}`
 }
 
-function isOwned(item: BuyMenuItem): boolean {
-  return item.utility !== undefined && ownedUtilities.value.has(item.utility)
+function isOwned(item: EquipmentItem): boolean {
+  return item.utilityType !== undefined && ownedUtilities.value.has(item.utilityType)
 }
 
-function isSelected(item: BuyMenuItem): boolean {
+function isSelected(item: EquipmentItem): boolean {
   return selectedIds.value.includes(item.id)
 }
 
-function isDisabled(item: BuyMenuItem): boolean {
+function isDisabled(item: EquipmentItem): boolean {
   return isOwned(item) || (!isSelected(item) && item.price > remaining.value)
 }
 
-function toggleItem(item: BuyMenuItem): void {
+function toggleItem(item: EquipmentItem): void {
   if (isDisabled(item)) {
     return
   }
@@ -72,6 +76,10 @@ function toggleItem(item: BuyMenuItem): void {
 
 function close(): void {
   emit('close')
+}
+
+function reload(): void {
+  emit('reload')
 }
 </script>
 
@@ -95,48 +103,65 @@ function close(): void {
         </div>
       </dl>
 
-      <div
-        class="buy-menu__categories"
-        role="group"
-        :aria-label="t('editor.buyMenu.categoriesLabel')"
-      >
-        <button
-          v-for="category in BUY_MENU_CATEGORIES"
-          :key="category.id"
-          type="button"
-          class="buy-menu__category"
-          :class="{ 'buy-menu__category--active': category.id === activeCategory }"
-          :aria-pressed="category.id === activeCategory"
-          :data-testid="`buy-menu-category-${category.id}`"
-          @click="activeCategory = category.id"
-        >
-          {{ t(`editor.buyMenu.categories.${category.id}`) }}
-        </button>
+      <p v-if="loading" class="buy-menu__state" role="status">
+        {{ t('editor.buyMenu.loading') }}
+      </p>
+
+      <div v-else-if="errorKey" class="buy-menu__state buy-menu__state--error" role="alert">
+        <p class="buy-menu__state-title">{{ t('editor.buyMenu.loadError') }}</p>
+        <p class="buy-menu__state-detail">{{ t(errorKey) }}</p>
+        <Button
+          :label="t('editor.buyMenu.retry')"
+          severity="secondary"
+          data-testid="buy-menu-retry"
+          @click="reload"
+        />
       </div>
 
-      <ul class="buy-menu__items">
-        <li v-for="item in activeItems" :key="item.id">
+      <template v-else>
+        <div
+          class="buy-menu__categories"
+          role="group"
+          :aria-label="t('editor.buyMenu.categoriesLabel')"
+        >
           <button
+            v-for="category in categories"
+            :key="category.id"
             type="button"
-            class="buy-menu__item"
-            :class="{
-              'buy-menu__item--selected': isSelected(item),
-              'buy-menu__item--owned': isOwned(item),
-            }"
-            :aria-pressed="isSelected(item)"
-            :disabled="isDisabled(item)"
-            :data-testid="`buy-menu-item-${item.id}`"
-            @click="toggleItem(item)"
+            class="buy-menu__category"
+            :class="{ 'buy-menu__category--active': category.id === activeCategory }"
+            :aria-pressed="category.id === activeCategory"
+            :data-testid="`buy-menu-category-${category.id}`"
+            @click="activeCategory = category.id"
           >
-            <span class="buy-menu__item-name">
-              {{ t(`editor.buyMenu.items.${item.id}`) }}
-            </span>
-            <span class="buy-menu__item-price">
-              {{ isOwned(item) ? t('editor.buyMenu.owned') : formatPrice(item.price) }}
-            </span>
+            {{ t(`editor.buyMenu.categories.${category.id}`) }}
           </button>
-        </li>
-      </ul>
+        </div>
+
+        <ul class="buy-menu__items">
+          <li v-for="item in activeItems" :key="item.id">
+            <button
+              type="button"
+              class="buy-menu__item"
+              :class="{
+                'buy-menu__item--selected': isSelected(item),
+                'buy-menu__item--owned': isOwned(item),
+              }"
+              :aria-pressed="isSelected(item)"
+              :disabled="isDisabled(item)"
+              :data-testid="`buy-menu-item-${item.id}`"
+              @click="toggleItem(item)"
+            >
+              <span class="buy-menu__item-name">
+                {{ t(`editor.buyMenu.items.${item.id}`) }}
+              </span>
+              <span class="buy-menu__item-price">
+                {{ isOwned(item) ? t('editor.buyMenu.owned') : formatPrice(item.price) }}
+              </span>
+            </button>
+          </li>
+        </ul>
+      </template>
 
       <div class="buy-menu__footer">
         <p class="buy-menu__hint">{{ t('editor.buyMenu.hint') }}</p>
@@ -193,6 +218,33 @@ function close(): void {
 
 .buy-menu__summary-row--strong dd {
   color: var(--color-primary);
+}
+
+.buy-menu__state {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.buy-menu__state--error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-bg-muted);
+}
+
+.buy-menu__state-title {
+  margin: 0;
+  color: var(--color-danger);
+  font-weight: var(--font-weight-semibold);
+}
+
+.buy-menu__state-detail {
+  margin: 0;
+  font-size: var(--font-size-sm);
 }
 
 .buy-menu__categories {

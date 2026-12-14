@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import { Button, Input, Modal } from '@/shared/components'
+import type { EquipmentCatalog } from '@/shared/api/types'
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
@@ -18,7 +19,6 @@ import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import BuyMenuModal from '../components/BuyMenuModal.vue'
 import StepNavigation from '../components/StepNavigation.vue'
 import StepPropertiesPanel from '../components/StepPropertiesPanel.vue'
-import { BUY_MENU_BUDGET } from '../items/buyMenuItems'
 
 type StepOperation = 'create' | 'duplicate' | 'delete' | 'rename'
 
@@ -48,10 +48,14 @@ const deleteError = shallowRef('')
 const savingPlayerColor = shallowRef(false)
 const playerColorError = shallowRef('')
 const buyMenuOpen = shallowRef(false)
+const equipmentCatalog = shallowRef<EquipmentCatalog | null>(null)
+const equipmentCatalogLoading = shallowRef(false)
+const equipmentCatalogErrorKey = shallowRef<string | null>(null)
 const strategyGateway = new StrategyApiGateway()
 const strategyController = new StrategyController(
   strategyGateway,
   new CreateStrategyEntityUseCase(),
+  strategyGateway,
   strategyGateway,
   strategyGateway,
   strategyGateway,
@@ -102,10 +106,36 @@ function handlePlayerPositionChange(change: PlayerPositionChange): void {
   step.playerPositions.push(new PlayerPosition(change.playerId, change.position))
 }
 
-function openBuyMenu(): void {
-  if (selectedPlayerId.value) {
-    buyMenuOpen.value = true
+async function loadEquipmentCatalog(force = false): Promise<void> {
+  if (equipmentCatalogLoading.value || (equipmentCatalog.value && !force)) {
+    return
   }
+
+  equipmentCatalogLoading.value = true
+  equipmentCatalogErrorKey.value = null
+
+  const result = await strategyController.loadEquipmentCatalog()
+
+  equipmentCatalogLoading.value = false
+  equipmentCatalogErrorKey.value = result.errorKey
+
+  if (result.catalog) {
+    equipmentCatalog.value = result.catalog
+  }
+}
+
+async function openBuyMenu(): Promise<void> {
+  if (!selectedPlayerId.value) {
+    return
+  }
+
+  buyMenuOpen.value = true
+
+  await loadEquipmentCatalog()
+}
+
+function retryEquipmentCatalog(): void {
+  void loadEquipmentCatalog(true)
 }
 
 function closeBuyMenu(): void {
@@ -122,6 +152,10 @@ const selectedPlayerState = computed(
   () =>
     currentStep.value?.playerStates.find((state) => state.playerId === selectedPlayerId.value) ??
     null,
+)
+
+const buyMenuBudget = computed(
+  () => selectedPlayerState.value?.money ?? equipmentCatalog.value?.startingMoney ?? 0,
 )
 
 const playerRows = computed(() => {
@@ -707,13 +741,17 @@ onBeforeUnmount(() => {
     <BuyMenuModal
       v-if="buyMenuOpen"
       :player-name="selectedPlayer?.name"
-      :budget="selectedPlayerState?.money ?? BUY_MENU_BUDGET"
+      :budget="buyMenuBudget"
+      :catalog="equipmentCatalog"
+      :loading="equipmentCatalogLoading"
+      :error-key="equipmentCatalogErrorKey"
       :owned-utilities="
         selectedPlayerState?.utilities
           .filter((utility) => utility.amount > 0)
           .map((entry) => entry.type) ?? []
       "
       @close="closeBuyMenu"
+      @reload="retryEquipmentCatalog"
     />
 
     <Modal

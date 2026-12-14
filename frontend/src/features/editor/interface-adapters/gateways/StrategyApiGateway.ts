@@ -1,3 +1,4 @@
+import { getEquipmentCatalogApi } from '@/features/equipment/api/getEquipmentCatalogApi'
 import { createStepApi } from '@/features/strategies/api/createStepApi'
 import { deleteStepApi } from '@/features/strategies/api/deleteStepApi'
 import { duplicateStepApi } from '@/features/strategies/api/duplicateStepApi'
@@ -5,6 +6,7 @@ import { getStrategyApi } from '@/features/strategies/api/getStrategyApi'
 import { updatePlayerApi } from '@/features/strategies/api/updatePlayerApi'
 import { updateStepApi } from '@/features/strategies/api/updateStepApi'
 import type {
+  EquipmentCatalog,
   Strategy as StrategyDto,
   StrategyPlayerUpdateRequest,
   StrategyStepUpdateRequest,
@@ -36,14 +38,27 @@ export interface StrategyPlayerSaver {
   }): Promise<StrategyDto>
 }
 
+export interface EquipmentCatalogLoader {
+  loadEquipmentCatalog(): Promise<EquipmentCatalog>
+}
+
 /**
  * Kapselt den HTTP-Zugriff auf eine einzelne Strategie.
  */
 export class StrategyApiGateway
-  implements StrategyDtoLoader, StrategyStepSaver, StrategyStepManager, StrategyPlayerSaver
+  implements
+    StrategyDtoLoader,
+    StrategyStepSaver,
+    StrategyStepManager,
+    StrategyPlayerSaver,
+    EquipmentCatalogLoader
 {
   loadStrategyDto(strategyId: string): Promise<StrategyDto> {
     return getStrategyApi(strategyId)
+  }
+
+  loadEquipmentCatalog(): Promise<EquipmentCatalog> {
+    return getEquipmentCatalogApi()
   }
 
   updateStep({

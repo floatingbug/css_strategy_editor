@@ -197,6 +197,9 @@
       "spent": "Spent",
       "remaining": "Remaining",
       "owned": "Owned",
+      "loading": "Loading catalog …",
+      "loadError": "The equipment catalog could not be loaded.",
+      "retry": "Try again",
       "cancel": "Cancel",
       "done": "Done",
       "hint": "This selection is for planning only and is not saved."

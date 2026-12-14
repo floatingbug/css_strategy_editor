@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { ApiError } from '@/shared/api/apiFetch'
-import type { Strategy as StrategyDto } from '@/shared/api/types'
+import type { EquipmentCatalog, Strategy as StrategyDto } from '@/shared/api/types'
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import type {
+  EquipmentCatalogLoader,
   StrategyDtoLoader,
   StrategyPlayerSaver,
   StrategyStepManager,
@@ -55,15 +56,38 @@ function createController() {
   const playerSaver: StrategyPlayerSaver = {
     updatePlayer: vi.fn(),
   }
+  const catalogLoader: EquipmentCatalogLoader = {
+    loadEquipmentCatalog: vi.fn(),
+  }
   const controller = new StrategyController(
     loader,
     new CreateStrategyEntityUseCase(),
     stepSaver,
     playerSaver,
     stepManager,
+    catalogLoader,
   )
 
-  return { controller, loader, stepSaver, stepManager, playerSaver }
+  return { controller, loader, stepSaver, stepManager, playerSaver, catalogLoader }
+}
+
+function equipmentCatalog(): EquipmentCatalog {
+  return {
+    startingMoney: 800,
+    categories: [
+      {
+        id: 'utilities',
+        items: [
+          {
+            id: 'smoke',
+            price: 300,
+            utilityType: 'smoke',
+            purchases: [{ type: 'buy_utility', utilityType: 'smoke' }],
+          },
+        ],
+      },
+    ],
+  }
 }
 
 describe('StrategyController', () => {
@@ -225,5 +249,31 @@ describe('StrategyController', () => {
     })
     expect(result.errorKey).toBeNull()
     expect(result.strategy?.team.players[0]?.color).toBe('#38bdf8')
+  })
+
+  it('lädt den Ausrüstungs-Katalog', async () => {
+    const { controller, catalogLoader } = createController()
+
+    vi.mocked(catalogLoader.loadEquipmentCatalog).mockResolvedValue(equipmentCatalog())
+
+    const result = await controller.loadEquipmentCatalog()
+
+    expect(catalogLoader.loadEquipmentCatalog).toHaveBeenCalledTimes(1)
+    expect(result.errorKey).toBeNull()
+    expect(result.catalog?.startingMoney).toBe(800)
+    expect(result.catalog?.categories[0]?.items[0]?.price).toBe(300)
+  })
+
+  it('mappt Fehler beim Laden des Katalogs auf einen Fehlerschlüssel', async () => {
+    const { controller, catalogLoader } = createController()
+
+    vi.mocked(catalogLoader.loadEquipmentCatalog).mockRejectedValue(
+      new ApiError('offline', 500, {}),
+    )
+
+    const result = await controller.loadEquipmentCatalog()
+
+    expect(result.catalog).toBeNull()
+    expect(result.errorKey).toBe('strategies.errors.generic')
   })
 })

@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 
 import i18n from '@/app/i18n'
+import type { EquipmentCatalog } from '@/shared/api/types'
 
 import { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
@@ -24,6 +25,7 @@ const strategyControllerMock = vi.hoisted(() => {
   const duplicateStep = vi.fn()
   const deleteStep = vi.fn()
   const updatePlayer = vi.fn()
+  const loadEquipmentCatalog = vi.fn()
 
   class StrategyController {
     readonly loadStrategy = loadStrategy
@@ -32,6 +34,7 @@ const strategyControllerMock = vi.hoisted(() => {
     readonly duplicateStep = duplicateStep
     readonly deleteStep = deleteStep
     readonly updatePlayer = updatePlayer
+    readonly loadEquipmentCatalog = loadEquipmentCatalog
   }
 
   return {
@@ -42,6 +45,7 @@ const strategyControllerMock = vi.hoisted(() => {
     duplicateStep,
     deleteStep,
     updatePlayer,
+    loadEquipmentCatalog,
   }
 })
 
@@ -160,6 +164,35 @@ function strategyEntity({
 }
 
 describe('EditorView', () => {
+  const equipmentCatalog: EquipmentCatalog = {
+    startingMoney: 800,
+    categories: [
+      {
+        id: 'utilities',
+        items: [
+          {
+            id: 'smoke',
+            price: 300,
+            utilityType: 'smoke',
+            purchases: [{ type: 'buy_utility', utilityType: 'smoke' }],
+          },
+        ],
+      },
+      {
+        id: 'weapons',
+        items: [
+          {
+            id: 'ak47',
+            price: 2700,
+            purchases: [{ type: 'buy_weapon', weaponId: 'ak47' }],
+          },
+        ],
+      },
+      { id: 'armor', items: [] },
+      { id: 'equipment', items: [] },
+    ],
+  }
+
   beforeEach(() => {
     vi.clearAllMocks()
     routeMock.query = {}
@@ -173,6 +206,11 @@ describe('EditorView', () => {
     strategyControllerMock.duplicateStep.mockReset()
     strategyControllerMock.deleteStep.mockReset()
     strategyControllerMock.updatePlayer.mockReset()
+    strategyControllerMock.loadEquipmentCatalog.mockReset()
+    strategyControllerMock.loadEquipmentCatalog.mockResolvedValue({
+      catalog: equipmentCatalog,
+      errorKey: null,
+    })
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
@@ -374,15 +412,58 @@ describe('EditorView', () => {
 
     await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
     await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
 
+    expect(strategyControllerMock.loadEquipmentCatalog).toHaveBeenCalledTimes(1)
     expect(wrapper.get('[role="dialog"]').text()).toContain(i18n.global.t('editor.buyMenu.title'))
     expect(wrapper.get('[role="dialog"]').text()).toContain(
       i18n.global.t('editor.buyMenu.subtitle', { name: 'Entry' }),
     )
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      i18n.global.t('editor.buyMenu.items.smoke'),
+    )
+    expect(wrapper.get('[data-testid="buy-menu-remaining"]').text()).toBe('$3200')
 
     await wrapper.get('[data-testid="buy-menu-done"]').trigger('click')
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.loadEquipmentCatalog).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+  })
+
+  it('zeigt einen Fehler, wenn der Ausrüstungs-Katalog nicht geladen werden kann', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity(),
+      errorKey: null,
+    })
+    strategyControllerMock.loadEquipmentCatalog.mockResolvedValueOnce({
+      catalog: null,
+      errorKey: 'strategies.errors.network',
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      i18n.global.t('editor.buyMenu.loadError'),
+    )
+
+    await wrapper.get('[data-testid="buy-menu-retry"]').trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.loadEquipmentCatalog).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="buy-menu-item-smoke"]').exists()).toBe(true)
 
     wrapper.unmount()
   })

@@ -12,7 +12,7 @@ import {
     MAX_ARMOR,
     UTILITY_PRICES,
     WEAPONS,
-} from './equipmentRules.js';
+} from '../../../utils/equipmentRules.js';
 import { isUtilityType } from './utilityLoadout.js';
 
 export interface ApplyPlayerActionsInput {

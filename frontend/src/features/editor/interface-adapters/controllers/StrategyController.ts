@@ -1,9 +1,11 @@
 import { getStrategyErrorKey } from '@/features/strategies/services/strategyErrors'
 import type { Strategy as StrategyDto } from '@/shared/api/types'
 
+import type { LoadEquipmentCatalogResult } from '../../application/models/LoadEquipmentCatalogResult'
 import type { LoadStrategyResult } from '../../application/models/LoadStrategyResult'
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type {
+  EquipmentCatalogLoader,
   StrategyDtoLoader,
   StrategyPlayerSaver,
   StrategyStepManager,
@@ -22,6 +24,7 @@ export class StrategyController {
     private readonly strategyStepSaver: StrategyStepSaver,
     private readonly strategyPlayerSaver: StrategyPlayerSaver,
     private readonly strategyStepManager: StrategyStepManager,
+    private readonly equipmentCatalogLoader: EquipmentCatalogLoader,
   ) {}
 
   async loadStrategy(strategyId: string): Promise<LoadStrategyResult> {
@@ -29,6 +32,14 @@ export class StrategyController {
       return await this.toResult(this.strategyDtoLoader.loadStrategyDto(strategyId))
     } catch (error) {
       return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async loadEquipmentCatalog(): Promise<LoadEquipmentCatalogResult> {
+    try {
+      return { catalog: await this.equipmentCatalogLoader.loadEquipmentCatalog(), errorKey: null }
+    } catch (error) {
+      return { catalog: null, errorKey: getStrategyErrorKey(error) }
     }
   }
 

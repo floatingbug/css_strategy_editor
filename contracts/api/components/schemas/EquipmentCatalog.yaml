@@ -1,0 +1,13 @@
+type: object
+additionalProperties: false
+required:
+  - startingMoney
+  - categories
+properties:
+  startingMoney:
+    type: integer
+    minimum: 0
+  categories:
+    type: array
+    items:
+      $ref: EquipmentCategory.yaml
