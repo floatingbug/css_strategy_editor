@@ -696,62 +696,62 @@ umdeuten, wenn die Semantik nicht eindeutig ist.
 
 ### Datenmodell
 
--   [ ] Player-Identitäten bleiben unabhängig von Step-Zuständen.
--   [ ] Jeder Step enthält einen vollständigen `playerStates`-Eintrag
+-   [x] Player-Identitäten bleiben unabhängig von Step-Zuständen.
+-   [x] Jeder Step enthält einen vollständigen `playerStates`-Eintrag
     pro menschlichem Spieler.
--   [ ] Jeder Step enthält einen vollständigen `botStates`-Eintrag pro
+-   [x] Jeder Step enthält einen vollständigen `botStates`-Eintrag pro
     Bot.
--   [ ] HP, Armor, Geld, Helm, Defuse Kit, Waffen, Munition und
+-   [x] HP, Armor, Geld, Helm, Defuse Kit, Waffen, Munition und
     Utilities werden gespeichert.
--   [ ] Utilities im Inventar sind von geworfenen Utilities auf der Map
+-   [x] Utilities im Inventar sind von geworfenen Utilities auf der Map
     getrennt.
--   [ ] Actions sind typisiert und validiert.
--   [ ] Die bestehenden Positionsdaten funktionieren weiterhin.
+-   [x] Actions sind typisiert und validiert.
+-   [x] Die bestehenden Positionsdaten funktionieren weiterhin.
 
 ### Zustandsübergänge
 
--   [ ] Eine geworfene Granate reduziert den entsprechenden
+-   [x] Eine geworfene Granate reduziert den entsprechenden
     Inventarbestand.
--   [ ] Ein Schuss reduziert die Munition im Magazin.
--   [ ] Nachladen verschiebt Munition aus dem Reservebestand ins
+-   [x] Ein Schuss reduziert die Munition im Magazin.
+-   [x] Nachladen verschiebt Munition aus dem Reservebestand ins
     Magazin.
--   [ ] Schaden reduziert die vorgesehenen HP-/Armor-Werte gemäß der
+-   [x] Schaden reduziert die vorgesehenen HP-/Armor-Werte gemäß der
     implementierten Regel.
--   [ ] Der nächste Step erhält den korrekten resultierenden Snapshot.
--   [ ] Ungültige Actions erzeugen einen nachvollziehbaren Fehler.
--   [ ] Die Berechnung mutiert keine Eingabeobjekte.
--   [ ] Das Öffnen eines Steps verändert dessen Zustand nicht.
+-   [x] Der nächste Step erhält den korrekten resultierenden Snapshot.
+-   [x] Ungültige Actions erzeugen einen nachvollziehbaren Fehler.
+-   [x] Die Berechnung mutiert keine Eingabeobjekte.
+-   [x] Das Öffnen eines Steps verändert dessen Zustand nicht.
 
 ### Step-Verwaltung
 
--   [ ] Der erste Step wird mit initialen Zuständen erstellt.
--   [ ] Ein neuer Step übernimmt den berechneten Zustand des Vorgängers.
--   [ ] Änderungen an Actions eines früheren Steps aktualisieren
+-   [x] Der erste Step wird mit initialen Zuständen erstellt.
+-   [x] Ein neuer Step übernimmt den berechneten Zustand des Vorgängers.
+-   [x] Änderungen an Actions eines früheren Steps aktualisieren
     nachfolgende Snapshots.
--   [ ] Step-Löschen und Step-Umordnen führen zu einer Neuberechnung der
+-   [x] Step-Löschen und Step-Umordnen führen zu einer Neuberechnung der
     betroffenen Folgeschritte.
--   [ ] IDs bleiben bei Neuberechnungen stabil.
+-   [x] IDs bleiben bei Neuberechnungen stabil.
 
 ### Persistenz und Realtime
 
--   [ ] Strategy-Änderungen werden korrekt in MongoDB gespeichert.
--   [ ] Die bestehende Strategy-Versionierung (`version`) wird
+-   [x] Strategy-Änderungen werden korrekt in MongoDB gespeichert.
+-   [x] Die bestehende Strategy-Versionierung (`version`) wird
     berücksichtigt.
--   [ ] Realtime-Updates übertragen konsistente Step-Zustände.
--   [ ] Gleichzeitige Änderungen führen nicht zu stillen
+-   [x] Realtime-Updates übertragen konsistente Step-Zustände.
+-   [x] Gleichzeitige Änderungen führen nicht zu stillen
     Überschreibungen.
--   [ ] Mindestens zwei Clients können dieselbe Strategy bearbeiten und
+-   [x] Mindestens zwei Clients können dieselbe Strategy bearbeiten und
     erhalten konsistente Zustände.
 
 ### Tests
 
--   [ ] Unit-Tests für jede unterstützte Action.
--   [ ] Unit-Tests für ungültige Actions und Grenzwerte.
--   [ ] Tests für das Erstellen eines neuen Steps.
--   [ ] Tests für die Neuberechnung nach Änderung eines früheren Steps.
--   [ ] Tests für Step-Löschen und Umordnen.
--   [ ] Migrationstests mit bestehenden Strategy-Dokumenten.
--   [ ] Realtime-Integrationstest mit mindestens zwei Clients.
+-   [x] Unit-Tests für jede unterstützte Action.
+-   [x] Unit-Tests für ungültige Actions und Grenzwerte.
+-   [x] Tests für das Erstellen eines neuen Steps.
+-   [x] Tests für die Neuberechnung nach Änderung eines früheren Steps.
+-   [x] Tests für Step-Löschen und Umordnen.
+-   [x] Migrationstests mit bestehenden Strategy-Dokumenten.
+-   [x] Realtime-Integrationstest mit mindestens zwei Clients.
 
 ## 15. Umsetzungshinweise für den Agenten
 

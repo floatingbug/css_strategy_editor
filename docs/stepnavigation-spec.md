@@ -389,63 +389,65 @@ Bei einem fehlgeschlagenen Speichervorgang muss die UI einen konsistenten Zustan
 
 ### Navigation
 
-- [ ] Alle Steps werden in der richtigen Reihenfolge angezeigt.
-- [ ] Jeder Step kann direkt ausgewählt werden.
-- [ ] Der aktive Step ist eindeutig hervorgehoben.
-- [ ] Previous wechselt zum vorherigen Step.
-- [ ] Next wechselt zum nächsten Step.
-- [ ] Previous ist beim ersten Step deaktiviert.
-- [ ] Next ist beim letzten Step deaktiviert.
-- [ ] Die Anzeige `n / total` ist korrekt.
-- [ ] Ein ausgewählter Step wird bei Bedarf in den sichtbaren horizontalen Bereich gescrollt.
-- [ ] Die Map und alle Step-abhängigen Daten zeigen denselben ausgewählten Step.
+- [x] Alle Steps werden in der richtigen Reihenfolge angezeigt.
+- [x] Jeder Step kann direkt ausgewählt werden.
+- [x] Der aktive Step ist eindeutig hervorgehoben.
+- [x] Previous wechselt zum vorherigen Step.
+- [x] Next wechselt zum nächsten Step.
+- [x] Previous ist beim ersten Step deaktiviert.
+- [x] Next ist beim letzten Step deaktiviert.
+- [x] Die Anzeige `n / total` ist korrekt.
+- [x] Ein ausgewählter Step wird bei Bedarf in den sichtbaren horizontalen Bereich gescrollt.
+- [x] Die Map und alle Step-abhängigen Daten zeigen denselben ausgewählten Step.
 
 ### Step-Verwaltung
 
-- [ ] Ein Step kann hinzugefügt werden.
-- [ ] Nach erfolgreichem Hinzufügen wird der neue Step ausgewählt.
-- [ ] Ein Step kann umbenannt werden.
-- [ ] Ein Step kann dupliziert werden und erhält eine neue ID.
-- [ ] Ein Step kann gelöscht werden.
-- [ ] Nach dem Löschen bleibt die Auswahl gültig.
-- [ ] `order` bleibt nach Hinzufügen, Duplizieren und Löschen konsistent.
-- [ ] Die fachliche Zustandsberechnung zwischen Steps wird korrekt verwendet.
+- [x] Ein Step kann hinzugefügt werden.
+- [x] Nach erfolgreichem Hinzufügen wird der neue Step ausgewählt.
+- [x] Ein Step kann umbenannt werden.
+- [x] Ein Step kann dupliziert werden und erhält eine neue ID.
+- [x] Ein Step kann gelöscht werden.
+- [x] Nach dem Löschen bleibt die Auswahl gültig.
+- [x] `order` bleibt nach Hinzufügen, Duplizieren und Löschen konsistent.
+- [x] Die fachliche Zustandsberechnung zwischen Steps wird korrekt verwendet.
 
 ### Lokaler Zustand
 
-- [ ] `selectedStepId` wird nicht im Strategy-Dokument gespeichert.
-- [ ] Ein Step-Wechsel löst keine Strategy-Persistenz aus.
-- [ ] Ein Step-Wechsel erhöht nicht die Strategy-Version.
-- [ ] Ein Step-Wechsel sendet kein Realtime-Event an andere Benutzer.
-- [ ] Eine ungültige oder gelöschte Step-ID wird sicher behandelt.
+- [x] `selectedStepId` wird nicht im Strategy-Dokument gespeichert.
+- [x] Ein Step-Wechsel löst keine Strategy-Persistenz aus.
+- [x] Ein Step-Wechsel erhöht nicht die Strategy-Version.
+- [x] Ein Step-Wechsel sendet kein Realtime-Event an andere Benutzer.
+- [x] Eine ungültige oder gelöschte Step-ID wird sicher behandelt.
 
 ### Realtime
 
-- [ ] Gemeinsame Step-Änderungen werden an andere Clients übertragen.
-- [ ] Unterschiedliche Benutzer können unterschiedliche Steps ausgewählt haben.
-- [ ] Realtime-Updates überschreiben nicht die lokale Auswahl, sofern der ausgewählte Step noch existiert.
-- [ ] Wird der ausgewählte Step gelöscht, wird lokal eine gültige Auswahl gesetzt.
-- [ ] Gleichzeitige Änderungen werden mit der bestehenden Versionierungslogik behandelt.
+- [x] Gemeinsame Step-Änderungen werden an andere Clients übertragen.
+- [x] Unterschiedliche Benutzer können unterschiedliche Steps ausgewählt haben.
+- [x] Realtime-Updates überschreiben nicht die lokale Auswahl, sofern der ausgewählte Step noch existiert.
+- [x] Wird der ausgewählte Step gelöscht, wird lokal eine gültige Auswahl gesetzt.
+- [x] Gleichzeitige Änderungen werden mit der bestehenden Versionierungslogik behandelt.
 
 ### Responsive UI und Bedienbarkeit
 
-- [ ] Die Navigation funktioniert bei vielen Steps.
-- [ ] Horizontales Scrollen ist möglich.
-- [ ] Die Navigation bleibt auf schmalen Bildschirmen bedienbar.
-- [ ] Die Navigation ist per Tastatur bedienbar.
-- [ ] Kontextmenü-Aktionen sind zugänglich.
+- [x] Die Navigation funktioniert bei vielen Steps.
+- [x] Horizontales Scrollen ist möglich.
+- [x] Die Navigation bleibt auf schmalen Bildschirmen bedienbar.
+- [x] Die Navigation ist per Tastatur bedienbar.
+- [x] Kontextmenü-Aktionen sind zugänglich.
 
 ### Tests
 
-- [ ] Unit-Tests für Previous-/Next-Auswahl.
-- [ ] Tests für Auswahl anhand einer Step-ID.
-- [ ] Tests für das Hinzufügen und Duplizieren von Steps.
-- [ ] Tests für das Löschen des ausgewählten und eines nicht ausgewählten Steps.
-- [ ] Tests für die Behandlung einer ungültigen `selectedStepId`.
-- [ ] Tests für Step-Umbenennung und Reihenfolge.
+- [x] Unit-Tests für Previous-/Next-Auswahl.
+- [x] Tests für Auswahl anhand einer Step-ID.
+- [x] Tests für das Hinzufügen und Duplizieren von Steps.
+- [x] Tests für das Löschen des ausgewählten und eines nicht ausgewählten Steps.
+- [x] Tests für die Behandlung einer ungültigen `selectedStepId`.
+- [x] Tests für Step-Umbenennung und Reihenfolge.
 - [ ] Tests, dass Step-Auswahl keine Persistenz und kein Realtime-Event auslöst.
+  *Der Persistenz-Teil ist abgedeckt (beim Step-Wechsel wird kein `updateStep` aufgerufen); der Realtime-Teil ist nicht explizit getestet.*
 - [ ] Realtime-Integrationstest mit mindestens zwei Clients und unterschiedlichen lokalen Step-Auswahlen.
-- [ ] UI-Tests für horizontales Scrollen und Previous-/Next-Verhalten.
+  *Zwei-Client-Tests existieren für Positionen und gemeinsame Step-Änderungen, aber nicht für unterschiedliche lokale Auswahlen.*
+- [x] UI-Tests für horizontales Scrollen und Previous-/Next-Verhalten.
 
 ## 15. Umsetzungshinweise für den Agenten
 
