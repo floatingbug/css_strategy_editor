@@ -1,3 +1,4 @@
+import commitBotPosition from './commitBotPosition.js';
 import commitPlayerPosition from './commitPlayerPosition.js';
 import createBot from './createBot.js';
 import createStep from './createStep.js';
@@ -17,6 +18,7 @@ import updateStep from './updateStep.js';
 import updateStrategy from './updateStrategy.js';
 
 export default {
+    commitBotPosition,
     commitPlayerPosition,
     createBot,
     createStep,

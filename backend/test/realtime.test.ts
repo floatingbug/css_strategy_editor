@@ -12,6 +12,9 @@ import type { UserDocument } from '../src/types/user.js';
 import type { StrategyDocument } from '../src/features/strategy/types.js';
 import type { TeamDocument } from '../src/features/team/types.js';
 import type {
+    BotCalloutResponse,
+    BotMoveRejectedPayload,
+    BotPositionUpdatedPayload,
     ClientToServerEvents,
     JoinStrategyResponse,
     PlayerCalloutResponse,
@@ -430,6 +433,185 @@ test('Realtime-Spielerpositionen', async (t: TestContext) => {
             );
 
             socket.emit('player:move', movePayload());
+
+            const message = await rejected;
+
+            assert.equal(message.reason, 'Not joined to strategy');
+        }
+        finally {
+            close(socket);
+        }
+    });
+});
+
+test('Realtime-Botpositionen', async (t: TestContext) => {
+    const created = await api('/strategies', {
+        method: 'POST',
+        token: aliceToken,
+        body: {
+            name: 'Realtime Bots Mirage',
+            mapId: 'de_mirage',
+            team: { id: 'team-1', side: 'T' },
+            bots: [{ id: 'bot-1', name: 'Enemy 1' }],
+            steps: [
+                {
+                    id: 'step-1',
+                    name: 'Setup',
+                    order: 0,
+                    playerPositions: [],
+                    botPositions: [{ botId: 'bot-1', position: { x: 0.2, y: 0.3 } }],
+                    utilities: [],
+                },
+            ],
+        },
+    });
+
+    assert.equal(created.status, 201, created.text);
+
+    const botStrategyId = String(created.body.id);
+
+    function botPayload(position = { x: 0.564389, y: 0.745694 }) {
+        return {
+            strategyId: botStrategyId,
+            stepId: 'step-1',
+            botId: 'bot-1',
+            position,
+        };
+    }
+
+    async function joinBotStrategy(socket: TestSocket): Promise<void> {
+        assert.deepEqual(await join(socket, botStrategyId), { ok: true });
+    }
+
+    await t.test('broadcastet Bot-Vorschauen nur an andere Clients', async () => {
+        const sender = await connect(aliceToken);
+        const receiver = await connect(aliceToken);
+
+        try {
+            await joinBotStrategy(sender);
+            await joinBotStrategy(receiver);
+
+            let senderReceived = false;
+            sender.on('bot:position-updated', () => {
+                senderReceived = true;
+            });
+
+            const received = waitForEvent<BotPositionUpdatedPayload>(
+                receiver,
+                'bot:position-updated'
+            );
+
+            sender.emit('bot:move', botPayload());
+
+            const message = await received;
+
+            assert.equal(message.confirmed, false);
+            assert.equal(message.botId, 'bot-1');
+            assert.deepEqual(message.position, { x: 0.564389, y: 0.745694 });
+            assert.equal(message.callout, 'BombsiteA');
+            assert.equal(message.calloutMatchType, 'exact');
+            assert.equal(senderReceived, false);
+
+            const document = await strategies.findOne({ _id: botStrategyId });
+
+            assert.deepEqual(
+                document!.steps[0]!.botPositions[0]!.position,
+                { x: 0.2, y: 0.3 }
+            );
+        }
+        finally {
+            close(sender, receiver);
+        }
+    });
+
+    await t.test('persistiert die finale Bot-Position und bestätigt sie allen', async () => {
+        const sender = await connect(aliceToken);
+        const receiver = await connect(aliceToken);
+
+        try {
+            await joinBotStrategy(sender);
+            await joinBotStrategy(receiver);
+
+            const senderUpdate = waitForEvent<BotPositionUpdatedPayload>(
+                sender,
+                'bot:position-updated'
+            );
+            const receiverUpdate = waitForEvent<BotPositionUpdatedPayload>(
+                receiver,
+                'bot:position-updated'
+            );
+
+            sender.emit('bot:move:end', botPayload());
+
+            for (const update of await Promise.all([senderUpdate, receiverUpdate])) {
+                assert.equal(update.confirmed, true);
+                assert.deepEqual(update.position, { x: 0.564389, y: 0.745694 });
+                assert.equal(update.callout, 'BombsiteA');
+            }
+
+            const document = await strategies.findOne({ _id: botStrategyId });
+
+            assert.deepEqual(
+                document!.steps[0]!.botPositions[0]!.position,
+                { x: 0.564389, y: 0.745694 }
+            );
+        }
+        finally {
+            close(sender, receiver);
+        }
+    });
+
+    await t.test('liefert den Callout für eine Bot-Position per Ack', async () => {
+        const socket = await connect(aliceToken);
+
+        try {
+            await joinBotStrategy(socket);
+
+            const response = await new Promise<BotCalloutResponse>((resolve) => {
+                socket.emit('bot:callout-request', botPayload(), resolve);
+            });
+
+            assert.equal(response.callout, 'BombsiteA');
+            assert.equal(response.calloutMatchType, 'exact');
+        }
+        finally {
+            close(socket);
+        }
+    });
+
+    await t.test('lehnt ungültige Bot-Positionen mit einer Reject-Nachricht ab', async () => {
+        const socket = await connect(aliceToken);
+
+        try {
+            await joinBotStrategy(socket);
+
+            const rejected = waitForEvent<BotMoveRejectedPayload>(
+                socket,
+                'bot:move:rejected'
+            );
+
+            socket.emit('bot:move:end', botPayload({ x: 1.5, y: 0.5 }));
+
+            const message = await rejected;
+
+            assert.match(message.reason, /0 und 1/);
+            assert.equal(message.position, null);
+        }
+        finally {
+            close(socket);
+        }
+    });
+
+    await t.test('lehnt Bot-Bewegungen ohne Room-Beitritt ab', async () => {
+        const socket = await connect(aliceToken);
+
+        try {
+            const rejected = waitForEvent<BotMoveRejectedPayload>(
+                socket,
+                'bot:move:rejected'
+            );
+
+            socket.emit('bot:move', botPayload());
 
             const message = await rejected;
 
