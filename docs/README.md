@@ -20,6 +20,8 @@ Bereits umgesetzt:
 - serverseitige Callout-Erkennung (exakt und nächstgelegen)
 - vollständige Spielerzustände pro Schritt (`playerStates`): HP, Armor, Geld, Helm, Defuse-Kit, Waffen inklusive Munition und Utility-Inventar
 - Bot-Zustände pro Schritt (`botStates`) mit denselben veränderlichen Werten
+- Bots anlegen, umbenennen und löschen über die API; Positions- und Zustandseinträge werden über alle Schritte gepflegt
+- Bot-Positionen pro Schritt (`botPositions`), unplatzierte Bots werden als `null` gespeichert
 - typisierte Actions pro Schritt (`actions`) und serverseitige Berechnung des Folgezustands
 - Migration bestehender Strategien auf das Zustandsmodell (`npm run migrate:strategy-states` im Backend)
 - Utility-Kaufmenü im Editor (Katalog, Preise und Startbudget kommen vom Backend über `GET /equipment/catalog`; die Auswahl wird über `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` als Kauf-Actions gespeichert)
