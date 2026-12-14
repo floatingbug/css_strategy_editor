@@ -7,10 +7,12 @@ import { Button, Input, Modal } from '@/shared/components'
 import type { EquipmentCatalog, StrategyPurchaseItem } from '@/shared/api/types'
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
+import type { BotPositionChange } from '../../application/models/BotPositionChange'
 import { FilterEquipmentCatalogBySideUseCase } from '../../application/useCases/FilterEquipmentCatalogBySideUseCase'
 import { SummarizePlayerPurchasesUseCase } from '../../application/useCases/SummarizePlayerPurchasesUseCase'
 import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
 import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
+import type { Bot } from '../../domain/entities/strategy/Bot'
 import type { Step } from '../../domain/entities/strategy/Step'
 import type { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Editor, OFFLINE_PLAYER_ID } from '../../canvas/Editor'
@@ -18,7 +20,9 @@ import { StrategyController } from '../../interface-adapters/controllers/Strateg
 import { StrategyApiGateway } from '../../interface-adapters/gateways/StrategyApiGateway'
 import { DEFAULT_MAP_ID, getMapDefinition } from '../../maps/definitions'
 import { useEditorStore } from '../../store/editorStore'
+import { Position } from '../../domain/valueObjects/Position'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
+import { BotPosition } from '../../domain/valueObjects/BotPosition'
 import BuyMenuModal from '../components/BuyMenuModal.vue'
 import StepNavigation from '../components/StepNavigation.vue'
 import StepPropertiesPanel from '../components/StepPropertiesPanel.vue'
@@ -50,6 +54,16 @@ const deleteTarget = shallowRef<Step | null>(null)
 const deleteError = shallowRef('')
 const savingPlayerColor = shallowRef(false)
 const playerColorError = shallowRef('')
+const botError = shallowRef('')
+const botNotice = shallowRef('')
+const botBusy = shallowRef(false)
+const botDialog = shallowRef<{
+  readonly mode: 'create' | 'rename'
+  readonly botId?: string
+} | null>(null)
+const botName = shallowRef('')
+const botNameError = shallowRef('')
+const deletingBot = shallowRef<Bot | null>(null)
 const buyMenuOpen = shallowRef(false)
 const buying = shallowRef(false)
 const buyMenuError = shallowRef('')
@@ -60,6 +74,7 @@ const strategyGateway = new StrategyApiGateway()
 const strategyController = new StrategyController(
   strategyGateway,
   new CreateStrategyEntityUseCase(),
+  strategyGateway,
   strategyGateway,
   strategyGateway,
   strategyGateway,
@@ -79,6 +94,8 @@ watch(
     selectedPlayerId.value = null
     buyMenuOpen.value = false
     buyMenuError.value = ''
+    botError.value = ''
+    botNotice.value = ''
   },
 )
 
@@ -114,6 +131,162 @@ function handlePlayerPositionChange(change: PlayerPositionChange): void {
 
   step.playerPositions.push(new PlayerPosition(change.playerId, change.position))
 }
+
+/**
+ * Hält die Bot-Positionen im geladenen Strategie-Stand aktuell, damit ein
+ * erneuter Step-Wechsel keine veralteten Positionen zeigt.
+ */
+function handleBotPositionChange(change: BotPositionChange): void {
+  editorStore.applyBotPositionChange(change)
+
+  const step = currentStep.value
+
+  if (!step) {
+    return
+  }
+
+  const entry = step.botPositions.find((position) => position.botId === change.botId)
+
+  if (entry) {
+    entry.position = change.position
+    return
+  }
+
+  step.botPositions.push(new BotPosition(change.botId, change.position))
+}
+
+function openCreateBot(): void {
+  botError.value = ''
+  botNotice.value = ''
+  botNameError.value = ''
+  botName.value = `Bot ${(loadedStrategy.value?.bots.length ?? 0) + 1}`
+  botDialog.value = { mode: 'create' }
+}
+
+function openRenameBot(botId: string): void {
+  const bot = loadedStrategy.value?.bots.find((entry) => entry.id === botId)
+
+  if (!bot) {
+    return
+  }
+
+  botError.value = ''
+  botNotice.value = ''
+  botNameError.value = ''
+  botName.value = bot.name
+  botDialog.value = { mode: 'rename', botId }
+}
+
+function closeBotDialog(): void {
+  if (botBusy.value) {
+    return
+  }
+
+  botDialog.value = null
+  botError.value = ''
+}
+
+async function submitBotDialog(): Promise<void> {
+  const strategy = loadedStrategy.value
+  const dialog = botDialog.value
+  const name = botName.value.trim()
+
+  if (!strategy || !dialog || botBusy.value) {
+    return
+  }
+
+  if (!name) {
+    botNameError.value = t('editor.bots.nameRequired')
+    return
+  }
+
+  const step = currentStep.value
+
+  botNameError.value = ''
+  botError.value = ''
+  botBusy.value = true
+
+  const result =
+    dialog.mode === 'create'
+      ? await strategyController.createBot({ strategyId: strategy.id, name })
+      : await strategyController.updateBot({
+          strategyId: strategy.id,
+          botId: dialog.botId ?? '',
+          name,
+        })
+
+  botBusy.value = false
+
+  if (disposed) {
+    return
+  }
+
+  if (!result.strategy) {
+    botError.value = errorMessage(result.errorKey)
+    return
+  }
+
+  botDialog.value = null
+  applyStrategy(result.strategy, step?.id ?? null)
+  botNotice.value = dialog.mode === 'create' ? t('editor.bots.created') : t('editor.bots.renamed')
+}
+
+function openDeleteBot(botId: string): void {
+  const bot = loadedStrategy.value?.bots.find((entry) => entry.id === botId)
+
+  if (!bot) {
+    return
+  }
+
+  botError.value = ''
+  botNotice.value = ''
+  deletingBot.value = bot
+}
+
+function closeDeleteBot(): void {
+  if (botBusy.value) {
+    return
+  }
+
+  deletingBot.value = null
+  botError.value = ''
+}
+
+async function confirmDeleteBot(): Promise<void> {
+  const strategy = loadedStrategy.value
+  const bot = deletingBot.value
+
+  if (!strategy || !bot || botBusy.value) {
+    return
+  }
+
+  const step = currentStep.value
+
+  botBusy.value = true
+  botError.value = ''
+
+  const result = await strategyController.deleteBot({ strategyId: strategy.id, botId: bot.id })
+
+  botBusy.value = false
+
+  if (disposed) {
+    return
+  }
+
+  if (!result.strategy) {
+    botError.value = errorMessage(result.errorKey)
+    return
+  }
+
+  deletingBot.value = null
+  applyStrategy(result.strategy, step?.id ?? null)
+  botNotice.value = t('editor.bots.deleted')
+}
+
+const trimmedBotName = computed(() => botName.value.trim())
+const botDialogTitle = computed(() =>
+  botDialog.value?.mode === 'rename' ? t('editor.bots.renameTitle') : t('editor.bots.add'),
+)
 
 async function loadEquipmentCatalog(force = false): Promise<void> {
   if (equipmentCatalogLoading.value || (equipmentCatalog.value && !force)) {
@@ -286,17 +459,15 @@ const canBuyEquipment = computed(() => isFirstStep.value)
 
 const botRows = computed(() => {
   const strategy = loadedStrategy.value
-  const step = currentStep.value
 
-  if (!strategy || !step) {
+  if (!strategy) {
     return []
   }
 
-  return step.botPositions.map((entry) => ({
-    id: entry.botId,
-    name: strategy.bots.find((bot) => bot.id === entry.botId)?.name ?? entry.botId,
-    x: entry.position.x,
-    y: entry.position.y,
+  return strategy.bots.map((bot) => ({
+    id: bot.id,
+    name: bot.name,
+    status: editorStore.botCalloutStatusFor(bot.id),
   }))
 })
 
@@ -726,6 +897,7 @@ onMounted(async () => {
   const instance = new Editor({
     strategy: strategy ?? undefined,
     onPlayerPositionChange: handlePlayerPositionChange,
+    onBotPositionChange: handleBotPositionChange,
     onPlayerSelect: togglePlayerSelection,
     onStrategyUpdated: (updatedStrategyId) => {
       void refreshStrategy(updatedStrategyId)
@@ -834,6 +1006,9 @@ onBeforeUnmount(() => {
         :step="currentStep"
         :player-rows="playerRows"
         :bot-rows="botRows"
+        :bot-error="botError"
+        :bot-notice="botNotice"
+        :bot-busy="botBusy"
         :selected-player-id="selectedPlayerId"
         :can-buy-equipment="canBuyEquipment"
         :can-edit-starting-money="isFirstStep"
@@ -846,6 +1021,9 @@ onBeforeUnmount(() => {
         @select-player="togglePlayerSelection"
         @select-player-color="savePlayerColor"
         @open-buy-menu="openBuyMenu"
+        @add-bot="openCreateBot"
+        @rename-bot="openRenameBot"
+        @delete-bot="openDeleteBot"
       />
     </div>
 
@@ -923,6 +1101,56 @@ onBeforeUnmount(() => {
           :disabled="stepBusy"
           data-testid="confirm-delete-step"
           @click="confirmDeleteStep"
+        />
+      </div>
+    </Modal>
+    <Modal v-if="botDialog" :title="botDialogTitle" @close="closeBotDialog">
+      <form class="step-dialog" @submit.prevent="submitBotDialog">
+        <Input
+          id="bot-name"
+          :label="t('editor.bots.name')"
+          :model-value="botName"
+          :error="botNameError"
+          :disabled="botBusy"
+          required
+          @update:model-value="botName = $event"
+        />
+        <p v-if="botError" class="step-dialog__error" role="alert">{{ botError }}</p>
+        <div class="step-dialog__actions">
+          <Button
+            :label="t('editor.stepNavigation.cancel')"
+            severity="secondary"
+            :disabled="botBusy"
+            @click="closeBotDialog"
+          />
+          <Button
+            type="submit"
+            :label="botBusy ? t('editor.stepNavigation.saving') : t('editor.stepNavigation.save')"
+            :disabled="botBusy || !trimmedBotName"
+            data-testid="confirm-bot-dialog"
+          />
+        </div>
+      </form>
+    </Modal>
+
+    <Modal v-if="deletingBot" :title="t('editor.bots.deleteTitle')" @close="closeDeleteBot">
+      <p class="step-dialog__confirmation">
+        {{ t('editor.bots.deleteConfirm', { name: deletingBot.name }) }}
+      </p>
+      <p v-if="botError" class="step-dialog__error" role="alert">{{ botError }}</p>
+      <div class="step-dialog__actions">
+        <Button
+          :label="t('editor.stepNavigation.cancel')"
+          severity="secondary"
+          :disabled="botBusy"
+          @click="closeDeleteBot"
+        />
+        <Button
+          :label="botBusy ? t('editor.stepNavigation.deleting') : t('editor.stepNavigation.delete')"
+          severity="danger"
+          :disabled="botBusy"
+          data-testid="confirm-delete-bot"
+          @click="confirmDeleteBot"
         />
       </div>
     </Modal>

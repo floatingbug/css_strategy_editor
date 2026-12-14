@@ -39,10 +39,12 @@ export function toStrategyData(dto: StrategyDto): StrategyData {
       })),
       botPositions: step.botPositions.map((entry) => ({
         botId: entry.botId,
-        position: {
-          x: entry.position.x,
-          y: entry.position.y,
-        },
+        position: entry.position
+          ? {
+              x: entry.position.x,
+              y: entry.position.y,
+            }
+          : null,
       })),
       utilities: step.utilities.map((utility) => ({
         id: utility.id,

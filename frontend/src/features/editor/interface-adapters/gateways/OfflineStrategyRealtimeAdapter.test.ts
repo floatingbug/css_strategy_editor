@@ -60,4 +60,42 @@ describe('OfflineStrategyRealtimeAdapter', () => {
 
     await expect(adapter.requestPlayerCallout(message)).resolves.toBeNull()
   })
+
+  it('spiegelt einen Bot-Commit als bestätigte Nachricht zurück', async () => {
+    const adapter = new OfflineStrategyRealtimeAdapter()
+    const listener = vi.fn()
+    const botMessage = {
+      strategyId: 'offline',
+      stepId: 'offline',
+      botId: 'bot-1',
+      position: new Position(0.4, 0.5),
+    }
+
+    adapter.onBotPositionUpdated(listener)
+    adapter.commitBotMove(botMessage)
+
+    expect(listener).not.toHaveBeenCalled()
+
+    await Promise.resolve()
+
+    expect(listener).toHaveBeenCalledWith({
+      ...botMessage,
+      callout: null,
+      calloutMatchType: null,
+      confirmed: true,
+    })
+  })
+
+  it('liefert offline keinen Bot-Callout', async () => {
+    const adapter = new OfflineStrategyRealtimeAdapter()
+
+    await expect(
+      adapter.requestBotCallout({
+        strategyId: 'offline',
+        stepId: 'offline',
+        botId: 'bot-1',
+        position: new Position(0.4, 0.5),
+      }),
+    ).resolves.toBeNull()
+  })
 })

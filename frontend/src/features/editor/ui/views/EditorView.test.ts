@@ -6,6 +6,7 @@ import i18n from '@/app/i18n'
 import type { EquipmentCatalog } from '@/shared/api/types'
 
 import { PlayerState } from '../../domain/entities/strategy/PlayerState'
+import { Bot } from '../../domain/entities/strategy/Bot'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Step } from '../../domain/entities/strategy/Step'
 import { Team } from '../../domain/entities/strategy/Team'
@@ -15,6 +16,7 @@ import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
 import { UtilityInventory } from '../../domain/valueObjects/UtilityInventory'
 import type { PlayerPositionChange } from '../../canvas/Editor'
+import type { BotPositionChange } from '../../application/models/BotPositionChange'
 
 const routeMock = vi.hoisted(() => ({
   query: {} as Record<string, string>,
@@ -29,6 +31,9 @@ const strategyControllerMock = vi.hoisted(() => {
   const updatePlayer = vi.fn()
   const loadEquipmentCatalog = vi.fn()
   const purchaseEquipment = vi.fn()
+  const createBot = vi.fn()
+  const updateBot = vi.fn()
+  const deleteBot = vi.fn()
 
   class StrategyController {
     readonly loadStrategy = loadStrategy
@@ -39,6 +44,9 @@ const strategyControllerMock = vi.hoisted(() => {
     readonly updatePlayer = updatePlayer
     readonly loadEquipmentCatalog = loadEquipmentCatalog
     readonly purchaseEquipment = purchaseEquipment
+    readonly createBot = createBot
+    readonly updateBot = updateBot
+    readonly deleteBot = deleteBot
   }
 
   return {
@@ -51,6 +59,9 @@ const strategyControllerMock = vi.hoisted(() => {
     updatePlayer,
     loadEquipmentCatalog,
     purchaseEquipment,
+    createBot,
+    updateBot,
+    deleteBot,
   }
 })
 
@@ -81,6 +92,7 @@ const editorMock = vi.hoisted(() => {
     readonly options: {
       strategy?: Strategy
       onPlayerPositionChange?: (change: PlayerPositionChange) => void
+      onBotPositionChange?: (change: BotPositionChange) => void
       onPlayerSelect?: (playerId: string) => void
       onStrategyUpdated?: (strategyId: string) => void
     }
@@ -89,6 +101,7 @@ const editorMock = vi.hoisted(() => {
       options: {
         strategy?: Strategy
         onPlayerPositionChange?: (change: PlayerPositionChange) => void
+        onBotPositionChange?: (change: BotPositionChange) => void
         onPlayerSelect?: (playerId: string) => void
         onStrategyUpdated?: (strategyId: string) => void
       } = {},
@@ -138,6 +151,7 @@ function mountView() {
 function strategyEntity({
   mapId = 'de_dust2',
   side = 'T',
+  bots = [],
   players = [new TeamPlayer('player-1', 'Entry'), new TeamPlayer('player-2', 'Support')],
   steps = [
     new Step('step-2', 'Execute', 2, [new PlayerPosition('player-2', new Position(0.8, 0.2))]),
@@ -154,6 +168,7 @@ function strategyEntity({
 }: {
   mapId?: string
   side?: TeamSide
+  bots?: Bot[]
   players?: TeamPlayer[]
   steps?: Step[]
 } = {}): Strategy {
@@ -162,7 +177,7 @@ function strategyEntity({
     'Dust2 Execute',
     mapId,
     new Team('team-1', side, players),
-    [],
+    bots,
     steps,
     '2026-12-12T10:00:00.000Z',
     '2026-12-12T10:00:00.000Z',
@@ -225,6 +240,9 @@ describe('EditorView', () => {
       strategy: null,
       errorKey: 'strategies.errors.generic',
     })
+    strategyControllerMock.createBot.mockReset()
+    strategyControllerMock.updateBot.mockReset()
+    strategyControllerMock.deleteBot.mockReset()
     editorMock.Editor.instances = []
     ResizeObserverStub.instances = []
     vi.stubGlobal('ResizeObserver', ResizeObserverStub)
@@ -296,7 +314,7 @@ describe('EditorView', () => {
     expect(wrapper.find('#step-order').exists()).toBe(false)
     expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain('Entry')
     expect(wrapper.get('[data-testid="callout-status-player-2"]').text()).toContain('Support')
-    expect(wrapper.find('.step-panel').text()).toContain(i18n.global.t('editor.noBotPositions'))
+    expect(wrapper.find('.step-panel').text()).toContain(i18n.global.t('editor.bots.empty'))
 
     wrapper.unmount()
   })
@@ -1087,6 +1105,126 @@ describe('EditorView', () => {
     expect((wrapper.get('#step-name').element as HTMLInputElement).value).toBe('New Step')
     expect(wrapper.get('[data-testid="step-position"]').text()).toBe('3 / 3')
     expect(wrapper.text()).toContain(i18n.global.t('editor.stepNavigation.created'))
+
+    wrapper.unmount()
+  })
+
+  it('legt einen Bot an und zeigt ihn im Panel', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity()
+    const updated = strategyEntity({ bots: [new Bot('bot-1', 'Bot 1')] })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.createBot.mockResolvedValue({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="add-bot"]').trigger('click')
+    await flushPromises()
+
+    expect((wrapper.get('#bot-name').element as HTMLInputElement).value).toBe('Bot 1')
+
+    await wrapper.get('form.step-dialog').trigger('submit')
+    await flushPromises()
+
+    expect(strategyControllerMock.createBot).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      name: 'Bot 1',
+    })
+    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain('Bot 1')
+    expect(wrapper.text()).toContain(i18n.global.t('editor.bots.created'))
+
+    wrapper.unmount()
+  })
+
+  it('benennt einen Bot über das Panel um', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity({ bots: [new Bot('bot-1', 'Enemy 1')] })
+    const updated = strategyEntity({ bots: [new Bot('bot-1', 'Geist')] })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.updateBot.mockResolvedValue({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="rename-bot-bot-1"]').trigger('click')
+    await flushPromises()
+
+    expect((wrapper.get('#bot-name').element as HTMLInputElement).value).toBe('Enemy 1')
+
+    await wrapper.get('#bot-name').setValue('Geist')
+    await wrapper.get('form.step-dialog').trigger('submit')
+    await flushPromises()
+
+    expect(strategyControllerMock.updateBot).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      botId: 'bot-1',
+      name: 'Geist',
+    })
+    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain('Geist')
+    expect(wrapper.text()).toContain(i18n.global.t('editor.bots.renamed'))
+
+    wrapper.unmount()
+  })
+
+  it('löscht einen Bot nach Bestätigung', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity({ bots: [new Bot('bot-1', 'Enemy 1')] })
+    const updated = strategyEntity({ bots: [] })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+    strategyControllerMock.deleteBot.mockResolvedValue({ strategy: updated, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="delete-bot-bot-1"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[role="dialog"]').text()).toContain(
+      i18n.global.t('editor.bots.deleteTitle'),
+    )
+
+    await wrapper.get('[data-testid="confirm-delete-bot"]').trigger('click')
+    await flushPromises()
+
+    expect(strategyControllerMock.deleteBot).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      botId: 'bot-1',
+    })
+    expect(wrapper.find('[data-testid="bot-position-bot-1"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain(i18n.global.t('editor.bots.deleted'))
+
+    wrapper.unmount()
+  })
+
+  it('übernimmt Bot-Callouts aus dem Editor', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    const strategy = strategyEntity({ bots: [new Bot('bot-1', 'Enemy 1')] })
+
+    strategyControllerMock.loadStrategy.mockResolvedValue({ strategy, errorKey: null })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    const options = editorMock.Editor.instances[0]!.options
+    const change: BotPositionChange = {
+      botId: 'bot-1',
+      position: new Position(0.3, 0.4),
+      callout: 'Middle',
+      calloutMatchType: 'exact',
+    }
+
+    options.onBotPositionChange?.(change)
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="bot-callout-bot-1"]').text()).toContain('Middle')
 
     wrapper.unmount()
   })

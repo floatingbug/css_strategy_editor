@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Rectangle } from 'pixi.js'
 
+import type { BotsContainer } from './BotsContainer'
 import type { PlayersContainer } from './PlayersContainer'
 
 const containerMock = vi.hoisted(() => {
@@ -48,6 +49,7 @@ import { createMapContainer } from './createMapContainer'
 
 const screen = {} as Rectangle
 const playersContainer = {} as PlayersContainer
+const botsContainer = {} as BotsContainer
 
 describe('createMapContainer', () => {
   beforeEach(() => {
@@ -61,7 +63,7 @@ describe('createMapContainer', () => {
     ['de_dust2', containerMock.Dust2Container],
     ['de_inferno', containerMock.InfernoContainer],
   ])('erzeugt für %s den passenden Container', (mapId, Container) => {
-    const result = createMapContainer(mapId, screen, playersContainer)
+    const result = createMapContainer(mapId, screen, playersContainer, botsContainer)
     const instance = Container.instances[0]
 
     expect(result).toBe(instance)
@@ -70,6 +72,6 @@ describe('createMapContainer', () => {
   })
 
   it('liefert für unbekannte Maps null', () => {
-    expect(createMapContainer('de_unknown', screen, playersContainer)).toBeNull()
+    expect(createMapContainer('de_unknown', screen, playersContainer, botsContainer)).toBeNull()
   })
 })

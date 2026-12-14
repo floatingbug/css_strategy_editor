@@ -42,7 +42,10 @@ export default function createSetupStep(team: StrategyTeam, bots: readonly Strat
             playerId: player.id,
             position: null,
         })),
-        botPositions: [],
+        botPositions: bots.map((bot) => ({
+            botId: bot.id,
+            position: null,
+        })),
         playerStates: team.players.map((player) => createPlayerState(player.id)),
         botStates: bots.map((bot) => createBotState(bot.id)),
         utilities: [],

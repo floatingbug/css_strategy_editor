@@ -26,9 +26,11 @@ export default function buildFollowingStep(
           }).playerStates
         : strategy.team.players.map((player) => createPlayerState(player.id));
 
-    const botStates = previous.botStates?.length
-        ? previous.botStates.map(cloneBotState)
-        : strategy.bots.map((bot) => createBotState(bot.id));
+    const botStates = strategy.bots.map((bot) => {
+        const previousState = (previous.botStates ?? []).find((state) => state.botId === bot.id);
+
+        return previousState ? cloneBotState(previousState) : createBotState(bot.id);
+    });
 
     return {
         id: stepId,
@@ -38,10 +40,16 @@ export default function buildFollowingStep(
             playerId: entry.playerId,
             position: entry.position ? clonePosition(entry.position) : null,
         })),
-        botPositions: (previous.botPositions ?? []).map((entry) => ({
-            botId: entry.botId,
-            position: clonePosition(entry.position),
-        })),
+        botPositions: strategy.bots.map((bot) => {
+            const previousEntry = (previous.botPositions ?? []).find(
+                (entry) => entry.botId === bot.id
+            );
+
+            return {
+                botId: bot.id,
+                position: previousEntry?.position ? clonePosition(previousEntry.position) : null,
+            };
+        }),
         playerStates,
         botStates,
         utilities: [],

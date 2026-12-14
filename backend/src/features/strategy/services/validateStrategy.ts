@@ -75,7 +75,10 @@ export default function validateStrategyInput(input: StrategyInput): void {
 
         for (const entry of step.botPositions) {
             assert(botIds.has(entry.botId), `Unbekannter Bot ${entry.botId} in ${step.id}`);
-            assertPosition(entry.position, `Position von ${entry.botId}`);
+
+            if (entry.position !== null) {
+                assertPosition(entry.position, `Position von ${entry.botId}`);
+            }
         }
 
         validatePlayerStates(step.playerStates ?? [], playerIds, step.id);

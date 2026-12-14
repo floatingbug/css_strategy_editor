@@ -14,6 +14,8 @@ Datenmodells aus `strategy-data-model-agent-spec.md`.
 - `playerStates` und `botStates` sind abgeleitete Snapshots. Sie werden nicht
   manuell gepflegt, sondern aus dem vorherigen Step und dessen Actions
   berechnet.
+- `bots` enthält beim Anlegen automatisch einen Start-Bot pro Team-Spieler
+  (`Bot 1…N`). Deren `botPositions`/`botStates` entstehen für jeden Step mit.
 - Actions verändern den Zustand des **nächsten** Steps.
 
 ## Startzustand
@@ -95,7 +97,7 @@ angegebenen Werte deterministisch ab und begrenzt sie auf 0.
   `POST /strategies/{id}/steps/{stepId}/duplicate` und
   `DELETE /strategies/{id}/steps/{stepId}` verfügbar. Der letzte verbleibende
   Schritt kann nicht gelöscht werden.
-- Die Realtime-Synchronisation überträgt weiterhin Spielerpositionen. Zusätzlich
+- Die Realtime-Synchronisation überträgt Spieler- und Bot-Positionen. Zusätzlich
   meldet `strategy:updated` gemeinsame Step-Änderungen; die Clients laden den
   aktuellen Stand anschließend über die HTTP-API. Die lokale Step-Auswahl wird
   nicht synchronisiert.

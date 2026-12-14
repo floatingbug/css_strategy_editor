@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../../../types/errors.js';
 import model from '../models/index.js';
 import type {
-    StrategyBotState,
     StrategyPlayerAction,
     StrategyPlayerState,
     StrategyResponse,
@@ -11,7 +10,8 @@ import type {
     StrategyUtility,
 } from '../types.js';
 import assertStrategyAccess from './assertStrategyAccess.js';
-import { clonePosition } from './cloneStepData.js';
+import { cloneBotState, clonePosition } from './cloneStepData.js';
+import { createBotState } from './createSetupStep.js';
 import { recomputeFollowingStepsFromIndex } from './recomputeFollowingSteps.js';
 import toStrategyResponse from './toStrategyResponse.js';
 
@@ -104,12 +104,22 @@ export default async ({
                 playerId: entry.playerId,
                 position: entry.position ? clonePosition(entry.position) : null,
             })),
-            botPositions: (source.botPositions ?? []).map((entry) => ({
-                botId: entry.botId,
-                position: clonePosition(entry.position),
-            })),
+            botPositions: strategy.bots.map((bot) => {
+                const sourceEntry = (source.botPositions ?? []).find(
+                    (entry) => entry.botId === bot.id
+                );
+
+                return {
+                    botId: bot.id,
+                    position: sourceEntry?.position ? clonePosition(sourceEntry.position) : null,
+                };
+            }),
             playerStates: structuredClone(source.playerStates ?? []) as StrategyPlayerState[],
-            botStates: structuredClone(source.botStates ?? []) as StrategyBotState[],
+            botStates: strategy.bots.map((bot) => {
+                const sourceState = (source.botStates ?? []).find((state) => state.botId === bot.id);
+
+                return sourceState ? cloneBotState(sourceState) : createBotState(bot.id);
+            }),
             utilities,
             actions: cloneActions(source.actions ?? [], utilityIdMap),
         };

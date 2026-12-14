@@ -7,6 +7,7 @@ import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateSt
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import type {
   EquipmentCatalogLoader,
+  StrategyBotManager,
   StrategyDtoLoader,
   StrategyPlayerSaver,
   StrategyPurchaseSaver,
@@ -63,6 +64,11 @@ function createController() {
   const catalogLoader: EquipmentCatalogLoader = {
     loadEquipmentCatalog: vi.fn(),
   }
+  const botManager: StrategyBotManager = {
+    createBot: vi.fn(),
+    updateBot: vi.fn(),
+    deleteBot: vi.fn(),
+  }
   const controller = new StrategyController(
     loader,
     new CreateStrategyEntityUseCase(),
@@ -71,9 +77,19 @@ function createController() {
     stepManager,
     purchaseSaver,
     catalogLoader,
+    botManager,
   )
 
-  return { controller, loader, stepSaver, stepManager, playerSaver, purchaseSaver, catalogLoader }
+  return {
+    controller,
+    loader,
+    stepSaver,
+    stepManager,
+    playerSaver,
+    purchaseSaver,
+    catalogLoader,
+    botManager,
+  }
 }
 
 function equipmentCatalog(): EquipmentCatalog {
@@ -275,6 +291,67 @@ describe('StrategyController', () => {
     })
     expect(result.errorKey).toBeNull()
     expect(result.strategy?.team.players[0]?.color).toBe('#38bdf8')
+  })
+
+  it('legt einen Bot an und erzeugt die Entity neu', async () => {
+    const { controller, botManager } = createController()
+    const updated = strategyDto()
+
+    updated.bots = [{ id: 'bot-2', name: 'Enemy 2' }]
+    vi.mocked(botManager.createBot).mockResolvedValue(updated)
+
+    const result = await controller.createBot({ strategyId: 'strategy-1', name: 'Enemy 2' })
+
+    expect(botManager.createBot).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      payload: { name: 'Enemy 2' },
+    })
+    expect(result.errorKey).toBeNull()
+    expect(result.strategy?.bots[0]?.name).toBe('Enemy 2')
+  })
+
+  it('benennt einen Bot um und erzeugt die Entity neu', async () => {
+    const { controller, botManager } = createController()
+    const updated = strategyDto()
+
+    updated.bots = [{ id: 'bot-1', name: 'Geist' }]
+    vi.mocked(botManager.updateBot).mockResolvedValue(updated)
+
+    const result = await controller.updateBot({
+      strategyId: 'strategy-1',
+      botId: 'bot-1',
+      name: 'Geist',
+    })
+
+    expect(botManager.updateBot).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      botId: 'bot-1',
+      payload: { name: 'Geist' },
+    })
+    expect(result.strategy?.bots[0]?.name).toBe('Geist')
+  })
+
+  it('löscht einen Bot und erzeugt die Entity neu', async () => {
+    const { controller, botManager } = createController()
+
+    vi.mocked(botManager.deleteBot).mockResolvedValue(strategyDto())
+
+    const result = await controller.deleteBot({ strategyId: 'strategy-1', botId: 'bot-1' })
+
+    expect(botManager.deleteBot).toHaveBeenCalledWith({ strategyId: 'strategy-1', botId: 'bot-1' })
+    expect(result.errorKey).toBeNull()
+    expect(result.strategy?.bots).toEqual([])
+  })
+
+  it('mappt Fehler beim Anlegen eines Bots auf einen Fehlerschlüssel', async () => {
+    const { controller, botManager } = createController()
+
+    vi.mocked(botManager.createBot).mockRejectedValue(new ApiError('invalid', 400, {}))
+
+    const result = await controller.createBot({ strategyId: 'strategy-1', name: '' })
+
+    expect(result.strategy).toBeNull()
+    expect(result.errorKey).toBe('strategies.errors.invalidInput')
   })
 
   it('lädt den Ausrüstungs-Katalog', async () => {

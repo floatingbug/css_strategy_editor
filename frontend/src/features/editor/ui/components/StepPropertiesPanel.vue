@@ -23,14 +23,16 @@ interface PlayerPositionRow {
 interface BotPositionRow {
   readonly id: string
   readonly name: string
-  readonly x: number
-  readonly y: number
+  readonly status: string
 }
 
 const props = defineProps<{
   step: Step
   playerRows: readonly PlayerPositionRow[]
   botRows: readonly BotPositionRow[]
+  botError?: string
+  botNotice?: string
+  botBusy?: boolean
   selectedPlayerId?: string | null
   canBuyEquipment?: boolean
   canEditStartingMoney?: boolean
@@ -46,6 +48,9 @@ const emit = defineEmits<{
   selectPlayer: [playerId: string]
   selectPlayerColor: [color: string]
   openBuyMenu: []
+  addBot: []
+  renameBot: [botId: string]
+  deleteBot: [botId: string]
 }>()
 
 const { t } = useI18n()
@@ -317,18 +322,47 @@ function save(): void {
     </section>
 
     <section class="step-panel__section">
-      <h3 class="step-panel__subtitle">{{ t('editor.botPositions') }}</h3>
-      <p v-if="botRows.length === 0" class="step-panel__empty">{{ t('editor.noBotPositions') }}</p>
+      <div class="step-panel__section-header">
+        <h3 class="step-panel__subtitle">{{ t('editor.botPositions') }}</h3>
+        <Button
+          :label="botBusy ? t('editor.bots.adding') : t('editor.bots.add')"
+          severity="secondary"
+          :disabled="botBusy"
+          data-testid="add-bot"
+          @click="emit('addBot')"
+        />
+      </div>
+      <p v-if="botError" class="step-panel__message step-panel__message--error" role="alert">
+        {{ botError }}
+      </p>
+      <p v-if="botNotice" class="step-panel__message" role="status">{{ botNotice }}</p>
+      <p v-if="botRows.length === 0" class="step-panel__empty">{{ t('editor.bots.empty') }}</p>
       <ul v-else class="step-panel__list">
         <li
           v-for="bot in botRows"
           :key="bot.id"
-          class="step-panel__row"
+          class="step-panel__row step-panel__row--bot"
           :data-testid="`bot-position-${bot.id}`"
         >
           <span class="step-panel__row-name">{{ bot.name }}</span>
-          <span class="step-panel__row-value">
-            {{ t('editor.positionValue', { x: bot.x, y: bot.y }) }}
+          <span class="step-panel__row-value" :data-testid="`bot-callout-${bot.id}`">
+            {{ bot.status }}
+          </span>
+          <span class="step-panel__row-actions">
+            <Button
+              :label="t('editor.bots.rename')"
+              severity="secondary"
+              :disabled="botBusy"
+              :data-testid="`rename-bot-${bot.id}`"
+              @click="emit('renameBot', bot.id)"
+            />
+            <Button
+              :label="t('editor.bots.delete')"
+              severity="danger"
+              :disabled="botBusy"
+              :data-testid="`delete-bot-${bot.id}`"
+              @click="emit('deleteBot', bot.id)"
+            />
           </span>
         </li>
       </ul>
@@ -367,6 +401,20 @@ function save(): void {
   gap: var(--space-sm);
   padding-top: var(--space-lg);
   border-top: 1px solid var(--color-border);
+}
+
+.step-panel__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.step-panel__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
 }
 
 .step-panel__list {

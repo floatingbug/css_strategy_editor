@@ -20,7 +20,14 @@ interface PanelProps {
     state: PlayerState | null
     purchases?: PlayerPurchaseSummary | null
   }[]
-  botRows: readonly { id: string; name: string; x: number; y: number }[]
+  botRows: readonly {
+    id: string
+    name: string
+    status: string
+  }[]
+  botError?: string
+  botNotice?: string
+  botBusy?: boolean
   selectedPlayerId?: string | null
   canBuyEquipment?: boolean
   canEditStartingMoney?: boolean
@@ -44,7 +51,7 @@ function mountPanel(overrides: Partial<PanelProps> = {}) {
           state: null,
         },
       ],
-      botRows: [{ id: 'bot-1', name: 'CT 1', x: 0.75, y: 0.35 }],
+      botRows: [{ id: 'bot-1', name: 'CT 1', status: 'Callout: Middle' }],
       ...overrides,
     },
     global: { plugins: [i18n] },
@@ -66,7 +73,7 @@ function playerState(): PlayerState {
 }
 
 describe('StepPropertiesPanel', () => {
-  it('zeigt Name und Positionen', () => {
+  it('zeigt Name und Callout der Bots ohne Koordinaten', () => {
     const wrapper = mountPanel()
 
     expect(wrapper.get('.step-panel__title').text()).toBe(
@@ -77,18 +84,56 @@ describe('StepPropertiesPanel', () => {
     expect(wrapper.get('[data-testid="callout-status-player-1"]').text()).toContain(
       'Callout: Middle',
     )
-    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain('CT 1')
-    expect(wrapper.get('[data-testid="bot-position-bot-1"]').text()).toContain(
-      i18n.global.t('editor.positionValue', { x: 0.75, y: 0.35 }),
-    )
+
+    const botRow = wrapper.get('[data-testid="bot-position-bot-1"]')
+
+    expect(botRow.text()).toContain('CT 1')
+    expect(botRow.text()).toContain('Callout: Middle')
+    expect(botRow.text()).not.toMatch(/x\s*0\.75/)
+    expect(botRow.text()).not.toContain('y 0.35')
 
     wrapper.unmount()
   })
 
-  it('zeigt einen Hinweis, wenn der Schritt keine Bot-Positionen hat', () => {
+  it('zeigt einen Hinweis, wenn noch keine Bots angelegt sind', () => {
     const wrapper = mountPanel({ botRows: [] })
 
-    expect(wrapper.text()).toContain(i18n.global.t('editor.noBotPositions'))
+    expect(wrapper.text()).toContain(i18n.global.t('editor.bots.empty'))
+
+    wrapper.unmount()
+  })
+
+  it('meldet Bot-Aktionen', async () => {
+    const wrapper = mountPanel()
+
+    await wrapper.get('[data-testid="add-bot"]').trigger('click')
+    await wrapper.get('[data-testid="rename-bot-bot-1"]').trigger('click')
+    await wrapper.get('[data-testid="delete-bot-bot-1"]').trigger('click')
+
+    expect(wrapper.emitted('addBot')).toHaveLength(1)
+    expect(wrapper.emitted('renameBot')).toEqual([['bot-1']])
+    expect(wrapper.emitted('deleteBot')).toEqual([['bot-1']])
+
+    wrapper.unmount()
+  })
+
+  it('deaktiviert Bot-Aktionen während einer laufenden Änderung', () => {
+    const wrapper = mountPanel({ botBusy: true })
+
+    expect(wrapper.get('[data-testid="add-bot"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="rename-bot-bot-1"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-testid="delete-bot-bot-1"]').attributes('disabled')).toBeDefined()
+
+    wrapper.unmount()
+  })
+
+  it('zeigt den Status unplatzierter Bots als Text', () => {
+    const wrapper = mountPanel({
+      botRows: [{ id: 'bot-2', name: 'CT 2', status: 'Kein Bot platziert' }],
+    })
+
+    expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain('CT 2')
+    expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain('Kein Bot platziert')
 
     wrapper.unmount()
   })

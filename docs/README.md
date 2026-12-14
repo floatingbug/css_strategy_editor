@@ -10,16 +10,21 @@ Spieler sollen eine Counter-Strike-Map aus der Vogelperspektive öffnen, bis zu 
 Bereits umgesetzt:
 
 - Authentifizierung, Account- und Team-Verwaltung
-- Strategien anlegen (Spieler aus den Teammitgliedern, erster Step `Setup` mit Spawn-Platzhaltern), auflisten, öffnen und löschen
+- Strategien anlegen (Spieler aus den Teammitgliedern, automatisch ein Bot pro Spieler, erster Step `Setup` mit Spawn-Platzhaltern), auflisten, öffnen und löschen
 - Editor mit drei Karten (`de_mirage`, `de_dust2`, `de_inferno`)
 - Editor lädt die `mapId`, den ersten Schritt und alle Team-Spieler mit ihren vorhandenen Positionen aus der Strategie
 - alle Team-Spieler der Strategie mit eigenem Marker und Controller
+- Bot-Marker auf der Karte mit Drag & Drop und Erstplatzierung per Klick
+- Echtzeit-Synchronisation der Bot-Positionen über Socket.IO inklusive Callout
+- Bot-Verwaltung im Properties-Panel (anlegen, umbenennen, löschen)
 - Echtzeit-Synchronisation der Spielerposition über Socket.IO
 - Vorschau während des Draggings ohne Persistenz
 - persistierter Commit beim Loslassen mit Bestätigung an alle Clients
 - serverseitige Callout-Erkennung (exakt und nächstgelegen)
 - vollständige Spielerzustände pro Schritt (`playerStates`): HP, Armor, Geld, Helm, Defuse-Kit, Waffen inklusive Munition und Utility-Inventar
 - Bot-Zustände pro Schritt (`botStates`) mit denselben veränderlichen Werten
+- Bots anlegen, umbenennen und löschen über die API; Positions- und Zustandseinträge werden über alle Schritte gepflegt
+- Bot-Positionen pro Schritt (`botPositions`), unplatzierte Bots werden als `null` gespeichert
 - typisierte Actions pro Schritt (`actions`) und serverseitige Berechnung des Folgezustands
 - Migration bestehender Strategien auf das Zustandsmodell (`npm run migrate:strategy-states` im Backend)
 - Utility-Kaufmenü im Editor (Katalog, Preise und Startbudget kommen vom Backend über `GET /equipment/catalog`; die Auswahl wird über `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` als Kauf-Actions gespeichert)

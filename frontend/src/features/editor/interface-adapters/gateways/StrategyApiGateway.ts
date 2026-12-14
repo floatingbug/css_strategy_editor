@@ -1,14 +1,19 @@
 import { getEquipmentCatalogApi } from '@/features/equipment/api/getEquipmentCatalogApi'
+import { createBotApi } from '@/features/strategies/api/createBotApi'
 import { createStepApi } from '@/features/strategies/api/createStepApi'
+import { deleteBotApi } from '@/features/strategies/api/deleteBotApi'
 import { deleteStepApi } from '@/features/strategies/api/deleteStepApi'
 import { duplicateStepApi } from '@/features/strategies/api/duplicateStepApi'
 import { getStrategyApi } from '@/features/strategies/api/getStrategyApi'
 import { purchaseEquipmentApi } from '@/features/strategies/api/purchaseEquipmentApi'
+import { updateBotApi } from '@/features/strategies/api/updateBotApi'
 import { updatePlayerApi } from '@/features/strategies/api/updatePlayerApi'
 import { updateStepApi } from '@/features/strategies/api/updateStepApi'
 import type {
   EquipmentCatalog,
   Strategy as StrategyDto,
+  StrategyBotCreateRequest,
+  StrategyBotUpdateRequest,
   StrategyPlayerUpdateRequest,
   StrategyPurchaseRequest,
   StrategyStepUpdateRequest,
@@ -40,6 +45,16 @@ export interface StrategyPlayerSaver {
   }): Promise<StrategyDto>
 }
 
+export interface StrategyBotManager {
+  createBot(input: { strategyId: string; payload: StrategyBotCreateRequest }): Promise<StrategyDto>
+  updateBot(input: {
+    strategyId: string
+    botId: string
+    payload: StrategyBotUpdateRequest
+  }): Promise<StrategyDto>
+  deleteBot(input: { strategyId: string; botId: string }): Promise<StrategyDto>
+}
+
 export interface EquipmentCatalogLoader {
   loadEquipmentCatalog(): Promise<EquipmentCatalog>
 }
@@ -62,6 +77,7 @@ export class StrategyApiGateway
     StrategyStepSaver,
     StrategyStepManager,
     StrategyPlayerSaver,
+    StrategyBotManager,
     StrategyPurchaseSaver,
     EquipmentCatalogLoader
 {
@@ -127,5 +143,31 @@ export class StrategyApiGateway
     payload: StrategyPurchaseRequest
   }): Promise<StrategyDto> {
     return purchaseEquipmentApi(strategyId, stepId, playerId, payload)
+  }
+
+  createBot({
+    strategyId,
+    payload,
+  }: {
+    strategyId: string
+    payload: StrategyBotCreateRequest
+  }): Promise<StrategyDto> {
+    return createBotApi(strategyId, payload)
+  }
+
+  updateBot({
+    strategyId,
+    botId,
+    payload,
+  }: {
+    strategyId: string
+    botId: string
+    payload: StrategyBotUpdateRequest
+  }): Promise<StrategyDto> {
+    return updateBotApi(strategyId, botId, payload)
+  }
+
+  deleteBot({ strategyId, botId }: { strategyId: string; botId: string }): Promise<StrategyDto> {
+    return deleteBotApi(strategyId, botId)
   }
 }

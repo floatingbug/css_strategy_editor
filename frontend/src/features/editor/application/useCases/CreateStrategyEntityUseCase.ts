@@ -57,7 +57,10 @@ export class CreateStrategyEntityUseCase {
             ),
             step.botPositions.map(
               (entry) =>
-                new BotPosition(entry.botId, new Position(entry.position.x, entry.position.y)),
+                new BotPosition(
+                  entry.botId,
+                  entry.position ? new Position(entry.position.x, entry.position.y) : null,
+                ),
             ),
             step.utilities.map(
               (utility) =>

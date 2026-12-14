@@ -6,6 +6,7 @@ import type { LoadStrategyResult } from '../../application/models/LoadStrategyRe
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type {
   EquipmentCatalogLoader,
+  StrategyBotManager,
   StrategyDtoLoader,
   StrategyPlayerSaver,
   StrategyPurchaseSaver,
@@ -27,6 +28,7 @@ export class StrategyController {
     private readonly strategyStepManager: StrategyStepManager,
     private readonly strategyPurchaseSaver: StrategyPurchaseSaver,
     private readonly equipmentCatalogLoader: EquipmentCatalogLoader,
+    private readonly strategyBotManager: StrategyBotManager,
   ) {}
 
   async loadStrategy(strategyId: string): Promise<LoadStrategyResult> {
@@ -149,6 +151,54 @@ export class StrategyController {
           payload: { color },
         }),
       )
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async createBot({
+    strategyId,
+    name,
+  }: {
+    strategyId: string
+    name: string
+  }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(
+        this.strategyBotManager.createBot({ strategyId, payload: { name } }),
+      )
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async updateBot({
+    strategyId,
+    botId,
+    name,
+  }: {
+    strategyId: string
+    botId: string
+    name: string
+  }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(
+        this.strategyBotManager.updateBot({ strategyId, botId, payload: { name } }),
+      )
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async deleteBot({
+    strategyId,
+    botId,
+  }: {
+    strategyId: string
+    botId: string
+  }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(this.strategyBotManager.deleteBot({ strategyId, botId }))
     } catch (error) {
       return { strategy: null, errorKey: getStrategyErrorKey(error) }
     }

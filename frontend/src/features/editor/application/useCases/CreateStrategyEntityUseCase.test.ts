@@ -163,6 +163,31 @@ describe('CreateStrategyEntityUseCase', () => {
     expect(position?.position).toBeNull()
   })
 
+  it('lässt unplatzierte Bots ohne Position', () => {
+    const entity = useCase.execute(
+      strategyData({
+        steps: [
+          {
+            id: 'step-1',
+            name: 'Setup',
+            order: 0,
+            playerPositions: [],
+            botPositions: [{ botId: 'bot-1', position: null }],
+            utilities: [],
+            playerStates: [],
+            botStates: [],
+            actions: [],
+          },
+        ],
+      }),
+    )
+
+    const position = entity.steps[0]?.botPositions[0]
+
+    expect(position).toBeInstanceOf(BotPosition)
+    expect(position?.position).toBeNull()
+  })
+
   it('erzeugt leere Listen korrekt', () => {
     const entity = useCase.execute(
       strategyData({

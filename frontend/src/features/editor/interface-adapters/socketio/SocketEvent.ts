@@ -11,6 +11,11 @@ export const SocketEvent = {
   PlayerCalloutRequest: 'player:callout-request',
   PlayerPositionUpdated: 'player:position-updated',
   PlayerMoveRejected: 'player:move:rejected',
+  BotMove: 'bot:move',
+  BotMoveEnd: 'bot:move:end',
+  BotCalloutRequest: 'bot:callout-request',
+  BotPositionUpdated: 'bot:position-updated',
+  BotMoveRejected: 'bot:move:rejected',
 } as const
 
 export interface SocketPosition {
@@ -57,6 +62,32 @@ export interface SocketPlayerMoveRejected {
   readonly reason: string
 }
 
+export interface SocketBotMove {
+  readonly strategyId: string
+  readonly stepId: string
+  readonly botId: string
+  readonly position: SocketPosition
+}
+
+export interface SocketBotPositionUpdated extends SocketBotMove {
+  readonly callout: string | null
+  readonly calloutMatchType: CalloutMatchType | null
+  readonly confirmed: boolean
+}
+
+export interface SocketBotCalloutResponse {
+  readonly callout: string | null
+  readonly calloutMatchType: CalloutMatchType | null
+}
+
+export interface SocketBotMoveRejected {
+  readonly strategyId: string
+  readonly stepId: string
+  readonly botId: string
+  readonly position: SocketPosition | null
+  readonly reason: string
+}
+
 export interface SocketClientToServerEvents {
   [SocketEvent.JoinStrategy]: (
     payload: SocketJoinStrategy,
@@ -69,12 +100,20 @@ export interface SocketClientToServerEvents {
     payload: SocketPlayerMove,
     ack: (response: SocketPlayerCalloutResponse) => void,
   ) => void
+  [SocketEvent.BotMove]: (payload: SocketBotMove) => void
+  [SocketEvent.BotMoveEnd]: (payload: SocketBotMove) => void
+  [SocketEvent.BotCalloutRequest]: (
+    payload: SocketBotMove,
+    ack: (response: SocketBotCalloutResponse) => void,
+  ) => void
 }
 
 export interface SocketServerToClientEvents {
   [SocketEvent.StrategyUpdated]: (payload: SocketStrategyUpdated) => void
   [SocketEvent.PlayerPositionUpdated]: (payload: SocketPlayerPositionUpdated) => void
   [SocketEvent.PlayerMoveRejected]: (payload: SocketPlayerMoveRejected) => void
+  [SocketEvent.BotPositionUpdated]: (payload: SocketBotPositionUpdated) => void
+  [SocketEvent.BotMoveRejected]: (payload: SocketBotMoveRejected) => void
 }
 
 export type AppSocket = Socket<SocketServerToClientEvents, SocketClientToServerEvents>

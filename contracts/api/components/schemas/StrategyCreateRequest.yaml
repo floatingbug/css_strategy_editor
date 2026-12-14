@@ -18,6 +18,9 @@ properties:
     $ref: StrategyTeamCreate.yaml
   bots:
     type: array
+    description: >-
+      Bots der Strategie. Ein leeres Array lässt den Server automatisch einen
+      Bot pro Team-Spieler anlegen.
     items:
       $ref: StrategyBot.yaml
   steps:

@@ -45,6 +45,10 @@ Die `null`-Position bleibt in der Datenbank bestehen, bis der Spieler im Editor
 verschoben und die neue Position bestätigt wurde. Die Spawn-Position ist damit
 eine Anzeige- und Startposition im Frontend, keine persistierte Koordinate.
 
+Für Bots gilt derselbe Anzeige-Fallback mit den Spawn-Punkten der **Gegenseite**
+(`BotsContainer.applyStep(step, botSpawnPoints)`): unplatzierte Bots erscheinen
+dort, werden aber erst beim Ziehen persistiert.
+
 ## Regeln für die Übertragung von Spielerbewegungen
 
 - Während des Ziehens Positionsänderungen in begrenzter Frequenz übertragen

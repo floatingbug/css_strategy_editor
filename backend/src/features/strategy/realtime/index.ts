@@ -1,8 +1,11 @@
 import type { AppServer, AppSocket } from '../../../types/socket.js';
 import { SocketEvent, strategyRoom } from './messages.js';
+import commitBotPosition from './commitBotPosition.js';
 import commitPlayerPosition from './commitPlayerPosition.js';
 import joinStrategy from './joinStrategy.js';
+import moveBot from './moveBot.js';
 import movePlayer from './movePlayer.js';
+import requestBotCallout from './requestBotCallout.js';
 import requestPlayerCallout from './requestPlayerCallout.js';
 
 export default function registerStrategyRealtime(io: AppServer, socket: AppSocket): void {
@@ -31,5 +34,17 @@ export default function registerStrategyRealtime(io: AppServer, socket: AppSocke
 
     socket.on(SocketEvent.PlayerCalloutRequest, (payload, ack) => {
         requestPlayerCallout(socket, payload, ack);
+    });
+
+    socket.on(SocketEvent.BotMove, (payload) => {
+        moveBot(socket, payload);
+    });
+
+    socket.on(SocketEvent.BotMoveEnd, (payload) => {
+        void commitBotPosition(io, socket, payload);
+    });
+
+    socket.on(SocketEvent.BotCalloutRequest, (payload, ack) => {
+        requestBotCallout(socket, payload, ack);
     });
 }

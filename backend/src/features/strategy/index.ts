@@ -52,6 +52,24 @@ router.post(
     ...openApiMiddleware,
     controller.purchaseEquipment
 );
+router.post(
+    '/:strategyId/bots',
+    authUser,
+    ...openApiMiddleware,
+    controller.createBot
+);
+router.patch(
+    '/:strategyId/bots/:botId',
+    authUser,
+    ...openApiMiddleware,
+    controller.updateBot
+);
+router.delete(
+    '/:strategyId/bots/:botId',
+    authUser,
+    ...openApiMiddleware,
+    controller.deleteBot
+);
 router.patch(
     '/:strategyId/steps/:stepId/bots/:botId',
     authUser,

@@ -405,6 +405,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/strategies/{strategyId}/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a bot to a strategy */
+        post: operations["createBot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/strategies/{strategyId}/bots/{botId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                botId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a bot from a strategy */
+        delete: operations["deleteBot"];
+        options?: never;
+        head?: never;
+        /** Rename a bot in a strategy */
+        patch: operations["updateBot"];
+        trace?: never;
+    };
     "/strategies/{strategyId}/steps/{stepId}/bots/{botId}": {
         parameters: {
             query?: never;
@@ -667,7 +707,7 @@ export interface components {
             position: {
                 x: number;
                 y: number;
-            };
+            } | null;
         };
         StrategyWeaponInventory: {
             weaponId: string;
@@ -798,7 +838,7 @@ export interface components {
                 position: {
                     x: number;
                     y: number;
-                };
+                } | null;
             }[];
             playerStates?: {
                 playerId: string;
@@ -910,6 +950,7 @@ export interface components {
                 /** @enum {string} */
                 side: "T" | "CT";
             };
+            /** @description Bots der Strategie. Ein leeres Array lässt den Server automatisch einen Bot pro Team-Spieler anlegen. */
             bots: {
                 id: string;
                 name: string;
@@ -930,7 +971,7 @@ export interface components {
                     position: {
                         x: number;
                         y: number;
-                    };
+                    } | null;
                 }[];
                 playerStates?: {
                     playerId: string;
@@ -1084,7 +1125,7 @@ export interface components {
                     position: {
                         x: number;
                         y: number;
-                    };
+                    } | null;
                 }[];
                 playerStates?: {
                     playerId: string;
@@ -1227,7 +1268,7 @@ export interface components {
                     position: {
                         x: number;
                         y: number;
-                    };
+                    } | null;
                 }[];
                 playerStates?: {
                     playerId: string;
@@ -1421,6 +1462,12 @@ export interface components {
                 itemId: string;
                 amount?: number;
             }[];
+        };
+        StrategyBotCreateRequest: {
+            name: string;
+        };
+        StrategyBotUpdateRequest: {
+            name: string;
         };
         TeamMember: {
             userId: string;
@@ -2552,6 +2599,7 @@ export interface operations {
                         /** @enum {string} */
                         side: "T" | "CT";
                     };
+                    /** @description Bots der Strategie. Ein leeres Array lässt den Server automatisch einen Bot pro Team-Spieler anlegen. */
                     bots: {
                         id: string;
                         name: string;
@@ -2572,7 +2620,7 @@ export interface operations {
                             position: {
                                 x: number;
                                 y: number;
-                            };
+                            } | null;
                         }[];
                         playerStates?: {
                             playerId: string;
@@ -2720,7 +2768,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -2929,7 +2977,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -3131,7 +3179,7 @@ export interface operations {
                             position: {
                                 x: number;
                                 y: number;
-                            };
+                            } | null;
                         }[];
                         playerStates?: {
                             playerId: string;
@@ -3280,7 +3328,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -3575,7 +3623,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -3807,7 +3855,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -4111,7 +4159,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -4343,7 +4391,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -4581,7 +4629,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -4824,7 +4872,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -5066,7 +5114,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;
@@ -5246,6 +5294,713 @@ export interface operations {
             };
         };
     };
+    createBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Bot added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                                color?: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
+                            }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                botId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bot removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                                color?: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
+                            }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy or bot not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    updateBot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                strategyId: string;
+                botId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated strategy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        id: string;
+                        name: string;
+                        mapId: string;
+                        team: {
+                            id: string;
+                            /** @enum {string} */
+                            side: "T" | "CT";
+                            players: {
+                                id: string;
+                                name: string;
+                                color?: string;
+                            }[];
+                        };
+                        bots: {
+                            id: string;
+                            name: string;
+                        }[];
+                        steps: {
+                            id: string;
+                            name: string;
+                            order: number;
+                            playerPositions: {
+                                playerId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            botPositions: {
+                                botId: string;
+                                position: {
+                                    x: number;
+                                    y: number;
+                                } | null;
+                            }[];
+                            playerStates?: {
+                                playerId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            botStates?: {
+                                botId: string;
+                                health: number;
+                                armor: number;
+                                money: number;
+                                helmet: boolean;
+                                defuseKit: boolean;
+                                weapons: {
+                                    weaponId: string;
+                                    ammoInMagazine: number;
+                                    ammoInReserve: number;
+                                }[];
+                                utilities: {
+                                    /** @enum {string} */
+                                    type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                    amount: number;
+                                }[];
+                                activeWeaponId: string | null;
+                            }[];
+                            utilities: {
+                                id: string;
+                                /** @enum {string} */
+                                type: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                position: {
+                                    x: number;
+                                    y: number;
+                                };
+                                landingPosition?: {
+                                    x: number;
+                                    y: number;
+                                };
+                                playerId: string | null;
+                            }[];
+                            actions?: ({
+                                /** @enum {string} */
+                                type: "throw_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                placedUtilityId?: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "fire_weapon";
+                                playerId: string;
+                                weaponId: string;
+                                shots: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "take_damage";
+                                playerId: string;
+                                healthDamage: number;
+                                armorDamage: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "reload";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_weapon";
+                                playerId: string;
+                                weaponId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_utility";
+                                playerId: string;
+                                /** @enum {string} */
+                                utilityType: "smoke" | "flashbang" | "he" | "molotov" | "incendiary" | "decoy";
+                                amount?: number;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_armor";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_helmet";
+                                playerId: string;
+                            } | {
+                                /** @enum {string} */
+                                type: "buy_defuse_kit";
+                                playerId: string;
+                            })[];
+                        }[];
+                        /** Format: date-time */
+                        createdAt: string;
+                        /** Format: date-time */
+                        updatedAt: string;
+                        version: number;
+                    };
+                };
+            };
+            /** @description Invalid input. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Missing or invalid access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy or bot not found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Strategy version conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Rate limit exceeded (only active in production). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+            /** @description Unexpected server error. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     updateBotPosition: {
         parameters: {
             query?: never;
@@ -5309,7 +6064,7 @@ export interface operations {
                                 position: {
                                     x: number;
                                     y: number;
-                                };
+                                } | null;
                             }[];
                             playerStates?: {
                                 playerId: string;

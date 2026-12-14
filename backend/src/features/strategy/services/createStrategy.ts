@@ -11,6 +11,7 @@ import type {
 } from '../types.js';
 import assertTeamMembership from './assertTeamMembership.js';
 import createSetupStep from './createSetupStep.js';
+import createStartBots from './createStartBots.js';
 import { DEFAULT_PLAYER_COLOR } from './playerColor.js';
 import toStrategyResponse from './toStrategyResponse.js';
 import validateStrategyInput from './validateStrategy.js';
@@ -36,10 +37,14 @@ export default async ({
         })),
     };
 
+    const bots = input.bots.length > 0
+        ? input.bots
+        : createStartBots(teamWithPlayers.players.length);
+
     const steps = input.steps.length > 0
-        ? withStepStates(input.steps, teamWithPlayers, input.bots)
-        : [createSetupStep(teamWithPlayers, input.bots)];
-    const strategyInput: StrategyInput = { ...input, team: teamWithPlayers, steps };
+        ? withStepStates(input.steps, teamWithPlayers, bots)
+        : [createSetupStep(teamWithPlayers, bots)];
+    const strategyInput: StrategyInput = { ...input, bots, team: teamWithPlayers, steps };
     validateStrategyInput(strategyInput);
 
     const now = new Date();
