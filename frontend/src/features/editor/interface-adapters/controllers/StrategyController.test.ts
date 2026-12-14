@@ -5,8 +5,10 @@ import type { EquipmentCatalog, Strategy as StrategyDto } from '@/shared/api/typ
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
+import { Position } from '../../domain/valueObjects/Position'
 import type {
   EquipmentCatalogLoader,
+  StrategyBotPositionSaver,
   StrategyDtoLoader,
   StrategyPlayerSaver,
   StrategyPurchaseSaver,
@@ -63,6 +65,9 @@ function createController() {
   const catalogLoader: EquipmentCatalogLoader = {
     loadEquipmentCatalog: vi.fn(),
   }
+  const botPositionSaver: StrategyBotPositionSaver = {
+    updateBotPosition: vi.fn(),
+  }
   const controller = new StrategyController(
     loader,
     new CreateStrategyEntityUseCase(),
@@ -71,9 +76,19 @@ function createController() {
     stepManager,
     purchaseSaver,
     catalogLoader,
+    botPositionSaver,
   )
 
-  return { controller, loader, stepSaver, stepManager, playerSaver, purchaseSaver, catalogLoader }
+  return {
+    controller,
+    loader,
+    stepSaver,
+    stepManager,
+    playerSaver,
+    purchaseSaver,
+    catalogLoader,
+    botPositionSaver,
+  }
 }
 
 function equipmentCatalog(): EquipmentCatalog {
@@ -254,6 +269,50 @@ describe('StrategyController', () => {
     })
     expect(result.errorKey).toBeNull()
     expect(result.strategy?.team.players[0]?.color).toBe('#38bdf8')
+  })
+
+  it('speichert eine Bot-Position und erzeugt die Entity neu', async () => {
+    const { controller, botPositionSaver } = createController()
+    const updated = strategyDto()
+
+    updated.steps[0]!.botPositions = [{ botId: 'bot-1', position: { x: 0.3, y: 0.4 } }]
+    vi.mocked(botPositionSaver.updateBotPosition).mockResolvedValue(updated)
+
+    const result = await controller.updateBotPosition({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      position: new Position(0.3, 0.4),
+      version: 3,
+    })
+
+    expect(botPositionSaver.updateBotPosition).toHaveBeenCalledWith({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      payload: { position: { x: 0.3, y: 0.4 }, version: 3 },
+    })
+    expect(result.errorKey).toBeNull()
+    expect(result.strategy?.steps[0]?.botPositions[0]?.position).toEqual(new Position(0.3, 0.4))
+  })
+
+  it('mappt Fehler beim Speichern der Bot-Position auf einen Fehlerschlüssel', async () => {
+    const { controller, botPositionSaver } = createController()
+
+    vi.mocked(botPositionSaver.updateBotPosition).mockRejectedValue(
+      new ApiError('conflict', 409, {}),
+    )
+
+    const result = await controller.updateBotPosition({
+      strategyId: 'strategy-1',
+      stepId: 'step-1',
+      botId: 'bot-1',
+      position: new Position(0.3, 0.4),
+      version: 3,
+    })
+
+    expect(result.strategy).toBeNull()
+    expect(result.errorKey).toBe('strategies.errors.conflict')
   })
 
   it('lädt den Ausrüstungs-Katalog', async () => {

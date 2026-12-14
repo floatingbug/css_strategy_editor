@@ -4,6 +4,7 @@ import type { Renderer } from 'pixi.js'
 import { getAccessToken, refreshAccessToken } from '@/shared/api/authSession'
 import { baseUrl } from '@/shared/api/baseUrl'
 
+import type { BotPositionChange } from '../application/models/BotPositionChange'
 import type { PlayerPositionChange } from '../application/models/PlayerPositionChange'
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
 import { ApplyPlayerPositionUpdateUseCase } from '../application/useCases/ApplyPlayerPositionUpdateUseCase'
@@ -19,11 +20,12 @@ import { SocketStrategyRealtimeAdapter } from '../interface-adapters/gateways/So
 import { SocketClient } from '../interface-adapters/socketio/SocketClient'
 import { SocketConnection } from '../interface-adapters/socketio/SocketConnection'
 import { getMapDefinition, DEFAULT_MAP_ID } from '../maps/definitions'
+import { BotsContainer } from './pixi/containers/BotsContainer'
 import { createMapContainer } from './pixi/containers/createMapContainer'
 import type { MapContainer } from './pixi/containers/MapContainer'
 import { PlayersContainer } from './pixi/containers/PlayersContainer'
 
-export type { PlayerPositionChange }
+export type { BotPositionChange, PlayerPositionChange }
 
 export const OFFLINE_PLAYER_ID = 'player-1'
 const OFFLINE_STRATEGY_ID = 'offline'
@@ -38,6 +40,7 @@ export interface EditorOptions {
   readonly realtime?: StrategyRealtimePort
   readonly socketUrl?: string
   readonly onPlayerPositionChange?: (change: PlayerPositionChange) => void
+  readonly onBotPositionCommit?: (change: BotPositionChange) => void
   readonly onPlayerSelect?: (playerId: string) => void
   readonly onStrategyUpdated?: (strategyId: string) => void
 }
@@ -60,6 +63,7 @@ export class Editor {
   private ticker: Ticker | null = null
   private mapContainer: MapContainer | null = null
   private playersContainer: PlayersContainer | null = null
+  private botsContainer: BotsContainer | null = null
   private realtime: StrategyRealtimePort | null = null
   private movePlayerUseCase: MovePlayerUseCase | null = null
   private applyPlayerPositionUpdateUseCase: ApplyPlayerPositionUpdateUseCase | null = null
@@ -158,6 +162,20 @@ export class Editor {
 
     this.realtime = realtime
     this.playersContainer = playersContainer
+
+    // Bot-Marker hängen an denselben Step-Positionen, nutzen aber die HTTP-API.
+    const botsContainer = new BotsContainer({
+      bots: strategy?.bots ?? [],
+      onBotPositionCommit: (change) => {
+        if (!this.destroyed) {
+          this.options.onBotPositionCommit?.(change)
+        }
+      },
+    })
+
+    botsContainer.applyStep(step)
+    this.botsContainer = botsContainer
+
     this.unsubscribePositionUpdate = realtime.onPlayerPositionUpdated((message) => {
       playersContainer.applyPositionUpdate(message)
     })
@@ -175,7 +193,7 @@ export class Editor {
     playersContainer.requestInitialCallouts()
 
     // The map container is the main stage and receives the players container.
-    const mapContainer = createMapContainer(mapId, renderer.screen, playersContainer)
+    const mapContainer = createMapContainer(mapId, renderer.screen, playersContainer, botsContainer)
 
     if (!mapContainer) {
       throw new Error(`Unsupported map: ${mapId}`)
@@ -231,6 +249,7 @@ export class Editor {
     this.playersContainer.applyStep(step, this.spawnPoints)
     this.playersContainer.emitInitialPositions()
     void this.playersContainer.requestInitialCallouts()
+    this.botsContainer?.applyStep(step)
   }
 
   destroy(): void {
@@ -250,6 +269,7 @@ export class Editor {
     this.mapContainer?.destroy()
     this.mapContainer = null
     this.playersContainer = null
+    this.botsContainer = null
     this.movePlayerUseCase = null
     this.applyPlayerPositionUpdateUseCase = null
     this.requestPlayerCalloutUseCase = null

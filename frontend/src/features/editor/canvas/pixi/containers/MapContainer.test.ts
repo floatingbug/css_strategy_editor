@@ -3,6 +3,7 @@ import type { FederatedPointerEvent, Rectangle } from 'pixi.js'
 
 import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import { MapViewport } from '../MapViewport'
+import type { BotsContainer } from './BotsContainer'
 import { MapContainer } from './MapContainer'
 import type { PlayersContainer } from './PlayersContainer'
 
@@ -86,14 +87,23 @@ const definition: MapDefinition = {
 const screen = { width: 800, height: 450 } as unknown as Rectangle
 
 class TestMapContainer extends MapContainer {
-  constructor(playersContainer: PlayersContainer) {
-    super(definition, screen, playersContainer)
+  constructor(playersContainer: PlayersContainer, botsContainer: BotsContainer) {
+    super(definition, screen, playersContainer, botsContainer)
   }
 }
 
 function createPlayersContainer() {
   return {
     hasUnplacedPlayer: true,
+    layout: vi.fn(),
+    placeAt: vi.fn(),
+    destroy: vi.fn(),
+  }
+}
+
+function createBotsContainer() {
+  return {
+    hasUnplacedBot: false,
     layout: vi.fn(),
     placeAt: vi.fn(),
     destroy: vi.fn(),
@@ -121,13 +131,17 @@ describe('MapContainer', () => {
 
   function createContainer() {
     const playersContainer = createPlayersContainer()
-    const container = new TestMapContainer(playersContainer as unknown as PlayersContainer)
+    const botsContainer = createBotsContainer()
+    const container = new TestMapContainer(
+      playersContainer as unknown as PlayersContainer,
+      botsContainer as unknown as BotsContainer,
+    )
 
-    return { container, playersContainer }
+    return { container, playersContainer, botsContainer }
   }
 
-  it('lädt das Radar und hängt den übergebenen Player-Container ein', async () => {
-    const { container, playersContainer } = createContainer()
+  it('lädt das Radar und hängt die übergebenen Container ein', async () => {
+    const { container, playersContainer, botsContainer } = createContainer()
 
     await container.ready
 
@@ -136,8 +150,9 @@ describe('MapContainer', () => {
     expect(container.definition).toBe(definition)
     expect(pixiMock.assetsLoad).toHaveBeenCalledWith('/maps/de_test.png')
     expect(sprite.texture).toEqual({ kind: 'texture' })
-    expect(container.children).toEqual([sprite, playersContainer])
+    expect(container.children).toEqual([sprite, playersContainer, botsContainer])
     expect(playersContainer.layout).toHaveBeenCalledWith(expect.any(MapViewport))
+    expect(botsContainer.layout).toHaveBeenCalledWith(expect.any(MapViewport))
     expect(pixiMock.Container.instances[0]!.hitArea).toBe(screen)
     expect(pixiMock.Container.instances[0]!.eventMode).toBe('static')
   })
@@ -152,18 +167,32 @@ describe('MapContainer', () => {
     expect(playersContainer.placeAt).toHaveBeenCalledWith({ x: 300, y: 200 })
   })
 
-  it('ignoriert weitere Klicks, wenn kein Spieler mehr platziert werden kann', () => {
-    const { playersContainer } = createContainer()
+  it('platziert einen unplatzierten Bot, wenn alle Spieler platziert sind', () => {
+    const { playersContainer, botsContainer } = createContainer()
+
+    playersContainer.hasUnplacedPlayer = false
+    botsContainer.hasUnplacedBot = true
+
+    const handlers = pixiMock.Container.instances[0]!.handlers
+    handlers.get('pointerdown')!(pointerEvent(300, 200))
+
+    expect(playersContainer.placeAt).not.toHaveBeenCalled()
+    expect(botsContainer.placeAt).toHaveBeenCalledWith({ x: 300, y: 200 })
+  })
+
+  it('ignoriert weitere Klicks, wenn nichts mehr platziert werden kann', () => {
+    const { playersContainer, botsContainer } = createContainer()
     playersContainer.hasUnplacedPlayer = false
 
     const handlers = pixiMock.Container.instances[0]!.handlers
     handlers.get('pointerdown')!(pointerEvent(300, 200))
 
     expect(playersContainer.placeAt).not.toHaveBeenCalled()
+    expect(botsContainer.placeAt).not.toHaveBeenCalled()
   })
 
-  it('legt Radar und Player bei Resize neu aus', async () => {
-    const { container, playersContainer } = createContainer()
+  it('legt Radar, Player und Bots bei Resize neu aus', async () => {
+    const { container, playersContainer, botsContainer } = createContainer()
 
     await container.ready
 
@@ -175,15 +204,17 @@ describe('MapContainer', () => {
 
     const viewport = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
     expect(viewport.displayWidth).toBeCloseTo(600)
+    expect(botsContainer.layout).toHaveBeenCalled()
   })
 
-  it('zerstört den Player, das Radar und entlädt die Textur', async () => {
-    const { container, playersContainer } = createContainer()
+  it('zerstört Player, Bots, Radar und entlädt die Textur', async () => {
+    const { container, playersContainer, botsContainer } = createContainer()
 
     await container.ready
     container.destroy()
 
     expect(playersContainer.destroy).toHaveBeenCalledTimes(1)
+    expect(botsContainer.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.Sprite.instances[0]!.destroy).toHaveBeenCalledTimes(1)
     expect(pixiMock.assetsUnload).toHaveBeenCalledWith('/maps/de_test.png')
     expect(pixiMock.Container.instances[0]!.destroyCalls).toBe(1)

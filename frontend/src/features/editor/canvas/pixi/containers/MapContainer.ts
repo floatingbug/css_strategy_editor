@@ -3,11 +3,12 @@ import type { DestroyOptions, FederatedPointerEvent, Rectangle } from 'pixi.js'
 
 import type { MapDefinition } from '../../../domain/models/MapDefinition'
 import { MapViewport } from '../MapViewport'
+import type { BotsContainer } from './BotsContainer'
 import type { PlayersContainer } from './PlayersContainer'
 
 /**
- * Hauptbühne einer Map. Sie lädt das Radar und hält den Players-Container.
- * Der Players-Container wird vom Editor hereingereicht.
+ * Hauptbühne einer Map. Sie lädt das Radar und hält den Players- und den
+ * Bots-Container. Beide werden vom Editor hereingereicht.
  */
 export abstract class MapContainer extends Container {
   readonly definition: MapDefinition
@@ -21,6 +22,7 @@ export abstract class MapContainer extends Container {
     definition: MapDefinition,
     private readonly screen: Rectangle,
     private readonly playersContainer: PlayersContainer,
+    private readonly botsContainer: BotsContainer,
   ) {
     super()
 
@@ -32,12 +34,13 @@ export abstract class MapContainer extends Container {
       definition.height,
     )
 
-    this.addChild(this.radar, this.playersContainer)
+    this.addChild(this.radar, this.playersContainer, this.botsContainer)
     this.hitArea = screen
     this.eventMode = 'static'
     this.on('pointerdown', this.onPointerDown)
 
     this.playersContainer.layout(this.mapViewport)
+    this.botsContainer.layout(this.mapViewport)
     this.ready = this.loadRadar()
   }
 
@@ -63,6 +66,7 @@ export abstract class MapContainer extends Container {
     this.disposed = true
     this.off('pointerdown', this.onPointerDown)
     this.playersContainer.destroy()
+    this.botsContainer.destroy()
     this.radar.destroy()
     this.unloadTexture()
     super.destroy({ children: false })
@@ -72,15 +76,24 @@ export abstract class MapContainer extends Container {
     this.radar.position.set(this.mapViewport.offsetX, this.mapViewport.offsetY)
     this.radar.setSize(this.mapViewport.displayWidth, this.mapViewport.displayHeight)
     this.playersContainer.layout(this.mapViewport)
+    this.botsContainer.layout(this.mapViewport)
   }
 
   private readonly onPointerDown = (event: FederatedPointerEvent): void => {
-    if (event.button !== 0 || !this.playersContainer.hasUnplacedPlayer) {
+    if (event.button !== 0) {
       return
     }
 
-    event.stopPropagation()
-    this.playersContainer.placeAt(event.global)
+    if (this.playersContainer.hasUnplacedPlayer) {
+      event.stopPropagation()
+      this.playersContainer.placeAt(event.global)
+      return
+    }
+
+    if (this.botsContainer.hasUnplacedBot) {
+      event.stopPropagation()
+      this.botsContainer.placeAt(event.global)
+    }
   }
 
   private async loadRadar(): Promise<void> {

@@ -6,6 +6,7 @@ import type { LoadStrategyResult } from '../../application/models/LoadStrategyRe
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
 import type {
   EquipmentCatalogLoader,
+  StrategyBotPositionSaver,
   StrategyDtoLoader,
   StrategyPlayerSaver,
   StrategyPurchaseSaver,
@@ -13,6 +14,7 @@ import type {
   StrategyStepSaver,
 } from '../gateways/StrategyApiGateway'
 import { toStrategyData } from '../mappers/toStrategyData'
+import type { Position } from '../../domain/valueObjects/Position'
 
 /**
  * Orchestriert das Laden, Mappen und Erzeugen der Strategy-Entity sowie das
@@ -27,6 +29,7 @@ export class StrategyController {
     private readonly strategyStepManager: StrategyStepManager,
     private readonly strategyPurchaseSaver: StrategyPurchaseSaver,
     private readonly equipmentCatalogLoader: EquipmentCatalogLoader,
+    private readonly strategyBotPositionSaver: StrategyBotPositionSaver,
   ) {}
 
   async loadStrategy(strategyId: string): Promise<LoadStrategyResult> {
@@ -145,6 +148,33 @@ export class StrategyController {
           strategyId,
           playerId,
           payload: { color },
+        }),
+      )
+    } catch (error) {
+      return { strategy: null, errorKey: getStrategyErrorKey(error) }
+    }
+  }
+
+  async updateBotPosition({
+    strategyId,
+    stepId,
+    botId,
+    position,
+    version,
+  }: {
+    strategyId: string
+    stepId: string
+    botId: string
+    position: Position
+    version: number
+  }): Promise<LoadStrategyResult> {
+    try {
+      return await this.toResult(
+        this.strategyBotPositionSaver.updateBotPosition({
+          strategyId,
+          stepId,
+          botId,
+          payload: { position: { x: position.x, y: position.y }, version },
         }),
       )
     } catch (error) {

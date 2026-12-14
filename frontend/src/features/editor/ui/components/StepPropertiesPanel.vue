@@ -29,6 +29,7 @@ const props = defineProps<{
   step: Step
   playerRows: readonly PlayerPositionRow[]
   botRows: readonly BotPositionRow[]
+  botError?: string
   selectedPlayerId?: string | null
   canBuyEquipment?: boolean
   colorSaving?: boolean
@@ -232,6 +233,9 @@ function save(): void {
 
     <section class="step-panel__section">
       <h3 class="step-panel__subtitle">{{ t('editor.botPositions') }}</h3>
+      <p v-if="botError" class="step-panel__message step-panel__message--error" role="alert">
+        {{ botError }}
+      </p>
       <p v-if="botRows.length === 0" class="step-panel__empty">{{ t('editor.noBotPositions') }}</p>
       <ul v-else class="step-panel__list">
         <li

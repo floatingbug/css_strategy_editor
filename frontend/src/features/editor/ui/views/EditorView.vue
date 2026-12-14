@@ -7,6 +7,7 @@ import { Button, Input, Modal } from '@/shared/components'
 import type { EquipmentCatalog, StrategyPurchaseItem } from '@/shared/api/types'
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
+import type { BotPositionChange } from '../../application/models/BotPositionChange'
 import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
 import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import type { Step } from '../../domain/entities/strategy/Step'
@@ -48,6 +49,8 @@ const deleteTarget = shallowRef<Step | null>(null)
 const deleteError = shallowRef('')
 const savingPlayerColor = shallowRef(false)
 const playerColorError = shallowRef('')
+const savingBotPosition = shallowRef(false)
+const botError = shallowRef('')
 const buyMenuOpen = shallowRef(false)
 const buying = shallowRef(false)
 const buyMenuError = shallowRef('')
@@ -58,6 +61,7 @@ const strategyGateway = new StrategyApiGateway()
 const strategyController = new StrategyController(
   strategyGateway,
   new CreateStrategyEntityUseCase(),
+  strategyGateway,
   strategyGateway,
   strategyGateway,
   strategyGateway,
@@ -75,6 +79,7 @@ watch(
     selectedPlayerId.value = null
     buyMenuOpen.value = false
     buyMenuError.value = ''
+    botError.value = ''
   },
 )
 
@@ -109,6 +114,46 @@ function handlePlayerPositionChange(change: PlayerPositionChange): void {
   }
 
   step.playerPositions.push(new PlayerPosition(change.playerId, change.position))
+}
+
+/**
+ * Speichert die finale Bot-Position über die HTTP-API und übernimmt den neuen
+ * Strategie-Stand. Während einer laufenden Speicherung werden weitere Drops
+ * verworfen und der Marker auf den bestätigten Stand zurückgesetzt.
+ */
+async function handleBotPositionCommit({ botId, position }: BotPositionChange): Promise<void> {
+  const strategy = loadedStrategy.value
+  const step = currentStep.value
+
+  if (!strategy || !step || savingBotPosition.value) {
+    editor?.setStep(editorStore.selectedStep)
+    return
+  }
+
+  savingBotPosition.value = true
+  botError.value = ''
+
+  const result = await strategyController.updateBotPosition({
+    strategyId: strategy.id,
+    stepId: step.id,
+    botId,
+    position,
+    version: strategy.version,
+  })
+
+  savingBotPosition.value = false
+
+  if (disposed) {
+    return
+  }
+
+  if (!result.strategy) {
+    botError.value = errorMessage(result.errorKey)
+    editor?.setStep(editorStore.selectedStep)
+    return
+  }
+
+  applyStrategy(result.strategy, step.id)
 }
 
 async function loadEquipmentCatalog(force = false): Promise<void> {
@@ -680,6 +725,9 @@ onMounted(async () => {
   const instance = new Editor({
     strategy: strategy ?? undefined,
     onPlayerPositionChange: handlePlayerPositionChange,
+    onBotPositionCommit: (change) => {
+      void handleBotPositionCommit(change)
+    },
     onPlayerSelect: togglePlayerSelection,
     onStrategyUpdated: (updatedStrategyId) => {
       void refreshStrategy(updatedStrategyId)
@@ -788,6 +836,7 @@ onBeforeUnmount(() => {
         :step="currentStep"
         :player-rows="playerRows"
         :bot-rows="botRows"
+        :bot-error="botError"
         :selected-player-id="selectedPlayerId"
         :can-buy-equipment="canBuyEquipment"
         :color-saving="savingPlayerColor"

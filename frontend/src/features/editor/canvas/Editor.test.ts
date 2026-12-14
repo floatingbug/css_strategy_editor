@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { PlayerPositionUpdatedMessage } from '../application/models/PlayerPositionUpdatedMessage'
 import type { StrategyRealtimePort } from '../application/ports/StrategyRealtimePort'
+import { Bot } from '../domain/entities/strategy/Bot'
 import { Strategy } from '../domain/entities/strategy/Strategy'
 import { Step } from '../domain/entities/strategy/Step'
 import { Team } from '../domain/entities/strategy/Team'
 import { TeamPlayer } from '../domain/entities/strategy/TeamPlayer'
+import { BotPosition } from '../domain/valueObjects/BotPosition'
 import { PlayerPosition } from '../domain/valueObjects/PlayerPosition'
 import { Position } from '../domain/valueObjects/Position'
 import { dust2 } from '../maps/definitions/dust2'
@@ -106,6 +108,28 @@ const playersContainerMock = vi.hoisted(() => {
   }
 })
 
+const botsContainerMock = vi.hoisted(() => {
+  const applyStep = vi.fn()
+  const layout = vi.fn()
+  const destroy = vi.fn()
+
+  class BotsContainer {
+    static instances: BotsContainer[] = []
+
+    readonly options: unknown
+    readonly applyStep = applyStep
+    readonly layout = layout
+    readonly destroy = destroy
+
+    constructor(options: unknown) {
+      this.options = options
+      BotsContainer.instances.push(this)
+    }
+  }
+
+  return { BotsContainer, applyStep, layout, destroy }
+})
+
 vi.mock('pixi.js', () => ({
   autoDetectRenderer: pixiMock.autoDetectRenderer,
   Ticker: pixiMock.Ticker,
@@ -115,6 +139,9 @@ vi.mock('./pixi/containers/createMapContainer', () => ({
 }))
 vi.mock('./pixi/containers/PlayersContainer', () => ({
   PlayersContainer: playersContainerMock.PlayersContainer,
+}))
+vi.mock('./pixi/containers/BotsContainer', () => ({
+  BotsContainer: botsContainerMock.BotsContainer,
 }))
 
 import { Editor } from './Editor'
@@ -188,6 +215,7 @@ function mockRenderer(width = 800, height = 450) {
 
 function strategyEntity({
   mapId = 'de_dust2',
+  bots = [],
   steps = [
     new Step('step-1', 'Setup', 1, [
       new PlayerPosition('player-1', new Position(0.25, 0.75)),
@@ -197,6 +225,7 @@ function strategyEntity({
   players = [new TeamPlayer('player-1', 'Entry'), new TeamPlayer('player-2', 'Support')],
 }: {
   mapId?: string
+  bots?: Bot[]
   steps?: Step[]
   players?: TeamPlayer[]
 } = {}): Strategy {
@@ -205,7 +234,7 @@ function strategyEntity({
     'Dust2 Execute',
     mapId,
     new Team('team-1', 'T', players),
-    [],
+    bots,
     steps,
     '2026-12-12T10:00:00.000Z',
     '2026-12-12T10:00:00.000Z',
@@ -219,6 +248,7 @@ describe('Editor', () => {
     pixiMock.Ticker.instances = []
     mapMock.instances.length = 0
     playersContainerMock.PlayersContainer.instances = []
+    botsContainerMock.BotsContainer.instances = []
   })
 
   it('erstellt Renderer, Map-Container, Players-Container und Offline-Spieler', async () => {
@@ -260,6 +290,7 @@ describe('Editor', () => {
       'de_mirage',
       renderer.screen,
       playersContainer,
+      botsContainerMock.BotsContainer.instances[0],
     )
     expect(realtime.connect).toHaveBeenCalledTimes(1)
     expect(playersContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
@@ -299,6 +330,7 @@ describe('Editor', () => {
       'de_dust2',
       expect.anything(),
       expect.anything(),
+      expect.anything(),
     )
   })
 
@@ -320,9 +352,13 @@ describe('Editor', () => {
     const { realtime } = createRealtime()
     const strategy = strategyEntity()
     const editor = new Editor({ strategy, realtime })
-    const step = new Step('step-2', 'Execute', 2, [
-      new PlayerPosition('player-1', new Position(0.4, 0.6)),
-    ])
+    const step = new Step(
+      'step-2',
+      'Execute',
+      2,
+      [new PlayerPosition('player-1', new Position(0.4, 0.6))],
+      [new BotPosition('bot-1', new Position(0.3, 0.3))],
+    )
 
     await editor.init(createHost())
     vi.clearAllMocks()
@@ -332,6 +368,30 @@ describe('Editor', () => {
     expect(playersContainerMock.applyStep).toHaveBeenCalledWith(step, dust2.spawnPoints.T)
     expect(playersContainerMock.emitInitialPositions).toHaveBeenCalledTimes(1)
     expect(playersContainerMock.requestInitialCallouts).toHaveBeenCalledTimes(1)
+    expect(botsContainerMock.applyStep).toHaveBeenCalledWith(step)
+  })
+
+  it('erzeugt Bot-Container aus der Strategy und meldet Bot-Drops', async () => {
+    mockRenderer()
+    const { realtime } = createRealtime()
+    const onBotPositionCommit = vi.fn()
+    const strategy = strategyEntity({ bots: [new Bot('bot-1', 'Enemy 1')] })
+    const editor = new Editor({ strategy, realtime, onBotPositionCommit })
+
+    await editor.init(createHost())
+
+    const options = botsContainerMock.BotsContainer.instances[0]!.options as {
+      bots: Array<{ id: string; name: string }>
+      onBotPositionCommit: (change: unknown) => void
+    }
+
+    expect(options.bots).toHaveLength(1)
+    expect(options.bots[0]?.id).toBe('bot-1')
+    expect(options.bots[0]?.name).toBe('Enemy 1')
+    expect(botsContainerMock.applyStep).toHaveBeenCalledWith(strategy.firstStep)
+
+    options.onBotPositionCommit({ botId: 'bot-1' })
+    expect(onBotPositionCommit).toHaveBeenCalledWith({ botId: 'bot-1' })
   })
 
   it('meldet Strategieänderungen aus dem Realtime-Port', async () => {
@@ -431,6 +491,7 @@ describe('Editor', () => {
 
     expect(mapMock.createMapContainer).toHaveBeenCalledWith(
       'de_dust2',
+      expect.anything(),
       expect.anything(),
       expect.anything(),
     )
