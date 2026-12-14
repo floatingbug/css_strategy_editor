@@ -1,0 +1,46 @@
+parameters:
+  - name: strategyId
+    in: path
+    required: true
+    schema:
+      type: string
+post:
+  tags:
+    - Strategies
+  operationId: createBot
+  summary: Add a bot to a strategy
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/StrategyBotCreateRequest.yaml
+  responses:
+    '201':
+      description: Bot added.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Strategy.yaml
+    '400':
+      $ref: ../components/responses/BadRequest.yaml
+    '401':
+      $ref: ../components/responses/Unauthorized.yaml
+    '404':
+      description: Strategy not found.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '409':
+      description: Strategy version conflict.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/Error.yaml
+    '429':
+      $ref: ../components/responses/TooManyRequests.yaml
+    '500':
+      $ref: ../components/responses/InternalServerError.yaml
