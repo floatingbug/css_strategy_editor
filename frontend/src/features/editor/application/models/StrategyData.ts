@@ -25,7 +25,7 @@ export interface StrategyPlayerPositionData {
 
 export interface StrategyBotPositionData {
   readonly botId: string
-  readonly position: StrategyPositionData
+  readonly position: StrategyPositionData | null
 }
 
 export interface StrategyUtilityData {

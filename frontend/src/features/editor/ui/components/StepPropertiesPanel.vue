@@ -21,8 +21,8 @@ interface PlayerPositionRow {
 interface BotPositionRow {
   readonly id: string
   readonly name: string
-  readonly x: number
-  readonly y: number
+  readonly x: number | null
+  readonly y: number | null
 }
 
 const props = defineProps<{
@@ -242,7 +242,11 @@ function save(): void {
         >
           <span class="step-panel__row-name">{{ bot.name }}</span>
           <span class="step-panel__row-value">
-            {{ t('editor.positionValue', { x: bot.x, y: bot.y }) }}
+            {{
+              bot.x === null || bot.y === null
+                ? t('editor.botNotPlaced')
+                : t('editor.positionValue', { x: bot.x, y: bot.y })
+            }}
           </span>
         </li>
       </ul>

@@ -18,7 +18,7 @@ interface PanelProps {
     color: string
     state: PlayerState | null
   }[]
-  botRows: readonly { id: string; name: string; x: number; y: number }[]
+  botRows: readonly { id: string; name: string; x: number | null; y: number | null }[]
   selectedPlayerId?: string | null
   canBuyEquipment?: boolean
   colorSaving?: boolean
@@ -86,6 +86,17 @@ describe('StepPropertiesPanel', () => {
     const wrapper = mountPanel({ botRows: [] })
 
     expect(wrapper.text()).toContain(i18n.global.t('editor.noBotPositions'))
+
+    wrapper.unmount()
+  })
+
+  it('kennzeichnet unplatzierte Bots', () => {
+    const wrapper = mountPanel({ botRows: [{ id: 'bot-2', name: 'CT 2', x: null, y: null }] })
+
+    expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain('CT 2')
+    expect(wrapper.get('[data-testid="bot-position-bot-2"]').text()).toContain(
+      i18n.global.t('editor.botNotPlaced'),
+    )
 
     wrapper.unmount()
   })

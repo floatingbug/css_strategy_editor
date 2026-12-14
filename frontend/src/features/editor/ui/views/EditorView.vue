@@ -257,8 +257,8 @@ const botRows = computed(() => {
   return step.botPositions.map((entry) => ({
     id: entry.botId,
     name: strategy.bots.find((bot) => bot.id === entry.botId)?.name ?? entry.botId,
-    x: entry.position.x,
-    y: entry.position.y,
+    x: entry.position?.x ?? null,
+    y: entry.position?.y ?? null,
   }))
 })
 

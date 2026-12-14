@@ -132,6 +132,7 @@
     },
     "botPositions": "Bot positions",
     "noBotPositions": "No bot positions in this step.",
+    "botNotPlaced": "Not placed",
     "positionValue": "x {x} · y {y}",
     "saveStep": "Save step",
     "savingStep": "Saving …",

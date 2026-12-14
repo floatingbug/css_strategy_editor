@@ -162,6 +162,25 @@ describe('toStrategyData', () => {
     expect(data.steps[0]?.playerPositions[0]?.position).toBeNull()
   })
 
+  it('übernimmt null-Botpositionen', () => {
+    const data = toStrategyData(
+      strategyDto({
+        steps: [
+          {
+            id: 'step-1',
+            name: 'Setup',
+            order: 0,
+            playerPositions: [],
+            botPositions: [{ botId: 'bot-1', position: null }],
+            utilities: [],
+          },
+        ],
+      }),
+    )
+
+    expect(data.steps[0]?.botPositions[0]?.position).toBeNull()
+  })
+
   it('wandelt leere Listen korrekt um', () => {
     const data = toStrategyData(
       strategyDto({
