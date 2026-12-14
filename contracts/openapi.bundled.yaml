@@ -2463,7 +2463,10 @@ paths:
                           type: string
                           enum:
                             - utilities
-                            - weapons
+                            - pistols
+                            - smgs
+                            - rifles
+                            - heavy
                             - armor
                             - equipment
                         items:
@@ -2474,6 +2477,7 @@ paths:
                             required: &ref_86
                               - id
                               - price
+                              - side
                               - purchases
                             properties: &ref_87
                               id:
@@ -2482,6 +2486,13 @@ paths:
                               price:
                                 type: integer
                                 minimum: 0
+                              side:
+                                type: string
+                                enum:
+                                  - T
+                                  - CT
+                                  - both
+                                description: Team-Seite, die das Item kaufen darf.
                               utilityType:
                                 type: string
                                 enum: *ref_20

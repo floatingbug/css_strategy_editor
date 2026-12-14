@@ -7,6 +7,7 @@ import { Button, Input, Modal } from '@/shared/components'
 import type { EquipmentCatalog, StrategyPurchaseItem } from '@/shared/api/types'
 
 import { CreateStrategyEntityUseCase } from '../../application/useCases/CreateStrategyEntityUseCase'
+import { FilterEquipmentCatalogBySideUseCase } from '../../application/useCases/FilterEquipmentCatalogBySideUseCase'
 import { SummarizePlayerPurchasesUseCase } from '../../application/useCases/SummarizePlayerPurchasesUseCase'
 import type { PlayerPositionChange } from '../../application/models/PlayerPositionChange'
 import type { PlayerState } from '../../domain/entities/strategy/PlayerState'
@@ -66,6 +67,7 @@ const strategyController = new StrategyController(
   strategyGateway,
 )
 const purchaseSummarizer = new SummarizePlayerPurchasesUseCase()
+const catalogFilter = new FilterEquipmentCatalogBySideUseCase()
 
 const currentStep = computed<Step | null>(() => editorStore.selectedStep)
 const stepBusy = computed(() => savingStep.value || stepOperation.value !== null)
@@ -225,6 +227,20 @@ const buyMenuState = computed<PlayerState | null>(() => {
 const buyMenuBudget = computed(
   () => buyMenuState.value?.money ?? equipmentCatalog.value?.startingMoney ?? 0,
 )
+
+/**
+ * Katalog für das Kaufmenü: nur Items, die die Team-Seite kaufen darf.
+ */
+const buyMenuCatalog = computed(() => {
+  const catalog = equipmentCatalog.value
+  const side = loadedStrategy.value?.team.side
+
+  if (!catalog || !side) {
+    return catalog
+  }
+
+  return catalogFilter.execute(catalog, side)
+})
 
 const playerRows = computed(() => {
   const strategy = loadedStrategy.value
@@ -837,7 +853,7 @@ onBeforeUnmount(() => {
       v-if="buyMenuOpen"
       :player-name="selectedPlayer?.name"
       :budget="buyMenuBudget"
-      :catalog="equipmentCatalog"
+      :catalog="buyMenuCatalog"
       :loading="equipmentCatalogLoading"
       :error-key="equipmentCatalogErrorKey"
       :saving="buying"

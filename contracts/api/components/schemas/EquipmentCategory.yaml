@@ -8,7 +8,10 @@ properties:
     type: string
     enum:
       - utilities
-      - weapons
+      - pistols
+      - smgs
+      - rifles
+      - heavy
       - armor
       - equipment
   items:

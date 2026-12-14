@@ -86,6 +86,7 @@ function equipmentCatalog(): EquipmentCatalog {
           {
             id: 'smoke',
             price: 300,
+            side: 'both',
             utilityType: 'smoke',
             purchases: [{ type: 'buy_utility', utilityType: 'smoke' }],
           },

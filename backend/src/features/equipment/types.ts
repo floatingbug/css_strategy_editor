@@ -1,6 +1,15 @@
 import type { StrategyUtilityType } from '../strategy/types.js';
 
-export type EquipmentCategoryId = 'utilities' | 'weapons' | 'armor' | 'equipment';
+export type EquipmentCategoryId =
+    | 'utilities'
+    | 'pistols'
+    | 'smgs'
+    | 'rifles'
+    | 'heavy'
+    | 'armor'
+    | 'equipment';
+
+export type EquipmentSide = 'T' | 'CT' | 'both';
 
 export type EquipmentPurchaseType =
     | 'buy_weapon'
@@ -19,6 +28,7 @@ export interface EquipmentPurchase {
 export interface EquipmentItem {
     id: string;
     price: number;
+    side: EquipmentSide;
     utilityType?: StrategyUtilityType;
     purchases: EquipmentPurchase[];
 }

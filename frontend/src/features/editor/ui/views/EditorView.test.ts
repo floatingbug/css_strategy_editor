@@ -9,6 +9,7 @@ import { PlayerState } from '../../domain/entities/strategy/PlayerState'
 import { Strategy } from '../../domain/entities/strategy/Strategy'
 import { Step } from '../../domain/entities/strategy/Step'
 import { Team } from '../../domain/entities/strategy/Team'
+import type { TeamSide } from '../../domain/entities/strategy/Team'
 import { TeamPlayer } from '../../domain/entities/strategy/TeamPlayer'
 import { PlayerPosition } from '../../domain/valueObjects/PlayerPosition'
 import { Position } from '../../domain/valueObjects/Position'
@@ -136,6 +137,7 @@ function mountView() {
 
 function strategyEntity({
   mapId = 'de_dust2',
+  side = 'T',
   players = [new TeamPlayer('player-1', 'Entry'), new TeamPlayer('player-2', 'Support')],
   steps = [
     new Step('step-2', 'Execute', 2, [new PlayerPosition('player-2', new Position(0.8, 0.2))]),
@@ -151,6 +153,7 @@ function strategyEntity({
   ],
 }: {
   mapId?: string
+  side?: TeamSide
   players?: TeamPlayer[]
   steps?: Step[]
 } = {}): Strategy {
@@ -158,7 +161,7 @@ function strategyEntity({
     'strategy-1',
     'Dust2 Execute',
     mapId,
-    new Team('team-1', 'T', players),
+    new Team('team-1', side, players),
     [],
     steps,
     '2026-12-12T10:00:00.000Z',
@@ -177,17 +180,19 @@ describe('EditorView', () => {
           {
             id: 'smoke',
             price: 300,
+            side: 'both',
             utilityType: 'smoke',
             purchases: [{ type: 'buy_utility', utilityType: 'smoke' }],
           },
         ],
       },
       {
-        id: 'weapons',
+        id: 'rifles',
         items: [
           {
             id: 'ak47',
             price: 2700,
+            side: 'T',
             purchases: [{ type: 'buy_weapon', weaponId: 'ak47' }],
           },
         ],
@@ -441,6 +446,27 @@ describe('EditorView', () => {
     await flushPromises()
 
     expect(strategyControllerMock.loadEquipmentCatalog).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+  })
+
+  it('bietet im Kaufmenü nur die Ausrüstung der Team-Seite an', async () => {
+    routeMock.query = { strategyId: 'strategy-1' }
+    strategyControllerMock.loadStrategy.mockResolvedValue({
+      strategy: strategyEntity({ side: 'CT' }),
+      errorKey: null,
+    })
+
+    const wrapper = mountView()
+
+    await flushPromises()
+
+    await wrapper.get('[data-testid="callout-status-player-1"]').trigger('click')
+    await wrapper.get('[data-testid="open-buy-menu"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="buy-menu-category-rifles"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="buy-menu-item-ak47"]').exists()).toBe(false)
 
     wrapper.unmount()
   })

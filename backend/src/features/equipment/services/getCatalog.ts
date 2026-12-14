@@ -22,6 +22,7 @@ export function toItem(entry: CatalogEntry): EquipmentItem {
             return {
                 id: entry.id,
                 price: definition.price,
+                side: definition.side,
                 purchases: [{ type: 'buy_weapon', weaponId: entry.weaponId }],
             };
         }
@@ -30,6 +31,7 @@ export function toItem(entry: CatalogEntry): EquipmentItem {
             return {
                 id: entry.id,
                 price: UTILITY_PRICES[entry.utilityType],
+                side: entry.side,
                 utilityType: entry.utilityType,
                 purchases: [{ type: 'buy_utility', utilityType: entry.utilityType }],
             };
@@ -38,6 +40,7 @@ export function toItem(entry: CatalogEntry): EquipmentItem {
             return {
                 id: entry.id,
                 price: ARMOR_PRICE + (entry.withHelmet ? HELMET_PRICE : 0),
+                side: entry.side,
                 purchases: entry.withHelmet
                     ? [{ type: 'buy_armor' }, { type: 'buy_helmet' }]
                     : [{ type: 'buy_armor' }],
@@ -47,6 +50,7 @@ export function toItem(entry: CatalogEntry): EquipmentItem {
             return {
                 id: entry.id,
                 price: DEFUSE_KIT_PRICE,
+                side: entry.side,
                 purchases: [{ type: 'buy_defuse_kit' }],
             };
     }

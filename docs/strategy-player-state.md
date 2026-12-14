@@ -58,11 +58,18 @@ Spec-Liste, weil das Kaufmenü sie benötigt.
 
 Die Katalogdaten für das Kaufmenü liefert `GET /equipment/catalog`. Der
 Endpoint leitet Preise und Kauf-Actions aus denselben Spielregeln ab, damit
-das Frontend keine eigenen Preise pflegen muss. Käufe werden über
+das Frontend keine eigenen Preise pflegen muss. Die Kategorien folgen dem
+CS2-Buy-Menü: `utilities`, `pistols`, `smgs`, `rifles`, `heavy`, `armor`,
+`equipment`. Jedes Item trägt ein `side`-Feld (`T`, `CT`, `both`); der Editor
+filtert den Katalog auf die Seite der Strategie. Käufe werden über
 `POST /strategies/{id}/steps/{stepId}/players/{playerId}/purchases` als
 Kauf-Actions am Schritt gespeichert; das Geld wird im Folgeschritt
 abgezogen. Fehlt der Folgeschritt, legt der Endpoint ihn an (siehe unten).
 Ein zweiter Kauf derselben Utility wird abgelehnt.
+
+Der Katalog enthält alle kaufbaren CS2-Waffen: 10 Pistolen, 7 SMGs, 11
+Gewehre und 6 schwere Waffen. Preise, Magazingrößen und Reservemunition stehen
+in `equipmentRules.ts`.
 
 Die CS2-Armor-Schadensformel wird nicht simuliert. `take_damage` zieht die
 angegebenen Werte deterministisch ab und begrenzt sie auf 0.
