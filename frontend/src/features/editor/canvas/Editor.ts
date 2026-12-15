@@ -25,6 +25,7 @@ import { SocketConnection } from '../interface-adapters/socketio/SocketConnectio
 import { getMapDefinition, DEFAULT_MAP_ID } from '../maps/definitions'
 import { BotsContainer } from './pixi/containers/BotsContainer'
 import { createMapContainer } from './pixi/containers/createMapContainer'
+import type { MapViewportPoint } from './pixi/MapViewport'
 import type { MapContainer } from './pixi/containers/MapContainer'
 import { PlayersContainer } from './pixi/containers/PlayersContainer'
 
@@ -35,6 +36,7 @@ const OFFLINE_STRATEGY_ID = 'offline'
 const OFFLINE_STEP_ID = 'offline'
 const BACKGROUND_COLOR = 0x0b1220
 const MIN_SIZE = 1
+const WHEEL_LINE_HEIGHT = 16
 
 export interface EditorOptions {
   readonly strategy?: Strategy
@@ -53,6 +55,33 @@ function measure(host: HTMLElement): { width: number; height: number } {
   return {
     width: Math.max(host.clientWidth, MIN_SIZE),
     height: Math.max(host.clientHeight, MIN_SIZE),
+  }
+}
+
+function normalizeWheelDelta(event: WheelEvent, viewportHeight: number): number {
+  if (event.deltaMode === 1) {
+    return event.deltaY * WHEEL_LINE_HEIGHT
+  }
+
+  if (event.deltaMode === 2) {
+    return event.deltaY * viewportHeight
+  }
+
+  return event.deltaY
+}
+
+function toViewportPoint(
+  canvas: HTMLCanvasElement,
+  screen: { readonly width: number; readonly height: number },
+  event: WheelEvent,
+): MapViewportPoint {
+  const rect = canvas.getBoundingClientRect()
+  const width = rect.width || canvas.clientWidth || screen.width
+  const height = rect.height || canvas.clientHeight || screen.height
+
+  return {
+    x: ((event.clientX - rect.left) * screen.width) / width,
+    y: ((event.clientY - rect.top) * screen.height) / height,
   }
 }
 
@@ -79,6 +108,7 @@ export class Editor {
   private unsubscribeBotPositionUpdate: (() => void) | null = null
   private unsubscribeBotMoveRejected: (() => void) | null = null
   private unsubscribeStrategyUpdated: (() => void) | null = null
+  private removeWheelListener: (() => void) | null = null
   private spawnPoints: readonly Position[] = []
   private botSpawnPoints: readonly Position[] = []
   private destroyed = false
@@ -233,7 +263,32 @@ export class Editor {
 
     // Wait for the radar texture, then lay out the scene for the current screen.
     await mapContainer.ready
+
+    if (this.destroyed) {
+      return
+    }
+
     mapContainer.resize()
+
+    const canvas = renderer.canvas
+    const handleWheel = (event: WheelEvent): void => {
+      const currentMapContainer = this.mapContainer
+
+      if (!currentMapContainer) {
+        return
+      }
+
+      event.preventDefault()
+      currentMapContainer.zoomAt(
+        toViewportPoint(canvas, renderer.screen, event),
+        normalizeWheelDelta(event, renderer.screen.height),
+      )
+    }
+
+    canvas.addEventListener('wheel', handleWheel, { passive: false })
+    this.removeWheelListener = () => {
+      canvas.removeEventListener('wheel', handleWheel)
+    }
 
     // Render the map container on every ticker tick.
     const ticker = new Ticker()
@@ -310,6 +365,8 @@ export class Editor {
     this.ticker?.stop()
     this.ticker?.destroy()
     this.ticker = null
+    this.removeWheelListener?.()
+    this.removeWheelListener = null
     this.mapContainer?.destroy()
     this.mapContainer = null
     this.playersContainer = null

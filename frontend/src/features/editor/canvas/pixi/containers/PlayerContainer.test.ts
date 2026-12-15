@@ -124,10 +124,11 @@ import { PlayerContainer } from './PlayerContainer'
 
 const viewport = new MapViewport(800, 450, 2048, 2048)
 
-function pointerEvent(x: number, y: number, button = 0): FederatedPointerEvent {
+function pointerEvent(x: number, y: number, button = 0, ctrlKey = false): FederatedPointerEvent {
   return {
     global: new pixiMock.Point(x, y),
     button,
+    ctrlKey,
     stopPropagation: vi.fn(),
   } as unknown as FederatedPointerEvent
 }
@@ -278,6 +279,24 @@ describe('PlayerContainer', () => {
     handlers.get('pointerup')!(pointerEvent(450, 250))
 
     expect(commitMove).toHaveBeenCalledWith(expect.objectContaining({ x: 440, y: 245 }), viewport)
+  })
+
+  it('startet mit Strg keinen Drag, damit die Map verschoben werden kann', () => {
+    const { controller, previewMove, commitMove, getPosition } = createController()
+    getPosition.mockReturnValue(new Position(0.5, 0.5))
+    const container = new PlayerContainer(controller)
+
+    container.layout(viewport)
+    pixiMock.Container.instances[0]!.handlers.get('pointerdown')!(pointerEvent(410, 230, 0, true))
+    pixiMock.Container.instances[0]!.handlers.get('globalpointermove')!(
+      pointerEvent(450, 250, 0, true),
+    )
+    pixiMock.Container.instances[0]!.handlers.get('pointerup')!(pointerEvent(450, 250))
+
+    expect(previewMove).not.toHaveBeenCalled()
+    expect(commitMove).not.toHaveBeenCalled()
+    expect(container.position.x).toBe(400)
+    expect(container.position.y).toBe(225)
   })
 
   it('ignoriert Bewegungen ohne aktiven Drag', () => {

@@ -110,12 +110,23 @@ function createBotsContainer() {
   }
 }
 
-function pointerEvent(x: number, y: number, button = 0): FederatedPointerEvent {
+type PointerEventMock = FederatedPointerEvent & {
+  readonly stopPropagation: ReturnType<typeof vi.fn>
+  readonly preventDefault: ReturnType<typeof vi.fn>
+}
+
+function pointerEvent(
+  x: number,
+  y: number,
+  { button = 0, ctrlKey = false }: { readonly button?: number; readonly ctrlKey?: boolean } = {},
+): PointerEventMock {
   return {
     global: { x, y },
     button,
+    ctrlKey,
     stopPropagation: vi.fn(),
-  } as unknown as FederatedPointerEvent
+    preventDefault: vi.fn(),
+  } as unknown as PointerEventMock
 }
 
 describe('MapContainer', () => {
@@ -205,6 +216,167 @@ describe('MapContainer', () => {
     const viewport = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
     expect(viewport.displayWidth).toBeCloseTo(600)
     expect(botsContainer.layout).toHaveBeenCalled()
+  })
+
+  it('zoomt die Karte um den Mauszeiger und legt alles neu aus', async () => {
+    const { container, playersContainer, botsContainer } = createContainer()
+
+    await container.ready
+
+    const focal = { x: 400, y: 225 }
+    const before = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+    const normalizedBefore = before.screenToNormalized(focal)
+
+    vi.clearAllMocks()
+    container.zoomAt(focal, -100)
+
+    const after = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+    const sprite = pixiMock.Sprite.instances[0]!
+
+    expect(after.zoom).toBeGreaterThan(1)
+    expect(after.screenToNormalized(focal).x).toBeCloseTo(normalizedBefore.x)
+    expect(after.screenToNormalized(focal).y).toBeCloseTo(normalizedBefore.y)
+    expect(botsContainer.layout).toHaveBeenCalledWith(after)
+    expect(sprite.position.set).toHaveBeenCalledWith(after.offsetX, after.offsetY)
+    expect(sprite.setSize).toHaveBeenCalledWith(after.displayWidth, after.displayHeight)
+  })
+
+  it('zoomt nicht unter die eingepasste Ansicht heraus', async () => {
+    const { container, playersContainer } = createContainer()
+
+    await container.ready
+    vi.clearAllMocks()
+    container.zoomAt({ x: 400, y: 225 }, 100)
+
+    expect(playersContainer.layout).not.toHaveBeenCalled()
+  })
+
+  it('behält den Zoom beim Resize bei', async () => {
+    const { container, playersContainer } = createContainer()
+
+    await container.ready
+    container.zoomAt({ x: 400, y: 225 }, -100)
+
+    const zoomed = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+
+    screen.width = 600
+    screen.height = 600
+    container.resize()
+
+    const resized = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+
+    expect(resized.zoom).toBeCloseTo(zoomed.zoom)
+    expect(resized.displayWidth).toBeGreaterThan(600)
+  })
+
+  it('ignoriert Zoom nach dem Destroy', async () => {
+    const { container, playersContainer } = createContainer()
+
+    await container.ready
+    container.destroy()
+    vi.clearAllMocks()
+    container.zoomAt({ x: 400, y: 225 }, -100)
+
+    expect(playersContainer.layout).not.toHaveBeenCalled()
+  })
+
+  it('verschiebt die gezoomte Map mit Strg und linker Maustaste', async () => {
+    const { container, playersContainer } = createContainer()
+
+    await container.ready
+    container.zoomAt({ x: 400, y: 225 }, -500)
+    const before = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+
+    vi.clearAllMocks()
+
+    const handlers = pixiMock.Container.instances[0]!.handlers
+    const down = pointerEvent(300, 200, { ctrlKey: true })
+
+    handlers.get('pointerdown')!(down)
+    handlers.get('globalpointermove')!(pointerEvent(350, 230))
+
+    const after = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+
+    expect(down.stopPropagation).toHaveBeenCalledTimes(1)
+    expect(down.preventDefault).toHaveBeenCalledTimes(1)
+    expect(after.offsetX).toBeCloseTo(before.offsetX + 50)
+    expect(after.offsetY).toBeCloseTo(before.offsetY + 30)
+    expect(playersContainer.placeAt).not.toHaveBeenCalled()
+  })
+
+  it('verschiebt die gezoomte Map mit der mittleren Maustaste', async () => {
+    const { container, playersContainer } = createContainer()
+
+    await container.ready
+    container.zoomAt({ x: 400, y: 225 }, -500)
+    const before = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+
+    vi.clearAllMocks()
+
+    const handlers = pixiMock.Container.instances[0]!.handlers
+    const down = pointerEvent(300, 200, { button: 1 })
+
+    handlers.get('pointerdown')!(down)
+    handlers.get('globalpointermove')!(pointerEvent(280, 220))
+
+    const after = playersContainer.layout.mock.calls.at(-1)?.[0] as MapViewport
+
+    expect(down.preventDefault).toHaveBeenCalledTimes(1)
+    expect(after.offsetX).toBeCloseTo(before.offsetX - 20)
+    expect(after.offsetY).toBeCloseTo(before.offsetY + 20)
+  })
+
+  it('verschiebt die Map nicht mit normalem Linksklick oder im Zoom 1', async () => {
+    const { container, playersContainer } = createContainer()
+
+    await container.ready
+    playersContainer.hasUnplacedPlayer = false
+    vi.clearAllMocks()
+
+    const handlers = pixiMock.Container.instances[0]!.handlers
+    handlers.get('pointerdown')!(pointerEvent(300, 200))
+    handlers.get('globalpointermove')!(pointerEvent(350, 230))
+
+    expect(playersContainer.layout).not.toHaveBeenCalled()
+
+    container.zoomAt({ x: 400, y: 225 }, -500)
+    vi.clearAllMocks()
+    container.zoomAt({ x: 400, y: 225 }, 5000)
+    vi.clearAllMocks()
+
+    handlers.get('pointerdown')!(pointerEvent(300, 200, { ctrlKey: true }))
+    handlers.get('globalpointermove')!(pointerEvent(350, 230))
+
+    expect(playersContainer.layout).not.toHaveBeenCalled()
+  })
+
+  it('beendet das Verschieben beim Loslassen', async () => {
+    const { container, playersContainer } = createContainer()
+
+    await container.ready
+    container.zoomAt({ x: 400, y: 225 }, -500)
+    vi.clearAllMocks()
+
+    const handlers = pixiMock.Container.instances[0]!.handlers
+    handlers.get('pointerdown')!(pointerEvent(300, 200, { ctrlKey: true }))
+    handlers.get('pointerup')!(pointerEvent(300, 200))
+    handlers.get('globalpointermove')!(pointerEvent(350, 230))
+
+    expect(playersContainer.layout).not.toHaveBeenCalled()
+  })
+
+  it('entfernt die Pan-Listener beim Destroy', async () => {
+    const { container } = createContainer()
+
+    await container.ready
+    container.destroy()
+
+    const handlers = pixiMock.Container.instances[0]!.handlers
+
+    expect(handlers.has('globalpointermove')).toBe(false)
+    expect(handlers.has('pointerup')).toBe(false)
+    expect(handlers.has('pointerupoutside')).toBe(false)
+    expect(handlers.has('pointercancel')).toBe(false)
   })
 
   it('zerstört Player, Bots, Radar und entlädt die Textur', async () => {

@@ -163,7 +163,7 @@ export class PlayerContainer extends Container {
   }
 
   private readonly onPointerDown = (event: FederatedPointerEvent): void => {
-    if (event.button !== 0 || !this.viewport) {
+    if (event.button !== 0 || event.ctrlKey || !this.viewport) {
       return
     }
 

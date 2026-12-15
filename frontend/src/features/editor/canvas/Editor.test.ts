@@ -47,6 +47,7 @@ const pixiMock = vi.hoisted(() => {
 const mapMock = vi.hoisted(() => {
   const resize = vi.fn()
   const destroy = vi.fn()
+  const zoomAt = vi.fn()
   const instances: Array<{
     mapId: string
     screen: unknown
@@ -54,6 +55,7 @@ const mapMock = vi.hoisted(() => {
     ready: Promise<void>
     resize: typeof resize
     destroy: typeof destroy
+    zoomAt: typeof zoomAt
   }> = []
 
   const createMapContainer = vi.fn((mapId: string, screen: unknown, playersContainer: unknown) => {
@@ -64,6 +66,7 @@ const mapMock = vi.hoisted(() => {
       ready: Promise.resolve(),
       resize,
       destroy,
+      zoomAt,
     }
 
     instances.push(instance)
@@ -71,7 +74,7 @@ const mapMock = vi.hoisted(() => {
     return instance
   })
 
-  return { createMapContainer, instances, resize, destroy }
+  return { createMapContainer, instances, resize, destroy, zoomAt }
 })
 
 const playersContainerMock = vi.hoisted(() => {
@@ -626,6 +629,61 @@ describe('Editor', () => {
     editor.resize(0, 0)
 
     expect(renderer.resize).toHaveBeenCalledWith(1, 1)
+  })
+
+  it('leitet Mausrad-Zoom an den Map-Container weiter und verhindert das Scrollen', async () => {
+    const { canvas } = mockRenderer()
+    const { realtime } = createRealtime()
+    const editor = new Editor({ realtime })
+
+    await editor.init(createHost())
+
+    const event = new WheelEvent('wheel', {
+      deltaY: -120,
+      clientX: 200,
+      clientY: 150,
+      cancelable: true,
+    })
+
+    canvas.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(true)
+    expect(mapMock.zoomAt).toHaveBeenCalledWith({ x: 200, y: 150 }, -120)
+  })
+
+  it('rechnet Zeilen-Deltas des Mausrads in Pixel um', async () => {
+    const { canvas } = mockRenderer()
+    const { realtime } = createRealtime()
+    const editor = new Editor({ realtime })
+
+    await editor.init(createHost())
+
+    canvas.dispatchEvent(
+      new WheelEvent('wheel', {
+        deltaY: -3,
+        deltaMode: 1,
+        clientX: 400,
+        clientY: 225,
+        cancelable: true,
+      }),
+    )
+
+    expect(mapMock.zoomAt).toHaveBeenCalledWith({ x: 400, y: 225 }, -48)
+  })
+
+  it('entfernt den Mausrad-Listener beim Destroy', async () => {
+    const { canvas } = mockRenderer()
+    const { realtime } = createRealtime()
+    const editor = new Editor({ realtime })
+
+    await editor.init(createHost())
+    editor.destroy()
+
+    canvas.dispatchEvent(
+      new WheelEvent('wheel', { deltaY: -120, clientX: 200, clientY: 150, cancelable: true }),
+    )
+
+    expect(mapMock.zoomAt).not.toHaveBeenCalled()
   })
 
   it('leitet Server-Nachrichten an den PlayersContainer weiter', async () => {

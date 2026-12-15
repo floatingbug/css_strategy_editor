@@ -109,6 +109,91 @@ describe('MapViewport', () => {
     ).toThrow(RangeError)
   })
 
+  it('startet mit Zoom 1 und zoomt um den Mauszeiger', () => {
+    const viewport = new MapViewport(1600, 900, 2048, 2048)
+    const focal = { x: 850, y: 400 }
+    const before = viewport.screenToNormalized(focal)
+
+    expect(viewport.zoom).toBeCloseTo(1)
+
+    const zoomed = viewport.zoomAt(focal, 2)
+    const after = zoomed.screenToNormalized(focal)
+
+    expect(zoomed.zoom).toBeCloseTo(2)
+    expect(zoomed.scale).toBeCloseTo((900 / 2048) * 2)
+    expect(after.x).toBeCloseTo(before.x)
+    expect(after.y).toBeCloseTo(before.y)
+  })
+
+  it('begrenzt den Zoom auf 1 bis 4', () => {
+    const viewport = new MapViewport(1600, 900, 2048, 2048)
+
+    expect(viewport.zoomAt({ x: 800, y: 450 }, 0.5).zoom).toBeCloseTo(1)
+
+    const maxed = viewport.zoomAt({ x: 800, y: 450 }, 10)
+
+    expect(maxed.zoom).toBeCloseTo(4)
+    expect(maxed.zoomAt({ x: 800, y: 450 }, 2).zoom).toBeCloseTo(4)
+  })
+
+  it('hält die Map beim Zoomen innerhalb der Fläche', () => {
+    const viewport = new MapViewport(1600, 900, 2048, 2048)
+    const zoomed = viewport.zoomAt({ x: 1000, y: 400 }, 2)
+
+    expect(zoomed.offsetX).toBeLessThanOrEqual(0)
+    expect(zoomed.offsetX).toBeGreaterThanOrEqual(1600 - zoomed.displayWidth)
+    expect(zoomed.offsetY).toBeLessThanOrEqual(0)
+    expect(zoomed.offsetY).toBeGreaterThanOrEqual(900 - zoomed.displayHeight)
+  })
+
+  it('behält Zoom und angezeigten Mittelpunkt bei neuer Größe', () => {
+    const viewport = new MapViewport(1600, 900, 2048, 2048)
+    const zoomed = viewport.zoomAt({ x: 1000, y: 400 }, 2)
+    const centerBefore = zoomed.screenToNormalized({ x: 800, y: 450 })
+    const resized = zoomed.withScreenSize(600, 600)
+    const centerAfter = resized.screenToNormalized({ x: 300, y: 300 })
+
+    expect(resized.zoom).toBeCloseTo(2)
+    expect(centerAfter.x).toBeCloseTo(centerBefore.x)
+    expect(centerAfter.y).toBeCloseTo(centerBefore.y)
+  })
+
+  it('verschiebt die gezoomte Map und begrenzt sie an den Rändern', () => {
+    const viewport = new MapViewport(1600, 900, 2048, 2048)
+    const zoomed = viewport.zoomAt({ x: 800, y: 450 }, 2)
+    const panned = zoomed.panBy(50, 40)
+
+    expect(panned.offsetX).toBeCloseTo(zoomed.offsetX + 50)
+    expect(panned.offsetY).toBeCloseTo(zoomed.offsetY + 40)
+
+    const clamped = zoomed.panBy(100000, 100000)
+
+    expect(clamped.offsetX).toBeCloseTo(0)
+    expect(clamped.offsetY).toBeCloseTo(0)
+  })
+
+  it('zentriert Achsen, deren Map kleiner als die Fläche ist, beim Pannen', () => {
+    const viewport = new MapViewport(1600, 900, 2048, 2048)
+    const zoomed = viewport.zoomAt({ x: 800, y: 450 }, 1.2)
+    const panned = zoomed.panBy(100, 0)
+
+    expect(panned.offsetX).toBeCloseTo((1600 - zoomed.displayWidth) / 2)
+  })
+
+  it('lehnt ungültige Pan-Deltas ab', () => {
+    const viewport = new MapViewport(1000, 1000, 2048, 2048)
+
+    expect(() => viewport.panBy(Number.NaN, 0)).toThrow(RangeError)
+    expect(() => viewport.panBy(0, Number.POSITIVE_INFINITY)).toThrow(RangeError)
+  })
+
+  it('lehnt ungültige Zoomfaktoren und Fokuspunkte ab', () => {
+    const viewport = new MapViewport(1000, 1000, 2048, 2048)
+
+    expect(() => viewport.zoomAt({ x: 500, y: 500 }, 0)).toThrow(RangeError)
+    expect(() => viewport.zoomAt({ x: Number.NaN, y: 0 }, 2)).toThrow(RangeError)
+  })
+
   it('lehnt nicht-finite Punkte ab', () => {
     const viewport = new MapViewport(1000, 1000, 2048, 2048)
 
